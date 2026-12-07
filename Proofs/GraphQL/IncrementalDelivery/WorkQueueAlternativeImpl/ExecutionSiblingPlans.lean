@@ -12,7 +12,8 @@ namespace
 
 open GraphQL.IncrementalDelivery.Execution
 open GraphQL.IncrementalDelivery.Semantics (
-  id_pure_eq id_bind_eq id_map_eq run_bind run_map)
+  id_pure_eq id_bind_eq id_map_eq run_bind run_map
+)
 
 attribute [local simp] id_pure_eq id_bind_eq id_map_eq run_bind run_map
 

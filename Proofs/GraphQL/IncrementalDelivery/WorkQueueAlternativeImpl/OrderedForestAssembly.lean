@@ -208,8 +208,10 @@ private theorem assembly_covers (ancestors : Contexts) (nodes : List Nat)
 
 private theorem depth_bounds (ancestors : Contexts) (nodes : List Nat)
     : ∀ key ∈ nodes, (ancestors key).length < depth ancestors nodes := by
-  have bounds : ∀ key ∈ nodes,
-      (ancestors key).length ≤ nodes.foldr (fun key bound => max (ancestors key).length bound) 0 := by
+  have bounds
+      : ∀ key ∈ nodes,
+          (ancestors key).length
+          ≤ nodes.foldr (fun key bound => max (ancestors key).length bound) 0 := by
     induction nodes with
     | nil => simp
     | cons root rest ih =>
@@ -296,9 +298,10 @@ theorem OrderedForestConstruction_holds : OrderedForestConstruction := by
     apply List.filter_congr
     intro key _
     cases ancestors key <;> rfl
-  · have edges : ∀ key ∈ nodes,
-        rootsAt ancestors nodes (key :: ancestors key)
-          = nodes.filter (fun child => (ancestors child).head? == some key) := by
+  · have edges
+        : ∀ key ∈ nodes,
+            rootsAt ancestors nodes (key :: ancestors key)
+            = nodes.filter (fun child => (ancestors child).head? == some key) := by
       intro key member
       apply List.filter_congr
       intro child childMember

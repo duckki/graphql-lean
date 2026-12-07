@@ -73,8 +73,9 @@ theorem State.ParentLinksComplete.candidates_root_coverage {queue : State} {pare
     (rootCovered : ∀ group ∈ candidates, group.parent = none → group.node.ref ∈ roots)
     {group : Group} (member : group ∈ candidates)
     : ∃ root ∈ roots, queue.LiveDescendant root group.node.ref := by
-  have walk (ref : NodeRef) : ∀ candidate ∈ candidates, candidate.node.ref = ref
-      → ∃ root ∈ roots, queue.LiveDescendant root ref := by
+  have walk (ref : NodeRef)
+      : ∀ candidate ∈ candidates,
+          candidate.node.ref = ref → ∃ root ∈ roots, queue.LiveDescendant root ref := by
     induction ref using Nat.strongRecOn with
     | ind ref ih =>
         intro candidate included same

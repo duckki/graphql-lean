@@ -512,9 +512,8 @@ theorem mergeExecutableGroups_eq_append_of_namesDisjoint
         intro hmem
         exact hdisjoint responseName hmem (by simp)
       have hrestNodup : executableGroupNamesNodup rest := hnodup.2
-      have hrestDisjoint :
-          executableGroupNamesDisjoint (left ++ [(responseName, fields)])
-            rest := by
+      have hrestDisjoint
+          : executableGroupNamesDisjoint (left ++ [(responseName, fields)]) rest := by
         intro name hleft hright
         have hleftCases :
             name ∈ left.map Prod.fst ∨ name = responseName := by
@@ -714,12 +713,11 @@ theorem completeValue_list_eq_of_forall
           = Execution.completeValue schema resolvers variableValues (depth + 1)
               (.list itemType) rightFields (.list values) := by
   intro hvalues
-  have hlist :
-      Execution.completeValueList schema resolvers variableValues depth
+  have hlist
+      : Execution.completeValueList schema resolvers variableValues depth
           itemType leftFields values
-        =
-      Execution.completeValueList schema resolvers variableValues depth
-          itemType rightFields values := by
+        = Execution.completeValueList schema resolvers variableValues depth
+            itemType rightFields values := by
     induction values with
     | nil =>
         simp [Execution.completeValueList]

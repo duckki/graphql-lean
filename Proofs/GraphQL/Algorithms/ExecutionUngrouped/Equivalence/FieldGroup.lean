@@ -771,8 +771,7 @@ theorem completeValue_object_append_result_of_absorbs_errorNeutral
     firstSelectionSet secondSelectionSet hincludes]
   unfold ResponseAbsorbs at habsorbs
   unfold VisitSubfieldsErrorNeutral at herrors
-  have hparentComposite :
-      (TypeRef.named parentType).isCompositeBool schema = true := by
+  have hparentComposite : (TypeRef.named parentType).isCompositeBool schema = true := by
     cases hlookup : schema.lookupType parentType with
     | none =>
         simp [Schema.typeIncludesObjectBool, Schema.getPossibleTypes, hlookup]
@@ -843,8 +842,7 @@ theorem completeValue_object_append_result_aligned_of_absorbs
     resolvers variableValues childDepth parentType runtimeType identity
     firstSelectionSet secondSelectionSet hincludes]
   unfold ResponseAbsorbs at habsorbs
-  have hparentComposite :
-      (TypeRef.named parentType).isCompositeBool schema = true := by
+  have hparentComposite : (TypeRef.named parentType).isCompositeBool schema = true := by
     cases hlookup : schema.lookupType parentType with
     | none =>
         simp [Schema.typeIncludesObjectBool, Schema.getPossibleTypes, hlookup]
@@ -941,8 +939,7 @@ theorem resultStatus_completeValue_object_append_second_of_errorNeutral
           (some (resultValueOrNull first)))
       = visitOk := by
   unfold VisitSubfieldsErrorNeutral at herrors
-  have hparentComposite :
-      (TypeRef.named parentType).isCompositeBool schema = true := by
+  have hparentComposite : (TypeRef.named parentType).isCompositeBool schema = true := by
     cases hlookup : schema.lookupType parentType with
     | none =>
         simp [Schema.typeIncludesObjectBool, Schema.getPossibleTypes, hlookup]
@@ -1100,25 +1097,26 @@ theorem completeValue_named_group_append_one_result_eq_spec
       | object runtimeType identity =>
           by_cases hincludes :
               schema.typeIncludesObjectBool parentType runtimeType = true
-          · have hslice :
-                GraphQL.Execution.Result.combine mergeResponse
+          · have hslice
+                : GraphQL.Execution.Result.combine mergeResponse
                     (completeValue schema resolvers variableValues
                       (childDepth + 1) (.named parentType)
                       (GraphQL.Execution.mergedFieldSelectionSet prefixFields)
                       (.object runtimeType identity) none)
-                  (completeResolvedValue schema resolvers variableValues
-                    (childDepth + 1) (.named parentType)
-                    later.selectionSet (.object runtimeType identity)
-                      (some (resultValueOrNull
-                        (completeValue schema resolvers variableValues
-                          (childDepth + 1) (.named parentType)
-                          (GraphQL.Execution.mergedFieldSelectionSet prefixFields)
-                          (.object runtimeType identity) none)))) =
-                completeValue schema resolvers variableValues (childDepth + 1)
-                    (.named parentType)
-                    (GraphQL.Execution.mergedFieldSelectionSet
-                      (prefixFields ++ [later]))
-                    (.object runtimeType identity) none := by
+                    (completeResolvedValue schema resolvers variableValues
+                      (childDepth + 1) (.named parentType)
+                      later.selectionSet (.object runtimeType identity)
+                      (some
+                        (resultValueOrNull
+                          (completeValue schema resolvers variableValues
+                            (childDepth + 1) (.named parentType)
+                            (GraphQL.Execution.mergedFieldSelectionSet prefixFields)
+                            (.object runtimeType identity) none))))
+                  = completeValue schema resolvers variableValues (childDepth + 1)
+                      (.named parentType)
+                      (GraphQL.Execution.mergedFieldSelectionSet
+                        (prefixFields ++ [later]))
+                      (.object runtimeType identity) none := by
               calc
                 GraphQL.Execution.Result.combine mergeResponse
                       (completeValue schema resolvers variableValues
@@ -1888,25 +1886,26 @@ theorem completeValue_named_group_append_one_result_eq_spec_of_contained
       | object runtimeType identity =>
           by_cases hincludes :
               schema.typeIncludesObjectBool parentType runtimeType = true
-          · have hslice :
-                GraphQL.Execution.Result.combine mergeResponse
+          · have hslice
+                : GraphQL.Execution.Result.combine mergeResponse
                     (completeValue schema resolvers variableValues
                       (childDepth + 1) (.named parentType)
                       (GraphQL.Execution.mergedFieldSelectionSet prefixFields)
                       (.object runtimeType identity) none)
-                  (completeResolvedValue schema resolvers variableValues
-                    (childDepth + 1) (.named parentType)
-                    later.selectionSet (.object runtimeType identity)
-                      (some (resultValueOrNull
-                        (completeValue schema resolvers variableValues
-                          (childDepth + 1) (.named parentType)
-                          (GraphQL.Execution.mergedFieldSelectionSet prefixFields)
-                          (.object runtimeType identity) none)))) =
-                completeValue schema resolvers variableValues (childDepth + 1)
-                    (.named parentType)
-                    (GraphQL.Execution.mergedFieldSelectionSet
-                      (prefixFields ++ [later]))
-                    (.object runtimeType identity) none := by
+                    (completeResolvedValue schema resolvers variableValues
+                      (childDepth + 1) (.named parentType)
+                      later.selectionSet (.object runtimeType identity)
+                      (some
+                        (resultValueOrNull
+                          (completeValue schema resolvers variableValues
+                            (childDepth + 1) (.named parentType)
+                            (GraphQL.Execution.mergedFieldSelectionSet prefixFields)
+                            (.object runtimeType identity) none))))
+                  = completeValue schema resolvers variableValues (childDepth + 1)
+                      (.named parentType)
+                      (GraphQL.Execution.mergedFieldSelectionSet
+                        (prefixFields ++ [later]))
+                      (.object runtimeType identity) none := by
               calc
                 GraphQL.Execution.Result.combine mergeResponse
                       (completeValue schema resolvers variableValues

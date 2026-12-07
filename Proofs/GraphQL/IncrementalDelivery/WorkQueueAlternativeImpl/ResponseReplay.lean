@@ -194,7 +194,8 @@ theorem ResponseStreamCursor.run_fromReference
         rw [same]
         exact referencePrefix_handleGraphEvents generated before batch
           (valid.prefix initialPart) acceptedNext
-      have stepQueue : (cursor.step batch).2.queue = (cursor.queue.handleGraphEvents batch).1 := by
+      have stepQueue
+          : (cursor.step batch).2.queue = (cursor.queue.handleGraphEvents batch).1 := by
         rw [ReferenceWorkQueue.ResponseStreamCursor.step_eq]
         cases reduced : cursor.queue.handleGraphEvents batch with
         | mk queue events =>

@@ -196,7 +196,8 @@ theorem State.ContributorProvenance.taskSuccess_outputs {queue : State}
     : RawPublicationContributors (queue.taskSuccess occurrence result).2 := by
   have loop (owners : List Execution.DeliveryNode)
       (acc : State × List WorkQueueEvent × NewWork)
-      (known : acc.1.ContributorProvenance work) (outputs : RawPublicationContributors acc.2.1)
+      (known : acc.1.ContributorProvenance work)
+      (outputs : RawPublicationContributors acc.2.1)
       : (owners.foldl successGroupStep acc).1.ContributorProvenance work
         ∧ RawPublicationContributors (owners.foldl successGroupStep acc).2.1 := by
     induction owners generalizing acc with
@@ -258,8 +259,11 @@ theorem State.ContributorProvenance.streamItems_outputs {queue : State}
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (more : List StreamItem) (subset : ∀ item ∈ more, item ∈ items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (known : acc.1.ContributorProvenance work)
       : (more.foldl step acc).1.ContributorProvenance work := by
     induction more generalizing acc with

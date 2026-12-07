@@ -134,10 +134,10 @@ theorem State.PendingDebtBound.finishGroupSuccess {queue : State}
           | some value => values ++ [value]
         (current.removeTask occurrence, values, streams ++ taskNode.childStreams)
   have foldBound (tasks : List Occurrence)
-      (included : ∀ occurrence ∈ tasks, occurrence ∈ settled) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.PendingDebtBound eligible settled remaining →
-        (tasks.foldl step acc).1.PendingDebtBound eligible settled remaining := by
+      (included : ∀ occurrence ∈ tasks, occurrence ∈ settled)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.PendingDebtBound eligible settled remaining
+          → (tasks.foldl step acc).1.PendingDebtBound eligible settled remaining := by
     induction tasks with
     | nil => intro acc currentBound; exact currentBound
     | cons occurrence rest ih =>
@@ -328,9 +328,10 @@ theorem failureGroupFold_preservesBound (eligible : Nat → Prop)
   | nil => exact ⟨valid, bounded⟩
   | cons group rest ih =>
       obtain ⟨absent, tailUnique⟩ := List.nodup_cons.mp unique
-      have step : invariant (failureGroupStep errors acc group).1 ∧
-          (failureGroupStep errors acc group).1.PendingDebtBound eligible settled
-            (rest.map Execution.DeliveryNode.ref) := by
+      have step
+          : invariant (failureGroupStep errors acc group).1
+            ∧ (failureGroupStep errors acc group).1.PendingDebtBound eligible settled
+                (rest.map Execution.DeliveryNode.ref) := by
         obtain ⟨queue, events⟩ := acc
         dsimp only [failureGroupStep]
         cases found : queue.groupNode? group.ref with

@@ -72,9 +72,10 @@ Witness: its contributor fold and final drain append only group-cleanup output. 
 theorem State.taskSuccess_itemValues (queue : State) (occurrence : Occurrence)
     (result : TaskResult)
     : (queue.taskSuccess occurrence result).2.flatMap WorkQueueEvent.itemValues = [] := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      : (groups.foldl successGroupStep acc).2.1.flatMap WorkQueueEvent.itemValues =
-        acc.2.1.flatMap WorkQueueEvent.itemValues := by
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
+      : (groups.foldl successGroupStep acc).2.1.flatMap WorkQueueEvent.itemValues
+        = acc.2.1.flatMap WorkQueueEvent.itemValues := by
     induction groups generalizing acc with
     | nil => rfl
     | cons group rest ih =>
@@ -112,8 +113,8 @@ theorem State.taskFailure_itemValues (queue : State) (occurrence : Occurrence)
           { node with pending := node.pending - 1
                       failure := some (node.failure.getD 0 + errors) }, acc.2)
   have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
-      : (groups.foldl step acc).2.flatMap WorkQueueEvent.itemValues =
-          acc.2.flatMap WorkQueueEvent.itemValues := by
+      : (groups.foldl step acc).2.flatMap WorkQueueEvent.itemValues
+        = acc.2.flatMap WorkQueueEvent.itemValues := by
     induction groups generalizing acc with
     | nil => rfl
     | cons group rest ih =>
@@ -146,8 +147,12 @@ theorem State.streamItems_itemValues (queue : State) (stream : Execution.Deliver
     let (pruned, nonempty) := integrated.pruneEmptyGroups newWork.newGroups
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       : (more.foldl step acc).2.2.2 = acc.2.2.2 ++ more.map StreamItem.value := by
     induction more generalizing acc with
     | nil => simp
@@ -232,9 +237,11 @@ theorem IncrementalPublisher.normalizeBatch_itemValues (publisher : IncrementalP
   let step (acc : IncrementalPublisher × List Execution.WorkQueueEvent) (event : WorkQueueEvent) :=
     let (next, output) := acc.1.handleWorkQueueEvent event
     (next, acc.2 ++ output)
-  have loop (more : List WorkQueueEvent) (acc : IncrementalPublisher × List Execution.WorkQueueEvent)
-      : (more.foldl step acc).2.flatMap normalizedItemValues =
-        acc.2.flatMap normalizedItemValues ++ more.flatMap WorkQueueEvent.itemValues := by
+  have loop (more : List WorkQueueEvent)
+      (acc : IncrementalPublisher × List Execution.WorkQueueEvent)
+      : (more.foldl step acc).2.flatMap normalizedItemValues
+        = acc.2.flatMap normalizedItemValues
+          ++ more.flatMap WorkQueueEvent.itemValues := by
     induction more generalizing acc with
     | nil => simp
     | cons event rest ih =>
@@ -271,9 +278,9 @@ theorem createWorkQueue_runNormalized_itemValues {work : Execution.Work}
       = (batches.flatten.flatMap GraphEvent.itemPublications).map Prod.snd := by
   have loop (more : List (List GraphEvent)) (acc : NormalizedAcc)
       (started : acc.1.batchesStarted more = true)
-      : (more.foldl normalizedStep acc).2.2.flatten.flatMap normalizedItemValues =
-        acc.2.2.flatten.flatMap normalizedItemValues ++
-          (more.flatten.flatMap GraphEvent.itemPublications).map Prod.snd := by
+      : (more.foldl normalizedStep acc).2.2.flatten.flatMap normalizedItemValues
+        = acc.2.2.flatten.flatMap normalizedItemValues
+          ++ (more.flatten.flatMap GraphEvent.itemPublications).map Prod.snd := by
     induction more generalizing acc with
     | nil => simp
     | cons batch rest ih =>

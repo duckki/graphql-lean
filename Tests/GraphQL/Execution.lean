@@ -453,20 +453,18 @@ def coercedResolverSchema : Schema :=
   }
 
 def defaultedResolverPayload : InputValue :=
-  .object
-    [
-      ("nested", .object [("leaf", .int 3)]),
-      ("items", .list [.object [("leaf", .int 3)]]),
-      ("flag", .boolean true)
-    ]
+  .object [
+    ("nested", .object [("leaf", .int 3)]),
+    ("items", .list [.object [("leaf", .int 3)]]),
+    ("flag", .boolean true)
+  ]
 
 def operationDefaultResolverPayload : InputValue :=
-  .object
-    [
-      ("nested", .object [("leaf", .int 3)]),
-      ("items", .list [.object [("leaf", .int 3)]]),
-      ("flag", .boolean false)
-    ]
+  .object [
+    ("nested", .object [("leaf", .int 3)]),
+    ("items", .list [.object [("leaf", .int 3)]]),
+    ("flag", .boolean false)
+  ]
 
 def coercedResolverOperation : Operation :=
   {
@@ -557,22 +555,20 @@ theorem coerceArgumentValuesHandlesMissingUndefinedNullAndSuppliedObjectFields
           [{
             name := "payload"
             value :=
-              .object
-                [
-                  ("nested", .object [("leaf", .int 9)]),
-                  ("items", .variable "undefined"),
-                  ("flag", .null)
-                ]
+              .object [
+                ("nested", .object [("leaf", .int 9)]),
+                ("items", .variable "undefined"),
+                ("flag", .null)
+              ]
           }])
         [{
           name := "payload"
           value :=
-            .object
-              [
-                ("nested", .object [("leaf", .int 9)]),
-                ("items", .list [.object [("leaf", .int 3)]]),
-                ("flag", .null)
-              ]
+            .object [
+              ("nested", .object [("leaf", .int 9)]),
+              ("items", .list [.object [("leaf", .int 3)]]),
+              ("flag", .null)
+            ]
         }]
       = true := by
   native_decide
@@ -584,12 +580,11 @@ theorem coerceArgumentValuesUsesSchemaOrderWithoutCanonicalizingObjectFields
           [{
             name := "payload"
             value :=
-              .object
-                [
-                  ("flag", .boolean true),
-                  ("items", .list [.object [("leaf", .int 3)]]),
-                  ("nested", .object [("leaf", .int 3)])
-                ]
+              .object [
+                ("flag", .boolean true),
+                ("items", .list [.object [("leaf", .int 3)]]),
+                ("nested", .object [("leaf", .int 3)])
+              ]
           }])
         [{ name := "payload", value := defaultedResolverPayload }]
       = true := by

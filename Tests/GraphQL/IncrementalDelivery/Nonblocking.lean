@@ -30,7 +30,8 @@ theorem task_shape {occurrence owners producer payload}
       : (address = [] ∧ current = work ∧ birth = none)
         ∨ (address = [0] ∧ current = .stream (node 0) [] ∧ birth = none)
         ∨ (address = [1]
-          ∧ current = .stream (node 1) [(.ok (.null, 0), .empty)] ∧ birth = none)
+            ∧ current = .stream (node 1) [(.ok (.null, 0), .empty)]
+            ∧ birth = none)
         ∨ current = .empty := by
     replace located := StructuralEquivalence.located_of_current located
     induction located with

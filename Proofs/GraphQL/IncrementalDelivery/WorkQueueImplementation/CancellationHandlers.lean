@@ -313,8 +313,11 @@ theorem State.CancelledRecordsSupported.streamItems {queue work parents failed}
     (pruned.startNewWork { more with newGroups := nonempty }, groups ++ nonempty,
       streams ++ more.newStreams, values ++ [item.value])
   have fold (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue) (valid : acc.1.CancellationContext work parents failed)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue) (valid : acc.1.CancellationContext work parents failed)
       : (more.foldl step acc).1.CancellationContext work parents failed := by
     induction more generalizing acc with
     | nil => exact valid

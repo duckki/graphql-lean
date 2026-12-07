@@ -182,9 +182,11 @@ theorem referencePrefix_streamRegistrationFold {work : Work}
   let initial : ReferenceWorkQueue.State × List Execution.DeliveryNode
       × List Execution.DeliveryNode × List StreamItemValue := (queue, [], [], [])
   have loop (remaining : List ReferenceWorkQueue.StreamItem)
-      (earlier : List ReferenceWorkQueue.StreamItem) (partition : items = earlier ++ remaining)
-      (acc : StreamRegistrationAcc)
-      (same : streamRegistrationProjection acc = earlier.foldl ReferenceWorkQueue.streamItemStep initial)
+      (earlier : List ReferenceWorkQueue.StreamItem)
+      (partition : items = earlier ++ remaining) (acc : StreamRegistrationAcc)
+      (same
+        : streamRegistrationProjection acc
+          = earlier.foldl ReferenceWorkQueue.streamItemStep initial)
       (running : acc.1.stopped = false)
       : streamRegistrationProjection (remaining.foldl streamRegistrationStep acc)
         = remaining.foldl ReferenceWorkQueue.streamItemStep

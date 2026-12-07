@@ -27,8 +27,8 @@ def inputs : List (List GraphEvent) :=
 def schedule : EventSource (List GraphEvent) := .ofList inputs
 
 abbrev before :=
-  ((State.initialize SharedOwnerFailure.work).runNormalized
-    [[SharedOwnerFailure.failureG]]).1
+  ((State.initialize
+      SharedOwnerFailure.work).runNormalized [[SharedOwnerFailure.failureG]]).1
 
 abbrev reduced :=
   ({ state := before } : GraphBatchResult).handleGraphEvent

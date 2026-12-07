@@ -98,10 +98,12 @@ theorem completionErrors_le_total (initial : InitialIncrementalStreamResult)
     (updates : List IncrementalStreamUpdateResult)
     : (updates.map completionErrors).sum
       ≤ ExecutionObservation.totalErrors (.incremental initial updates) := by
-  have bound : (updates.map completionErrors).sum ≤
-      (updates.map (fun update =>
-        (update.incremental.map IncrementalResult.errors).sum
-          + completionErrors update)).sum := by
+  have bound
+      : (updates.map completionErrors).sum
+        ≤ (updates.map
+            (fun update =>
+              (update.incremental.map IncrementalResult.errors).sum
+              + completionErrors update)).sum := by
     induction updates with
     | nil => exact Nat.le_refl _
     | cons update rest ih =>

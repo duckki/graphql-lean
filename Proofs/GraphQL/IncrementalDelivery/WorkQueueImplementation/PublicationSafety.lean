@@ -47,9 +47,11 @@ theorem PublicationSupport.cancelled_unpublished
     {occurrence}
     (cancelled : TaskCancelled work matching events failures occurrence)
     : ¬Published matching events occurrence := by
-  have noPublication (index : Nat) : ∀ event,
-      events[index]? = some event → IsValue event
-      → ¬TaskCancelled work matching events failures (matching index) := by
+  have noPublication (index : Nat)
+      : ∀ event,
+          events[index]? = some event
+          → IsValue event
+          → ¬TaskCancelled work matching events failures (matching index) := by
     induction index using Nat.strongRecOn with
     | ind index ih =>
         intro event selected value cancellation

@@ -645,9 +645,8 @@ private theorem spineSelectionIncludes_child
   rw [hlookup] at hrightLookup
   injection hrightLookup with hrightDefinitionEq
   subst rightDefinition
-  have hrightResolvedValue :
-      rightResolved = spineResolverValue schema parentPlan
-        definition.outputType := by
+  have hrightResolvedValue
+      : rightResolved = spineResolverValue schema parentPlan definition.outputType := by
     symm
     cases hcoercion
           : coerceArgumentValues schema rightValues definition.arguments
@@ -711,9 +710,8 @@ private theorem spineSelectionIncludes_child
   rw [hleftLookup'] at hleftLookup
   injection hleftLookup with hleftDefinitionEq
   subst leftDefinition
-  have hleftResolvedValue :
-      leftResolved = spineResolverValue schema parentPlan
-        definition.outputType := by
+  have hleftResolvedValue
+      : leftResolved = spineResolverValue schema parentPlan definition.outputType := by
     symm
     cases hcoercion
           : coerceArgumentValues schema leftValues definition.arguments

@@ -124,8 +124,8 @@ theorem State.drainReadyGroups_streamDependencies {queue : State} {work : Execut
     (matching : queue.RegisteredTasksMatch work)
     (links : queue.ChildStreamsMatchWork work)
     : StreamReleaseDependencies work queue.drainReadyGroups.2 := by
-  have loop (fuel : Nat) (current : State)
-      (sound : current.GroupMembershipSound) (matching : current.RegisteredTasksMatch work)
+  have loop (fuel : Nat) (current : State) (sound : current.GroupMembershipSound)
+      (matching : current.RegisteredTasksMatch work)
       (links : current.ChildStreamsMatchWork work)
       : StreamReleaseDependencies work (State.drainReadyGroups.go fuel current).2 := by
     induction fuel generalizing current with

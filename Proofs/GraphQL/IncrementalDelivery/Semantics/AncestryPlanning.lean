@@ -196,11 +196,17 @@ theorem buildExecutionPlan_partitionsAt (parents : Assignment) (bound : Nat)
   have aux (initial : ExecutionPlan)
       (hp : PartitionsAt parents deferMap owners initial.newCollectedFieldsMaps)
       : PartitionsAt parents deferMap owners
-          (groups.foldl (fun plan group =>
-            if deferUsageSetsEquivalent (getFilteredDeferUsageSet group.2) owners then
-              { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
-            else { plan with newCollectedFieldsMaps :=
-              addExecutionPartition (getFilteredDeferUsageSet group.2) group plan.newCollectedFieldsMaps })
+          (groups.foldl
+            (fun plan group =>
+              if deferUsageSetsEquivalent (getFilteredDeferUsageSet group.2) owners then
+                { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
+              else
+                {
+                  plan with
+                    newCollectedFieldsMaps :=
+                      addExecutionPartition (getFilteredDeferUsageSet group.2) group
+                        plan.newCollectedFieldsMaps
+                })
             initial).newCollectedFieldsMaps := by
     induction groups generalizing initial with
     | nil => exact hp

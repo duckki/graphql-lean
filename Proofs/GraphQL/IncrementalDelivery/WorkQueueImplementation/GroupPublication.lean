@@ -241,7 +241,8 @@ theorem State.pruneEmptyGroups_taskNodes (queue : State)
     (groups : List Execution.DeliveryNode)
     : (queue.pruneEmptyGroups groups).1.taskNodes = queue.taskNodes := by
   have loop (fuel : Nat) (queue : State) (groups kept : List Execution.DeliveryNode)
-      : (State.pruneEmptyGroups.go fuel queue groups kept).1.taskNodes = queue.taskNodes := by
+      : (State.pruneEmptyGroups.go fuel queue groups kept).1.taskNodes
+        = queue.taskNodes := by
     induction fuel generalizing queue groups kept with
     | zero => rfl
     | succ fuel ih =>

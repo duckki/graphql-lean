@@ -482,13 +482,13 @@ theorem completeValue_group_aligned_of_guarded_merged_child_states
                 GraphQL.Execution.completeValue,
                 ResponseValueResultAlignedEquivalent, ErrorPresenceEquivalent]
           | list values =>
-              have hlist :
-                  ListResponseResultAlignedEquivalent
-                    (completeValueList schema resolvers variableValues childDepth
-                      inner (GraphQL.Execution.mergedFieldSelectionSet fields)
-                      values [])
-                    (GraphQL.Execution.completeValueList schema resolvers
-                      variableValues childDepth inner fields values) := by
+              have hlist
+                  : ListResponseResultAlignedEquivalent
+                      (completeValueList schema resolvers variableValues childDepth
+                        inner (GraphQL.Execution.mergedFieldSelectionSet fields)
+                        values [])
+                      (GraphQL.Execution.completeValueList schema resolvers
+                        variableValues childDepth inner fields values) := by
                 induction values with
                 | nil =>
                     simp [completeValueList,
@@ -630,13 +630,13 @@ theorem completeValue_group_aligned_of_contained_child_states
                 GraphQL.Execution.completeValue,
                 ResponseValueResultAlignedEquivalent, ErrorPresenceEquivalent]
           | list values =>
-              have hlist :
-                  ListResponseResultAlignedEquivalent
-                    (completeValueList schema resolvers variableValues childDepth
-                      inner (GraphQL.Execution.mergedFieldSelectionSet fields)
-                      values [])
-                    (GraphQL.Execution.completeValueList schema resolvers
-                      variableValues childDepth inner fields values) := by
+              have hlist
+                  : ListResponseResultAlignedEquivalent
+                      (completeValueList schema resolvers variableValues childDepth
+                        inner (GraphQL.Execution.mergedFieldSelectionSet fields)
+                        values [])
+                      (GraphQL.Execution.completeValueList schema resolvers
+                        variableValues childDepth inner fields values) := by
                 induction values with
                 | nil =>
                     simp [completeValueList,
@@ -660,13 +660,14 @@ theorem completeValue_group_aligned_of_contained_child_states
                             (Nat.lt_trans hlt (Nat.lt_succ_self childDepth))
                             (ValueContainsObject.list (by simp) hcontains)
                             (by simpa [TypeRef.namedType] using hincludes))
-                    have htail : ListResponseResultAlignedEquivalent
-                        (completeValueList schema resolvers variableValues
-                          childDepth inner
-                          (GraphQL.Execution.mergedFieldSelectionSet fields)
-                          tail [])
-                        (GraphQL.Execution.completeValueList schema resolvers
-                          variableValues childDepth inner fields tail) := by
+                    have htail
+                        : ListResponseResultAlignedEquivalent
+                            (completeValueList schema resolvers variableValues
+                              childDepth inner
+                              (GraphQL.Execution.mergedFieldSelectionSet fields)
+                              tail [])
+                            (GraphQL.Execution.completeValueList schema resolvers
+                              variableValues childDepth inner fields tail) := by
                       apply ihTail
                       intro grandChildDepth runtimeType identity hlt hcontains
                         hincludes
@@ -1154,11 +1155,11 @@ theorem completeValue_single_field_eq_spec_of_guarded_child_states
               simp [GraphQL.Algorithms.ExecutionUngroupedUncached.Eager.completeValue,
                 GraphQL.Execution.completeValue]
           | list values =>
-              have hlist :
-                  completeValueList schema resolvers variableValues childDepth
-                    inner field.selectionSet values [] =
-                  GraphQL.Execution.completeValueList schema resolvers
-                    variableValues childDepth inner [field] values := by
+              have hlist
+                  : completeValueList schema resolvers variableValues childDepth
+                      inner field.selectionSet values []
+                    = GraphQL.Execution.completeValueList schema resolvers
+                        variableValues childDepth inner [field] values := by
                 induction values with
                 | nil =>
                     simp [completeValueList, GraphQL.Execution.completeValueList]
@@ -1284,11 +1285,11 @@ theorem completeValue_single_field_eq_spec_of_contained_child_states
               simp [GraphQL.Algorithms.ExecutionUngroupedUncached.Eager.completeValue,
                 GraphQL.Execution.completeValue]
           | list values =>
-              have hlist :
-                  completeValueList schema resolvers variableValues childDepth
-                    inner field.selectionSet values [] =
-                  GraphQL.Execution.completeValueList schema resolvers
-                    variableValues childDepth inner [field] values := by
+              have hlist
+                  : completeValueList schema resolvers variableValues childDepth
+                      inner field.selectionSet values []
+                    = GraphQL.Execution.completeValueList schema resolvers
+                        variableValues childDepth inner [field] values := by
                 induction values with
                 | nil =>
                     simp [completeValueList, GraphQL.Execution.completeValueList]
@@ -1306,17 +1307,17 @@ theorem completeValue_single_field_eq_spec_of_contained_child_states
                           (Nat.lt_trans hlt (Nat.lt_succ_self childDepth))
                           (ValueContainsObject.list (by simp) hcontains)
                           hincludes)
-                    have htail :
-                        completeValueList schema resolvers variableValues
-                          childDepth inner field.selectionSet rest [] =
-                        GraphQL.Execution.completeValueList schema resolvers
-                          variableValues childDepth inner [field] rest := by
+                    have htail
+                        : completeValueList schema resolvers variableValues
+                            childDepth inner field.selectionSet rest []
+                          = GraphQL.Execution.completeValueList schema resolvers
+                              variableValues childDepth inner [field] rest := by
                       apply ihValues
                       intro grandChildDepth runtimeType identity hlt hcontains
                         hincludes
-                      have hcontainsCons :
-                          ValueContainsObject (.list (value :: rest))
-                            runtimeType identity := by
+                      have hcontainsCons
+                          : ValueContainsObject (.list (value :: rest))
+                              runtimeType identity := by
                         cases hcontains with
                         | list hmem hvalue =>
                             exact ValueContainsObject.list (by simp [hmem]) hvalue

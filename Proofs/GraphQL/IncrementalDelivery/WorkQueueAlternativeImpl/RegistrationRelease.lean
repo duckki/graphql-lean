@@ -45,11 +45,16 @@ theorem pruneEmptyGroups_with_taskNodes (queue : ReferenceWorkQueue.State)
       ) := by
   have loop (fuel : Nat) (current : ReferenceWorkQueue.State)
       (remaining kept : List Execution.DeliveryNode)
-      : ReferenceWorkQueue.State.pruneEmptyGroups.go fuel { current with taskNodes := nodes }
-          remaining kept
-        = ({ (ReferenceWorkQueue.State.pruneEmptyGroups.go fuel current remaining kept).1
-              with taskNodes := nodes },
-            (ReferenceWorkQueue.State.pruneEmptyGroups.go fuel current remaining kept).2) := by
+      : ReferenceWorkQueue.State.pruneEmptyGroups.go fuel
+          { current with taskNodes := nodes } remaining kept
+        = (
+          {
+            (ReferenceWorkQueue.State.pruneEmptyGroups.go fuel current remaining
+                kept).1 with
+              taskNodes := nodes
+          },
+          (ReferenceWorkQueue.State.pruneEmptyGroups.go fuel current remaining kept).2
+        ) := by
     induction fuel generalizing current remaining kept with
     | zero => rfl
     | succ fuel ih =>
@@ -154,11 +159,13 @@ theorem State.startNewWork_queue (state : State) (newWork : ReferenceWorkQueue.N
   simp only [State.startNewWork, running, Bool.false_eq_true, ↓reduceIte,
     ReferenceWorkQueue.State.startNewWork]
   rw [startTasks_startStreams, startTasks_rootGroups]
-  have roots : (integrated.activeTasks.foldl
-      (fun current task => current.startTask task.occurrence) state.queue).rootGroups
-      = state.queue.rootGroups := by
+  have roots
+      : (integrated.activeTasks.foldl
+          (fun current task => current.startTask task.occurrence) state.queue).rootGroups
+        = state.queue.rootGroups := by
     have loop (tasks : List ReferenceWorkQueue.Task) (queue : ReferenceWorkQueue.State)
-        : (tasks.foldl (fun current task => current.startTask task.occurrence) queue).rootGroups
+        : (tasks.foldl (fun current task => current.startTask task.occurrence)
+            queue).rootGroups
           = queue.rootGroups := by
       induction tasks generalizing queue with
       | nil => rfl

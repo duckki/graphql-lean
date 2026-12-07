@@ -159,9 +159,13 @@ theorem State.ParentRegistryClosed.streamItems {queue : State} {work parents}
   let property (current : State) := current.LiveGroupsRegistered
     ∧ current.TaskGroupsRegistered ∧ current.ParentRegistryClosed parents
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
-      (invariant : property acc.1) : property (more.foldl step acc).1 := by
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (invariant : property acc.1)
+      : property (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact invariant
     | cons item rest ih =>

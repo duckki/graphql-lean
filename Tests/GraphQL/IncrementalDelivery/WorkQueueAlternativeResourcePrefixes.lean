@@ -61,24 +61,27 @@ private def first :=
 
 private def second :=
   State.observeResourceBatch
-    ((State.initialize SharedOwnerFailure.work).runNormalized
-      [[SharedOwnerFailure.parentSuccess]]).1
+    ((State.initialize
+        SharedOwnerFailure.work).runNormalized [[SharedOwnerFailure.parentSuccess]]).1
     first.resources inventories [SharedOwnerFailure.success]
 
 private def third :=
   State.observeResourceBatch
-    ((State.initialize SharedOwnerFailure.work).runNormalized
-      [[SharedOwnerFailure.parentSuccess], [SharedOwnerFailure.success]]).1
+    ((State.initialize
+        SharedOwnerFailure.work).runNormalized [
+      [SharedOwnerFailure.parentSuccess],
+      [SharedOwnerFailure.success]
+    ]).1
     second.resources inventories [SharedOwnerFailure.failureG]
 
 private def fourth :=
   State.observeResourceBatch
-    ((State.initialize SharedOwnerFailure.work).runNormalized
-      [
-        [SharedOwnerFailure.parentSuccess],
-        [SharedOwnerFailure.success],
-        [SharedOwnerFailure.failureG]
-      ]).1
+    ((State.initialize
+        SharedOwnerFailure.work).runNormalized [
+      [SharedOwnerFailure.parentSuccess],
+      [SharedOwnerFailure.success],
+      [SharedOwnerFailure.failureG]
+    ]).1
     third.resources inventories [SharedOwnerFailure.failureH]
 
 private theorem firstBuilt
@@ -209,8 +212,11 @@ example
 private def representedAudit : AuditWitness :=
   {
     queue :=
-      ((State.initialize SharedOwnerFailure.work).runNormalized
-        [[SharedOwnerFailure.parentSuccess], [SharedOwnerFailure.success]]).1
+      ((State.initialize
+          SharedOwnerFailure.work).runNormalized [
+        [SharedOwnerFailure.parentSuccess],
+        [SharedOwnerFailure.success]
+      ]).1
     resourcesBefore := ResourceState.empty
     resourceActions := (acquisition ++ first.actions) ++ second.actions
     resourcesAfter := second.resources
@@ -249,8 +255,11 @@ example
 private def response : Execution.Response := { data := .object [] }
 
 private def liveReader :=
-  ((ResponseStreamCursor.buildResponse response SharedOwnerFailure.work).2.run
-    [[SharedOwnerFailure.parentSuccess], [SharedOwnerFailure.success]]).2.1
+  ((ResponseStreamCursor.buildResponse response
+      SharedOwnerFailure.work).2.run [
+    [SharedOwnerFailure.parentSuccess],
+    [SharedOwnerFailure.success]
+  ]).2.1
 
 -- The actual response mapper, not a separately chosen queue, carries the held lease.
 example : StopCoverage liveReader.queue second.resources :=

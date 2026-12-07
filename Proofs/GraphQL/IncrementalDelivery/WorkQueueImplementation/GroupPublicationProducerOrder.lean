@@ -62,8 +62,11 @@ theorem Witness.groupPublication_reusedProducerPublished
   have atObject := exactLedger.atObject index owner payload selected
   rw [rank, List.getElem?_map] at atObject
   have within := (List.getElem?_eq_some_iff.mp origin.found).1
-  have parentBefore : ∃ value, (Occurrence.executionGroup source, value)
-        ∈ published.take ((w.events.take index).flatMap normalizedObjectValues).length := by
+  have parentBefore
+      : ∃ value,
+          (Occurrence.executionGroup source, value)
+          ∈ published.take
+              ((w.events.take index).flatMap normalizedObjectValues).length := by
     rw [rank, List.take_add]
     rcases List.mem_append.mp covered with earlier | sameBlock
     · exact ⟨parentValue, List.mem_append_left _ earlier⟩

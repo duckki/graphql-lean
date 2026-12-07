@@ -450,8 +450,10 @@ theorem inputsStarted_eq (work : Work) (batches : List (List GraphEvent))
   have fold (queue : ReferenceWorkQueue.State) (valid : Bool)
       : (batches.foldl
           (fun (state, valid) batch =>
-            ((state.handleGraphEvents batch).1,
-              valid && !state.terminated && !batch.isEmpty && state.acceptsBatch batch))
+            (
+              (state.handleGraphEvents batch).1,
+              valid && !state.terminated && !batch.isEmpty && state.acceptsBatch batch
+            ))
           (queue, valid)).2
         = (valid && startedFrom queue batches) := by
     induction batches generalizing queue valid with

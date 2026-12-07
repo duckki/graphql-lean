@@ -4107,9 +4107,8 @@ theorem
             objectTypeNameBool schema normalParentType = false := by
           cases h : objectTypeNameBool schema normalParentType <;>
             simp [h] at hparentObject ⊢
-        have hbodySpineValid :
-            SelectedFieldSpineRuntimeValid schema runtimeType runtimeType
-              spine := by
+        have hbodySpineValid
+            : SelectedFieldSpineRuntimeValid schema runtimeType runtimeType spine := by
           cases hspineValid with
           | objectLeaf hobject _hlookup _hleaf =>
               rw [hparentNonObject] at hobject

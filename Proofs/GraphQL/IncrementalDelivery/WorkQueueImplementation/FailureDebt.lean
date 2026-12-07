@@ -70,9 +70,10 @@ theorem failureGroupFold_preserves (eligible : Nat → Prop) (settled : List Occ
   | nil => exact ⟨valid, tracks⟩
   | cons group rest ih =>
       obtain ⟨absent, tailUnique⟩ := List.nodup_cons.mp unique
-      have step : invariant (failureGroupStep errors acc group).1
-          ∧ (failureGroupStep errors acc group).1.PendingDebt eligible settled
-              (rest.map Execution.DeliveryNode.ref) := by
+      have step
+          : invariant (failureGroupStep errors acc group).1
+            ∧ (failureGroupStep errors acc group).1.PendingDebt eligible settled
+                (rest.map Execution.DeliveryNode.ref) := by
         obtain ⟨queue, events⟩ := acc
         dsimp only [failureGroupStep]
         cases found : queue.groupNode? group.ref with

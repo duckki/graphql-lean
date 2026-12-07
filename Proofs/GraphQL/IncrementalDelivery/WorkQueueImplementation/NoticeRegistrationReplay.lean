@@ -90,13 +90,17 @@ theorem State.streamItemFold_groupNoticesRegistered {queue : State} {work stream
       ∧ prepared.1.TaskGroupsRegistered
       ∧ ∀ child ∈ prepared.2.1, child.ref ∈ prepared.1.registeredGroups := by
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (unique : acc.1.GroupRefsUnique) (covered : acc.1.LiveGroupsRegistered)
       (taskCoverage : acc.1.TaskGroupsRegistered)
       (known : ∀ child ∈ acc.2.1, child.ref ∈ acc.1.registeredGroups)
       : let prepared := more.foldl streamItemStep acc
-        prepared.1.LiveGroupsRegistered ∧ prepared.1.TaskGroupsRegistered
+        prepared.1.LiveGroupsRegistered
+        ∧ prepared.1.TaskGroupsRegistered
         ∧ ∀ child ∈ prepared.2.1, child.ref ∈ prepared.1.registeredGroups := by
     induction more generalizing acc with
     | nil => exact ⟨covered, taskCoverage, known⟩

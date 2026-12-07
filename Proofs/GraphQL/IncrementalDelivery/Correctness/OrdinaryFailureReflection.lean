@@ -495,10 +495,14 @@ mutual
                 · intro items deferred
                   apply runEnsures_pure
                   let node : DeliveryNode := { ref := ref, path := path, label := usage.label }
-                  have full : BubblesExplained path
-                      (GraphQL.Execution.completeValueList schema resolvers variables fuel
-                        itemType (selected.map eraseField) values)
-                      { initial with work := .combine initial.work (.stream node items) } := by
+                  have full
+                      : BubblesExplained path
+                          (GraphQL.Execution.completeValueList schema resolvers variables
+                            fuel itemType (selected.map eraseField) values)
+                          {
+                            initial with
+                              work := .combine initial.work (.stream node items)
+                          } := by
                     intro errors failed
                     rw [SourceReconstruction.basicList_split_result schema resolvers variables
                       fuel itemType (selected.map eraseField) values usage.initialCount] at failed

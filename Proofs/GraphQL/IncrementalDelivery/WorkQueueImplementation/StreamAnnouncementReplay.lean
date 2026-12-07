@@ -107,13 +107,15 @@ theorem createWorkQueue_runNormalized_streamAnnouncementInventory {work : Execut
   let initial := State.initialize (Work.fromExecution work)
   let announced := initial.initialStreams.map Execution.DeliveryNode.ref
   have loop (remaining : List (List GraphEvent)) (acc : NormalizedAcc)
-      (inventory : acc.1.StreamAnnouncementInventory
-        (announced ++ acc.2.2.flatten.flatMap streamNoticeRefs))
+      (inventory
+        : acc.1.StreamAnnouncementInventory
+            (announced ++ acc.2.2.flatten.flatMap streamNoticeRefs))
       (matching : acc.1.ChildStreamsMatchWork work)
       (sources : ∀ event ∈ remaining.flatten, event.MatchesWork work)
       : (remaining.foldl normalizedStep acc).1.StreamAnnouncementInventory
-          (announced ++ (remaining.foldl normalizedStep acc).2.2.flatten.flatMap
-            streamNoticeRefs) := by
+          (announced
+            ++ (remaining.foldl normalizedStep acc).2.2.flatten.flatMap
+                streamNoticeRefs) := by
     induction remaining generalizing acc with
     | nil => exact inventory
     | cons batch rest ih =>

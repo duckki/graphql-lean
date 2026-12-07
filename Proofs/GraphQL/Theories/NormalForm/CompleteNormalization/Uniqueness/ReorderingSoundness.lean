@@ -575,17 +575,17 @@ private theorem
     unfold operationArgumentsCoercible at hleftOperationReady ⊢
     rw [coerceVariableValues_idempotent]
     exact hleftOperationReady
-  have hrightEffectiveReady :
-      operationArgumentsCoercible schema
-        (Execution.coerceVariableValues left variableValues) right := by
+  have hrightEffectiveReady
+      : operationArgumentsCoercible schema
+          (Execution.coerceVariableValues left variableValues) right := by
     unfold operationArgumentsCoercible at hrightOperationReady ⊢
     apply selectionSetArgumentsCoercible_of_variableValuesCoercionEquivalent
       (parentType := right.rootType schema)
       (selectionSet := right.selectionSet)
       (rightValues := Execution.coerceVariableValues right variableValues)
-    · have hdefinitionsRefl :
-          variableDefinitionsSyntacticallyEquivalent right.variableDefinitions
-            right.variableDefinitions := by
+    · have hdefinitionsRefl
+          : variableDefinitionsSyntacticallyEquivalent right.variableDefinitions
+              right.variableDefinitions := by
         constructor
         <;> intro definition hmember
         <;> refine ⟨definition, hmember, rfl, rfl, ?_⟩
@@ -619,14 +619,14 @@ private theorem
       have hsource :=
         GroundTypeNormalization.rootSourceAppliesBool_true_object schema left
           source hleftRoot
-      have hselectionResponse :
-          Execution.Response.semanticEquivalent
-            (Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues left variableValues) fuel
-              (left.rootType schema) source left.selectionSet)
-            (Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues left variableValues) fuel
-              (left.rootType schema) source right.selectionSet) := by
+      have hselectionResponse
+          : Execution.Response.semanticEquivalent
+              (Execution.executeSelectionSetAsResponse schema resolvers
+                (Execution.coerceVariableValues left variableValues) fuel
+                (left.rootType schema) source left.selectionSet)
+              (Execution.executeSelectionSetAsResponse schema resolvers
+                (Execution.coerceVariableValues left variableValues) fuel
+                (left.rootType schema) source right.selectionSet) := by
         cases hleftVars : operationBoolVars left with
         | nil =>
             have hrightVars : operationBoolVars right = [] :=
@@ -810,9 +810,10 @@ theorem completeNormalizeOperations_equalUpToReordering_semanticallyEquivalent
       hschema hleftValid
   -- Normalization only introduces case-wrapper directives over the source operation's
   -- Boolean support, so the normalized support is a subset of the original one.
-  have hnormalizedLeftSubset : ∀ varName,
-      varName ∈ operationBoolVars (completeNormalizeOperation schema left)
-      -> varName ∈ operationBoolVars left := by
+  have hnormalizedLeftSubset
+      : ∀ varName,
+          varName ∈ operationBoolVars (completeNormalizeOperation schema left)
+          -> varName ∈ operationBoolVars left := by
     intro varName hmem
     unfold operationBoolVars at hmem
     rw [completeNormalizeOperation_selectionSet] at hmem

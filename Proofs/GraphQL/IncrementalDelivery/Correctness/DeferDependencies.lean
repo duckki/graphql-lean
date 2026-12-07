@@ -44,9 +44,10 @@ theorem DeferOnly.producer_context
         ∧ DeferUnder parents owners current := by
   have context {address current birth enclosing}
       (navigation : StructuralEquivalence.Located work address current birth enclosing)
-      {producer} (generated : birth = some producer) :
-      ∃ owners ancestor payload,
-        TaskAt work producer owners ancestor payload ∧ DeferUnder parents owners current := by
+      {producer} (generated : birth = some producer)
+      : ∃ owners ancestor payload,
+          TaskAt work producer owners ancestor payload
+          ∧ DeferUnder parents owners current := by
     induction navigation with
     | root => contradiction
     | left _ ih =>

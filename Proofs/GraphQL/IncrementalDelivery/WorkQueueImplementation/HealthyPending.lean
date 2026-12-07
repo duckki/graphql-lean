@@ -62,10 +62,9 @@ group refs. -/
 theorem State.pruneEmptyGroups_rootGroups
     (queue : State) (groups : List Execution.DeliveryNode)
     : (queue.pruneEmptyGroups groups).1.rootGroups = queue.rootGroups := by
-  have loop (fuel : Nat) (current : State)
-      (remaining kept : List Execution.DeliveryNode)
+  have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
       : (State.pruneEmptyGroups.go fuel current remaining kept).1.rootGroups
-          = current.rootGroups := by
+        = current.rootGroups := by
     induction fuel generalizing current remaining kept with
     | zero => rfl
     | succ fuel ih =>
@@ -135,9 +134,9 @@ theorem State.finishGroupSuccess_rootGroups (queue : State) (group : GroupNode)
     obtain ⟨current, values, streams⟩ := acc
     dsimp only [step]
     split <;> rfl
-  have foldRoots (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        (tasks.foldl step acc).1.rootGroups = acc.1.rootGroups := by
+  have foldRoots (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          (tasks.foldl step acc).1.rootGroups = acc.1.rootGroups := by
     induction tasks with
     | nil => intro acc; rfl
     | cons occurrence rest ih =>
@@ -230,9 +229,9 @@ theorem State.taskFailure_rootsSubset
       · simpa [State.finishGroupFailure] using current.removeGroup_rootsSubset
           node.group.node.ref
       · exact List.Subset.refl _
-  have fold (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        (groups.foldl step acc).1.rootGroups.Subset acc.1.rootGroups := by
+  have fold (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          (groups.foldl step acc).1.rootGroups.Subset acc.1.rootGroups := by
     induction groups with
     | nil => intro acc; exact List.Subset.refl _
     | cons group rest ih =>
@@ -345,9 +344,11 @@ theorem State.HealthyPendingTracks.addGroups
                 node.childGroups
               else node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registerFold (more : List Group) :
-      ∀ current, current.HealthyPendingTracks work settled failed
-        → (more.foldl State.addGroup current).HealthyPendingTracks work settled failed := by
+  have registerFold (more : List Group)
+      : ∀ current,
+          current.HealthyPendingTracks work settled failed
+          → (more.foldl State.addGroup current).HealthyPendingTracks work settled
+              failed := by
     induction more with
     | nil => intro current currentTracks; exact currentTracks
     | cons group rest ih =>
@@ -365,9 +366,10 @@ theorem State.HealthyPendingTracks.addGroups
       · rename_i node found
         apply currentTracks.putGroupNode
         exact currentTracks node (List.mem_of_find?_eq_some found)
-  have linkFold (more : List Group) :
-      ∀ current, current.HealthyPendingTracks work settled failed
-        → (more.foldl linkStep current).HealthyPendingTracks work settled failed := by
+  have linkFold (more : List Group)
+      : ∀ current,
+          current.HealthyPendingTracks work settled failed
+          → (more.foldl linkStep current).HealthyPendingTracks work settled failed := by
     induction more with
     | nil => intro current currentTracks; exact currentTracks
     | cons group rest ih =>
@@ -409,9 +411,10 @@ theorem State.HealthyPendingTracks.addTask
         intro healthy
         exact GroupNode.PendingTracks.register node settled task.occurrence
           (currentTracks node (List.mem_of_find?_eq_some found) healthy) fresh
-  have foldTracks (groups : List Execution.DeliveryNode) :
-      ∀ current, current.HealthyPendingTracks work settled failed
-        → (groups.foldl step current).HealthyPendingTracks work settled failed := by
+  have foldTracks (groups : List Execution.DeliveryNode)
+      : ∀ current,
+          current.HealthyPendingTracks work settled failed
+          → (groups.foldl step current).HealthyPendingTracks work settled failed := by
     induction groups with
     | nil => intro current currentTracks; exact currentTracks
     | cons group rest ih =>
@@ -453,11 +456,11 @@ theorem State.HealthyPendingTracks.maybeIntegrateWork
   let withTasks := newWork.tasks.foldl State.addTask withGroups
   have groupTracks : withGroups.HealthyPendingTracks specWork settled failed :=
     tracks.addGroups newWork.groups
-  have taskFold (more : List Task)
-      (subset : ∀ task ∈ more, task ∈ newWork.tasks) :
-      ∀ current, current.HealthyPendingTracks specWork settled failed
-        → (more.foldl State.addTask current).HealthyPendingTracks
-            specWork settled failed := by
+  have taskFold (more : List Task) (subset : ∀ task ∈ more, task ∈ newWork.tasks)
+      : ∀ current,
+          current.HealthyPendingTracks specWork settled failed
+          → (more.foldl State.addTask current).HealthyPendingTracks
+              specWork settled failed := by
     induction more with
     | nil => intro current currentTracks; exact currentTracks
     | cons task rest ih =>
@@ -575,12 +578,12 @@ theorem State.HealthyPendingTracks.taskFailure
       · apply currentTracks.putGroupNode
         intro healthy
         exact (healthy ((current.groupNode?_ref found).symm ▸ invalid)).elim
-  have foldTracks (groups : List Execution.DeliveryNode) :
-      (∀ group ∈ groups, GroupInvalidated work (occurrence :: failed) group.ref) →
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.HealthyPendingTracks work settled (occurrence :: failed)
-          → (groups.foldl step acc).1.HealthyPendingTracks
-              work settled (occurrence :: failed) := by
+  have foldTracks (groups : List Execution.DeliveryNode)
+      : (∀ group ∈ groups, GroupInvalidated work (occurrence :: failed) group.ref)
+        → ∀ acc : State × List WorkQueueEvent,
+            acc.1.HealthyPendingTracks work settled (occurrence :: failed)
+            → (groups.foldl step acc).1.HealthyPendingTracks
+                work settled (occurrence :: failed) := by
     induction groups with
     | nil => intro _ acc currentTracks; exact currentTracks
     | cons group rest ih =>
@@ -604,8 +607,8 @@ theorem State.HealthyPendingTracks.taskFailure
         : GroupInvalidated work (occurrence :: failed) group.ref :=
       .task owners (List.mem_map.mpr ⟨group, inGroups, rfl⟩) List.mem_cons_self
     let current := queue.removeTask occurrence
-    have currentTracks : current.HealthyPendingTracks
-        work settled (occurrence :: failed) := by
+    have currentTracks
+        : current.HealthyPendingTracks work settled (occurrence :: failed) := by
       intro node nodeMember healthy
       obtain ⟨old, oldMember, equal⟩ := List.mem_map.mp nodeMember
       subst node
@@ -680,11 +683,10 @@ theorem State.HealthyPendingTracks.finishGroupSuccess
     · exact currentTracks
     · exact currentTracks.removeTask occurrence already
   have foldTracks (tasks : List Occurrence)
-      (all : ∀ occurrence ∈ tasks, occurrence ∈ settled) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.HealthyPendingTracks work settled failed
-          → (tasks.foldl step acc).1.HealthyPendingTracks
-              work settled failed := by
+      (all : ∀ occurrence ∈ tasks, occurrence ∈ settled)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.HealthyPendingTracks work settled failed
+          → (tasks.foldl step acc).1.HealthyPendingTracks work settled failed := by
     induction tasks with
     | nil => intro acc currentTracks; exact currentTracks
     | cons occurrence rest ih =>

@@ -280,7 +280,8 @@ theorem State.CachedFailuresSupported.taskFailure {queue work failed}
         (taskNode.task.groups.map Execution.DeliveryNode.ref) := ⟨producer, payload, same ▸ known⟩
     have fold (groups : List Execution.DeliveryNode)
         (included : groups.Subset taskNode.task.groups)
-        (acc : State × List WorkQueueEvent) (valid : acc.1.CachedFailuresSupported work failed)
+        (acc : State × List WorkQueueEvent)
+        (valid : acc.1.CachedFailuresSupported work failed)
         : (groups.foldl step acc).1.CachedFailuresSupported work failed := by
       induction groups generalizing acc with
       | nil => exact valid

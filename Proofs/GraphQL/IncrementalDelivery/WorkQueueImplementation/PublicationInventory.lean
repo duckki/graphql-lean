@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.StoredValues
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -205,7 +206,8 @@ theorem State.PublicationInventory.drainReadyGroups {queue : State} {property pu
       (prior : current.PublicationInventory property priorPublished)
       : ∃ added : List ObjectPublication,
           added.map Prod.snd
-            = (State.drainReadyGroups.go fuel current).2.flatMap WorkQueueEvent.objectValues
+            = (State.drainReadyGroups.go fuel current).2.flatMap
+                WorkQueueEvent.objectValues
           ∧ (State.drainReadyGroups.go fuel current).1.PublicationInventory property
               (priorPublished ++ added) := by
     induction fuel generalizing current priorPublished with
@@ -297,15 +299,18 @@ theorem State.PublicationInventory.taskSuccess {queue : State} {property publish
         cases same
         simpa only [equal] using And.intro allowed fresh)
       have integrated := installed.maybeIntegrateWork result.work (some occurrence)
-      have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-          (prior : ∃ added : List ObjectPublication,
-            added.map Prod.snd = acc.2.1.flatMap WorkQueueEvent.objectValues
-            ∧ acc.1.PublicationInventory property (published ++ added))
+      have loop (groups : List Execution.DeliveryNode)
+          (acc : State × List WorkQueueEvent × NewWork)
+          (prior
+            : ∃ added : List ObjectPublication,
+                added.map Prod.snd = acc.2.1.flatMap WorkQueueEvent.objectValues
+                ∧ acc.1.PublicationInventory property (published ++ added))
           : ∃ added : List ObjectPublication,
-            added.map Prod.snd = (groups.foldl successGroupStep acc).2.1.flatMap
-              WorkQueueEvent.objectValues
-            ∧ (groups.foldl successGroupStep acc).1.PublicationInventory property
-              (published ++ added) := by
+              added.map Prod.snd
+                = (groups.foldl successGroupStep acc).2.1.flatMap
+                    WorkQueueEvent.objectValues
+              ∧ (groups.foldl successGroupStep acc).1.PublicationInventory property
+                  (published ++ added) := by
         induction groups generalizing acc with
         | nil => exact prior
         | cons group rest ih =>
@@ -353,8 +358,8 @@ theorem State.taskFailure_objectValues (queue : State) (occurrence : Occurrence)
             { node with pending := node.pending - 1
                         failure := some (node.failure.getD 0 + errors) }, acc.2)
   have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
-      : (groups.foldl step acc).2.flatMap WorkQueueEvent.objectValues =
-          acc.2.flatMap WorkQueueEvent.objectValues := by
+      : (groups.foldl step acc).2.flatMap WorkQueueEvent.objectValues
+        = acc.2.flatMap WorkQueueEvent.objectValues := by
     induction groups generalizing acc with
     | nil => rfl
     | cons group rest ih =>
@@ -393,8 +398,11 @@ theorem State.PublicationInventory.streamItems {queue : State} {property publish
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (rest : List StreamItem)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (prior : acc.1.PublicationInventory property published)
       : (rest.foldl step acc).1.PublicationInventory property published := by
     induction rest generalizing acc with

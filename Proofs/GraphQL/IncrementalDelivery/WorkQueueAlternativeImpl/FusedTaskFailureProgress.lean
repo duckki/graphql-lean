@@ -53,9 +53,12 @@ theorem failureFold_unsettledTask {work : Work} {parents : Nat → NodeRefs}
         split
         · exact catalogue
         · split <;> exact catalogue
-      have step : (next.1.queue.TaskLinkedOn task.occurrence (task.groups.map Execution.DeliveryNode.ref)
-          ∧ ∃ owner ∈ task.groups, ∃ group, next.1.queue.groupNode? owner.ref = some group)
-          ∨ .task task.occurrence ∈ next.2.2 := by
+      have step
+          : (next.1.queue.TaskLinkedOn task.occurrence
+                (task.groups.map Execution.DeliveryNode.ref)
+              ∧ ∃ owner ∈ task.groups,
+                  ∃ group, next.1.queue.groupNode? owner.ref = some group)
+            ∨ .task task.occurrence ∈ next.2.2 := by
         unfold next fusedFailureGroupStep
         cases found : acc.1.queue.groupNode? group.ref with
         | none => exact .inl ⟨links, owned⟩
@@ -112,8 +115,9 @@ theorem State.taskFailure_unsettledTask {state : State} {work : Work}
     exact .task found (links group (List.mem_of_find?_eq_some found)
       (List.mem_map.mpr ⟨owner, member, (ReferenceWorkQueue.State.groupNode?_ref found).symm⟩))
   have removedLinks := links.removeOtherTask failed different
-  have removedOwned : ∃ owner ∈ task.groups, ∃ group,
-      (state.queue.removeTask failed).groupNode? owner.ref = some group := by
+  have removedOwned
+      : ∃ owner ∈ task.groups,
+          ∃ group, (state.queue.removeTask failed).groupNode? owner.ref = some group := by
     obtain ⟨owner, member, group, found⟩ := owned
     cases live : (state.queue.removeTask failed).groupNode? owner.ref with
     | some current => exact ⟨owner, member, current, live⟩

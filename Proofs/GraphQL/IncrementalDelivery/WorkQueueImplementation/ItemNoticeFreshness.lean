@@ -41,8 +41,11 @@ theorem State.streamItemFold_noRegisteredNotice {queue : State} {work stream ite
       ∉ ((items.foldl streamItemStep (queue, [], [], [])).2.1.map
           Execution.DeliveryNode.ref) := by
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (live : acc.1.LiveGroupsRegistered) (tasks : acc.1.TaskGroupsRegistered)
       (registered : ref ∈ acc.1.registeredGroups)
       (absent : ref ∉ acc.2.1.map Execution.DeliveryNode.ref)

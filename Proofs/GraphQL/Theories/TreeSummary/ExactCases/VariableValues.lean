@@ -860,11 +860,13 @@ private theorem collectFieldGroups_booleanFree
     {fields : List NamedField} (hfields : NamedFieldsBooleanFree fields)
     : FieldGroupsBooleanFree (ConditionTree.collectFieldGroups fields) := by
   unfold ConditionTree.collectFieldGroups
-  have hfold : ∀ rest groups,
-      NamedFieldsBooleanFree rest
-      -> FieldGroupsBooleanFree groups
-      -> FieldGroupsBooleanFree
-          (rest.foldl (fun current field => addFieldToGroups field current) groups) := by
+  have hfold
+      : ∀ rest groups,
+          NamedFieldsBooleanFree rest
+          -> FieldGroupsBooleanFree groups
+          -> FieldGroupsBooleanFree
+              (rest.foldl (fun current field => addFieldToGroups field current)
+                groups) := by
     intro rest
     induction rest with
     | nil => exact fun groups _hrest hgroups => hgroups
@@ -884,12 +886,15 @@ private theorem fieldGroupBooleanVariables_mergedSelectionSet
     : SelectionConditions.selectionSetBooleanVariables group.mergedSelectionSet = [] := by
   unfold ConditionTree.FieldGroup.mergedSelectionSet SelectionSet.mergeSelectionSets
     ConditionTree.FieldGroup.selections
-  have hfields : ∀ fields : List Field,
-      (∀ field, field ∈ fields
-        -> SelectionConditions.selectionSetBooleanVariables field.selectionSet = [])
-      -> SelectionConditions.selectionSetBooleanVariables
-          (fields.map (Field.toSelection group.responseName)
-            |>.flatMap Selection.subselections) = [] := by
+  have hfields
+      : ∀ fields : List Field,
+          (∀ field,
+            field ∈ fields
+            -> SelectionConditions.selectionSetBooleanVariables field.selectionSet = [])
+          -> SelectionConditions.selectionSetBooleanVariables
+                (fields.map (Field.toSelection group.responseName)
+                  |>.flatMap Selection.subselections)
+              = [] := by
     intro fields hfree
     induction fields with
     | nil => rfl

@@ -147,20 +147,21 @@ theorem addExecutableGroup_keys_nodup
 theorem groupExecutableFields_exact (fields : List (Name × ExecutableField))
     : RuntimeFieldGroupsExact fields (groupExecutableFields fields) := by
   unfold RuntimeFieldGroupsExact groupExecutableFields
-  have hgeneral :
-      ∀ (rest : List (Name × ExecutableField))
-        (groups : List (Name × List ExecutableField)),
-        (groups.map Prod.fst).Nodup
-        -> ((rest.foldl
-              (fun result field =>
-                addExecutableGroup (field.1, [field.2]) result)
-              groups).map Prod.fst).Nodup
-          ∧ (flattenExecutableFieldGroups
-              (rest.foldl
+  have hgeneral
+      : ∀ (rest : List (Name × ExecutableField))
+          (groups : List (Name × List ExecutableField)),
+          (groups.map Prod.fst).Nodup
+          -> ((rest.foldl
                 (fun result field =>
                   addExecutableGroup (field.1, [field.2]) result)
-                groups)).Perm
-              (flattenExecutableFieldGroups groups ++ rest) := by
+                groups).map
+                Prod.fst).Nodup
+              ∧ (flattenExecutableFieldGroups
+                  (rest.foldl
+                    (fun result field =>
+                      addExecutableGroup (field.1, [field.2]) result)
+                    groups)).Perm
+                  (flattenExecutableFieldGroups groups ++ rest) := by
     intro rest
     induction rest with
     | nil =>
@@ -225,15 +226,15 @@ theorem mem_groupExecutableFields_key_iff
 theorem groupExecutableFields_wellFormed (fields : List (Name × ExecutableField))
     : NormalForm.executableGroupsWellFormed (groupExecutableFields fields) := by
   unfold groupExecutableFields
-  have hfold :
-      ∀ (rest : List (Name × ExecutableField))
-        (groups : List (Name × List ExecutableField)),
-        NormalForm.executableGroupsWellFormed groups
-        -> NormalForm.executableGroupsWellFormed
-            (rest.foldl
-              (fun result field =>
-                addExecutableGroup (field.1, [field.2]) result)
-              groups) := by
+  have hfold
+      : ∀ (rest : List (Name × ExecutableField))
+          (groups : List (Name × List ExecutableField)),
+          NormalForm.executableGroupsWellFormed groups
+          -> NormalForm.executableGroupsWellFormed
+              (rest.foldl
+                (fun result field =>
+                  addExecutableGroup (field.1, [field.2]) result)
+                groups) := by
     intro rest
     induction rest with
     | nil => exact fun _groups hgroups => hgroups
@@ -298,9 +299,9 @@ theorem mergedFieldSelectionSet_perm
     {left right : List ExecutableField} (hfields : left.Perm right)
     : (Execution.mergedFieldSelectionSet left).Perm
         (Execution.mergedFieldSelectionSet right) := by
-  have heq :
-      ∀ fields : List ExecutableField,
-        Execution.mergedFieldSelectionSet fields
+  have heq
+      : ∀ fields : List ExecutableField,
+          Execution.mergedFieldSelectionSet fields
           = fields.flatMap ExecutableField.selectionSet := by
     intro fields
     induction fields with
@@ -414,10 +415,11 @@ theorem collectFlatFields_perm_flatten_collectFields
       have hrest :=
         collectFlatFields_perm_flatten_collectFields schema variableValues
           parentType source rest
-      have hhead :
-          (collectFlatSelection schema variableValues parentType source selection).Perm
-            (flattenExecutableFieldGroups
-              (collectSelection schema variableValues parentType source selection)) := by
+      have hhead
+          : (collectFlatSelection schema variableValues parentType source selection).Perm
+              (flattenExecutableFieldGroups
+                (collectSelection schema variableValues parentType source
+                  selection)) := by
         cases selection with
         | field responseName fieldName arguments directives childSelectionSet =>
             cases hdirectives :

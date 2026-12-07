@@ -251,8 +251,8 @@ mutual
                           previous?, field, executeFieldVisitResult, hprevious]
                       · exact mergeResponseField_preserves_key_mem target
                           responseName incoming fields hmem
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -300,8 +300,8 @@ mutual
                     simp [visitSelection, hallowed, happly],
                   hmem
                 ⟩
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)

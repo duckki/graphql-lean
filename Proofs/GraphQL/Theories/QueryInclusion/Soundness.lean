@@ -381,8 +381,8 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
               variableName with
     | some resolved => rfl
     | none =>
-        have hleftLookup :
-            lookupVariableValue? (coerceVariableValues left suppliedValues) variableName
+        have hleftLookup
+            : lookupVariableValue? (coerceVariableValues left suppliedValues) variableName
               = none := by
           have hrightAt := lookupVariableValue?_coerceVariableValues_at_definition
             hrightVariableDefinitionsValid.1 hrightDefinition suppliedValues

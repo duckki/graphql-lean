@@ -129,8 +129,11 @@ theorem GeneratedRepresentedUnsettledTaskProgress_holds
       have present := registrationSnapshot_unsettledOwner accounted member unsettled contributes
         (List.mem_map_of_mem (List.mem_of_find?_eq_some found)) event matching
       obtain ⟨owner, ownerMember, ownerKey⟩ := List.mem_map.mp contributes
-      have owned : ∃ owner ∈ task.groups, ∃ node,
-          (registrationSnapshot before.queue event).groupNode? owner.ref = some node := by
+      have owned
+          : ∃ owner ∈ task.groups,
+              ∃ node,
+                (registrationSnapshot before.queue event).groupNode? owner.ref
+                = some node := by
         refine ⟨owner, ownerMember, ?_⟩
         cases lookup : (registrationSnapshot before.queue event).groupNode? owner.ref with
         | some node => exact ⟨node, rfl⟩

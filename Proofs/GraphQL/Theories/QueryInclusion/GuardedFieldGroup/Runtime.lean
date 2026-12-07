@@ -214,8 +214,10 @@ private theorem addGuardedFieldEntry_byFiltering
         : [entry.field.responseName].removeAll
             (entries.map fun item => item.field.responseName)
           = [entry.field.responseName] := by
-      have hcontains : (entries.map fun item => item.field.responseName).contains
-          entry.field.responseName = false := by
+      have hcontains
+          : (entries.map fun item => item.field.responseName).contains
+              entry.field.responseName
+            = false := by
         cases hresult
               : (entries.map fun item => item.field.responseName).contains
                   entry.field.responseName with

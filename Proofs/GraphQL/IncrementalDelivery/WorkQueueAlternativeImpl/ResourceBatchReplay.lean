@@ -233,7 +233,8 @@ theorem State.observeResourceBatches_replay (state : State) (resources : Resourc
       ResourceReplay resources observed.actions observed.resources := by
   have fold (batches : List (List GraphEvent)) (before : ResourceRunObservation)
       (earlier : ResourceReplay resources before.actions before.resources)
-      : let after := batches.foldl (fun acc batch => acc.handleBatch inventories batch) before
+      : let after :=
+          batches.foldl (fun acc batch => acc.handleBatch inventories batch) before
         ResourceReplay resources after.actions after.resources := by
     induction batches generalizing before with
     | nil => exact earlier

@@ -574,12 +574,13 @@ private theorem fuelImplementations_canceling_eager_aligned
       have hlist :=
         completeValueList_canceling_eager_aligned schema resolvers variableValues 0
           hcomplete
-      have hfield :
-          ∀ parentType source previous field,
-            StrongResultAligned
-              (executeField schema resolvers variableValues 0 parentType source previous field)
-              (Eager.executeField schema resolvers variableValues 0 parentType source previous
-                field) := by
+      have hfield
+          : ∀ parentType source previous field,
+              StrongResultAligned
+                (executeField schema resolvers variableValues 0 parentType source previous
+                  field)
+                (Eager.executeField schema resolvers variableValues 0 parentType source
+                  previous field) := by
         intro parentType source previous field
         unfold executeField Eager.executeField
         split <;> rename_i hlookup
@@ -625,13 +626,13 @@ private theorem fuelImplementations_canceling_eager_aligned
       intro completionFuel previous field himpossible
       omega
   | succ fuel ih =>
-      have hcomplete :
-          ∀ fieldType selectionSet value previous,
-            StrongResultAligned
-              (completeValue schema resolvers variableValues (fuel + 1) fieldType
-                selectionSet value previous)
-              (Eager.completeValue schema resolvers variableValues (fuel + 1)
-                fieldType selectionSet value previous) := by
+      have hcomplete
+          : ∀ fieldType selectionSet value previous,
+              StrongResultAligned
+                (completeValue schema resolvers variableValues (fuel + 1) fieldType
+                  selectionSet value previous)
+                (Eager.completeValue schema resolvers variableValues (fuel + 1)
+                  fieldType selectionSet value previous) := by
         intro fieldType
         induction fieldType with
         | named typeName =>
@@ -784,13 +785,13 @@ private theorem fuelImplementations_canceling_eager_aligned
       have hlist :=
         completeValueList_canceling_eager_aligned schema resolvers variableValues
           (fuel + 1) hcomplete
-      have hfield :
-          ∀ parentType source previous field,
-            StrongResultAligned
-              (executeField schema resolvers variableValues (fuel + 1) parentType source
-                previous field)
-              (Eager.executeField schema resolvers variableValues (fuel + 1) parentType source
-                previous field) := by
+      have hfield
+          : ∀ parentType source previous field,
+              StrongResultAligned
+                (executeField schema resolvers variableValues (fuel + 1) parentType source
+                  previous field)
+                (Eager.executeField schema resolvers variableValues (fuel + 1) parentType
+                  source previous field) := by
         intro parentType source previous field
         unfold executeField Eager.executeField
         split <;> rename_i hlookup

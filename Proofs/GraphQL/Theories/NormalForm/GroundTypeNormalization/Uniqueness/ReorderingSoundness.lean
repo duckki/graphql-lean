@@ -174,14 +174,14 @@ private theorem pair_eq_of_same_key_of_mem_nodup
       -> first = second := by
   intro hfirst hsecond hperm hkeys
   have hsecondLeft : second ∈ left := hperm.mem_iff.mpr hsecond
-  have unique :
-      ∀ (fields : List (Name × ResponseValue)),
-        (fields.map Prod.fst).Nodup ->
-        ∀ {first second : Name × ResponseValue},
-          first ∈ fields ->
-          second ∈ fields ->
-          first.1 = second.1 ->
-            first = second := by
+  have unique
+      : ∀ (fields : List (Name × ResponseValue)),
+          (fields.map Prod.fst).Nodup
+          -> ∀ {first second : Name × ResponseValue},
+              first ∈ fields
+              -> second ∈ fields
+              -> first.1 = second.1
+              -> first = second := by
     intro fields
     induction fields with
     | nil =>
@@ -503,9 +503,9 @@ theorem inlineFragmentTypeCondition_mem_iff_of_equalUpToReordering
       ⟨leftSelection, hleftMem, hleftConditionValue⟩
     rcases selectionSetEqualUpToReordering_left_mem hequal hleftMem with
       ⟨rightSelection, hrightMem, hrelation⟩
-    have hsame :
-        inlineFragmentTypeCondition? leftSelection =
-          inlineFragmentTypeCondition? rightSelection := by
+    have hsame
+        : inlineFragmentTypeCondition? leftSelection
+          = inlineFragmentTypeCondition? rightSelection := by
       cases hrelation with
       | field => rfl
       | inlineFragment _parent maybeCondition _directives _hchildren =>
@@ -517,9 +517,9 @@ theorem inlineFragmentTypeCondition_mem_iff_of_equalUpToReordering
       ⟨rightSelection, hrightMem, hrightConditionValue⟩
     rcases selectionSetEqualUpToReordering_right_mem hequal hrightMem with
       ⟨leftSelection, hleftMem, hrelation⟩
-    have hsame :
-        inlineFragmentTypeCondition? leftSelection =
-          inlineFragmentTypeCondition? rightSelection := by
+    have hsame
+        : inlineFragmentTypeCondition? leftSelection
+          = inlineFragmentTypeCondition? rightSelection := by
       cases hrelation with
       | field => rfl
       | inlineFragment _parent maybeCondition _directives _hchildren =>
@@ -1501,20 +1501,20 @@ theorem completeValueSoundAtFuel_succ {fuel : Nat}
           simp [completeValue, ResponseValueResultEquivalent,
             ResponseValue.semanticEquivalent]
       | list values =>
-          have hvalues :
-              ListResponseValueResultEquivalent
-                (completeValueList schema resolvers variableValues fuel inner
-                  [{
-                    fieldName := fieldName
-                    arguments := leftArguments
-                    selectionSet := leftChild
-                  }] values)
-                (completeValueList schema resolvers variableValues fuel inner
-                  [{
-                    fieldName := fieldName
-                    arguments := rightArguments
-                    selectionSet := rightChild
-                  }] values) := by
+          have hvalues
+              : ListResponseValueResultEquivalent
+                  (completeValueList schema resolvers variableValues fuel inner
+                    [{
+                      fieldName := fieldName
+                      arguments := leftArguments
+                      selectionSet := leftChild
+                    }] values)
+                  (completeValueList schema resolvers variableValues fuel inner
+                    [{
+                      fieldName := fieldName
+                      arguments := rightArguments
+                      selectionSet := rightChild
+                    }] values) := by
             induction values with
             | nil =>
                 simp [completeValueList,

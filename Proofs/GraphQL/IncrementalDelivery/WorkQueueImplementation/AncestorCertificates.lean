@@ -222,8 +222,8 @@ theorem State.pruneEmptyGroups_retirement_preserves {queue : State} {work parent
       : (∀ group ∈ (State.pruneEmptyGroups.go fuel current remaining kept).2,
           (State.pruneEmptyGroups.go fuel current remaining kept).1.AncestorsRetired
             work group.ref)
-        ∧ (property current →
-          property (State.pruneEmptyGroups.go fuel current remaining kept).1) := by
+        ∧ (property current
+            → property (State.pruneEmptyGroups.go fuel current remaining kept).1) := by
     induction fuel generalizing current remaining kept with
     | zero => exact ⟨done, fun prior => prior⟩
     | succ fuel ih =>
@@ -267,10 +267,13 @@ theorem State.pruneEmptyGroups_retirement_preserves {queue : State} {work parent
                     (List.mem_of_find?_eq_some found)
                     (refEq.symm ▸ pending group List.mem_cons_self) prior
                   simpa only [refEq] using next
-                have nextPending : ∀ candidate ∈
-                    node.childGroups.filterMap
-                      (fun ref => (current.groupNode? ref).map (fun node => node.group.node))
-                      ++ rest, next.AncestorsRetired work candidate.ref := by
+                have nextPending
+                    : ∀ candidate ∈
+                        node.childGroups.filterMap
+                          (fun ref =>
+                            (current.groupNode? ref).map (fun node => node.group.node))
+                        ++ rest,
+                        next.AncestorsRetired work candidate.ref := by
                   intro candidate member
                   rcases List.mem_append.mp member with child | tail
                   · obtain ⟨ref, childMember, selected⟩ := List.mem_filterMap.mp child
@@ -386,7 +389,8 @@ theorem State.finishGroupSuccess_retirement {queue : State} {work parents failed
     ∧ (queue.HealthyRetiredAncestors work failed →
       current.HealthyRetiredAncestors work failed)
   have loop (more : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
-      (prior : property acc.1) : property (more.foldl step acc).1 := by
+      (prior : property acc.1)
+      : property (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons occurrence rest ih =>
@@ -580,8 +584,9 @@ theorem successGroupFold_retirement {queue : State} {work parents failed}
       · exact ⟨nextMatching, nextLinks, nextRegistered, nextTasks, nextRoots,
           fun candidate member => (prior.2.2.2.2.2.1 candidate member).mono preserve,
           fun closure => (prior.2.2.2.2.2.2 closure).putGroupNode updated⟩
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      (prior : property acc) : property (more.foldl successGroupStep acc) := by
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork) (prior : property acc)
+      : property (more.foldl successGroupStep acc) := by
     induction more generalizing acc with
     | nil => exact prior
     | cons group rest ih => exact ih _ (step acc group prior)

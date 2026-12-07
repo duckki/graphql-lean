@@ -196,8 +196,9 @@ theorem completeRun_exists_of_initial_deferred_coverage
         : NodeFailed work matching events failures ref := by
       obtain ⟨node, inGroups, rfl⟩ := List.mem_map.mp member
       exact Classical.byContradiction (fun healthy => available ⟨node, inGroups, healthy⟩)
-    have notified : StreamsNotified work ((groups ++ streams).map DeliveryNode.ref)
-        matching events failures := by
+    have notified
+        : StreamsNotified work ((groups ++ streams).map DeliveryNode.ref)
+            matching events failures := by
       intro node dependencies producer descriptor produced healthy
       cases producer with
       | none => exact List.mem_append_left _ (rootStreams node dependencies descriptor)

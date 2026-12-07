@@ -322,14 +322,24 @@ theorem filteredUsages_plain (fields : List FieldDetails) (hplain : FieldsPlain 
 theorem buildExecutionPlan_plain (groups : CollectedFieldsMap)
     (hplain : GroupsPlain groups)
     : buildExecutionPlan groups = { collectedFieldsMap := groups } := by
-  have aux : ∀ (initial : ExecutionPlan),
-      groups.foldl (fun plan group =>
-        let usages := getFilteredDeferUsageSet group.2
-        if deferUsageSetsEquivalent usages [] then
-          { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
-        else { plan with newCollectedFieldsMaps :=
-          addExecutionPartition usages group plan.newCollectedFieldsMaps }) initial
-      = { initial with collectedFieldsMap := initial.collectedFieldsMap ++ groups } := by
+  have aux
+      : ∀ (initial : ExecutionPlan),
+          groups.foldl
+            (fun plan group =>
+              let usages := getFilteredDeferUsageSet group.2
+              if deferUsageSetsEquivalent usages [] then
+                { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
+              else
+                {
+                  plan with
+                    newCollectedFieldsMaps :=
+                      addExecutionPartition usages group plan.newCollectedFieldsMaps
+                })
+            initial
+          = {
+            initial with
+              collectedFieldsMap := initial.collectedFieldsMap ++ groups
+          } := by
     induction groups with
     | nil =>
         intro initial; simp

@@ -59,8 +59,9 @@ private theorem register_parentless_live (queue : State) (groups : List Group)
           (fun node => node.group.node.ref) := by
   have preserve (more : List Group) (current : State) (ref : NodeRef)
       (live : ref ∈ current.groupNodes.map (fun node => node.group.node.ref))
-      : ref ∈ (more.foldl State.addGroup current).groupNodes.map
-          (fun node => node.group.node.ref) := by
+      : ref
+        ∈ (more.foldl State.addGroup current).groupNodes.map
+            (fun node => node.group.node.ref) := by
     induction more generalizing current with
     | nil => exact live
     | cons head rest ih => exact ih _ (current.addGroup_includesRefs head ref live)

@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.ChildLinks
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -78,17 +79,19 @@ theorem State.ChildGroupsUnique.addGroups
               else
                 node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registerFold (more : List Group) :
-      ∀ current, current.ChildGroupsUnique
-        → (more.foldl State.addGroup current).ChildGroupsUnique := by
+  have registerFold (more : List Group)
+      : ∀ current,
+          current.ChildGroupsUnique
+          → (more.foldl State.addGroup current).ChildGroupsUnique := by
     induction more with
     | nil => intro current unique; exact unique
     | cons group rest ih =>
         intro current unique
         exact ih (current.addGroup group) (unique.addGroup group)
-  have linkFold (more : List Group) :
-      ∀ current, current.ChildGroupsUnique
-        → (more.foldl linkStep current).ChildGroupsUnique := by
+  have linkFold (more : List Group)
+      : ∀ current,
+          current.ChildGroupsUnique
+          → (more.foldl linkStep current).ChildGroupsUnique := by
     induction more with
     | nil => intro current currentUniqueChildren; exact currentUniqueChildren
     | cons group rest ih =>
@@ -146,9 +149,9 @@ theorem State.ChildGroupsUnique.addTask
       · exact currentUniqueChildren
       · exact currentUniqueChildren.putGroupNode _
           (currentUniqueChildren node (List.mem_of_find?_eq_some found))
-  have foldUniqueChildren (more : List Execution.DeliveryNode) :
-      ∀ current, current.ChildGroupsUnique
-        → (more.foldl step current).ChildGroupsUnique := by
+  have foldUniqueChildren (more : List Execution.DeliveryNode)
+      : ∀ current,
+          current.ChildGroupsUnique → (more.foldl step current).ChildGroupsUnique := by
     induction more with
     | nil => intro current currentUniqueChildren; exact currentUniqueChildren
     | cons group rest ih =>
@@ -201,9 +204,10 @@ theorem State.ChildGroupsUnique.maybeIntegrateWork
   let withTasks := newWork.tasks.foldl State.addTask withGroups
   have grouped : withGroups.ChildGroupsUnique :=
     uniqueChildren.addGroups newWork.groups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.ChildGroupsUnique
-        → (tasks.foldl State.addTask current).ChildGroupsUnique := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.ChildGroupsUnique
+          → (tasks.foldl State.addTask current).ChildGroupsUnique := by
     induction tasks with
     | nil => intro current currentUniqueChildren; exact currentUniqueChildren
     | cons task rest ih =>
@@ -338,10 +342,9 @@ theorem State.ChildGroupsUnique.finishGroupSuccess
     split
     · exact currentUniqueChildren
     · exact currentUniqueChildren.removeTask occurrence
-  have foldUniqueChildren (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.ChildGroupsUnique
-          → (tasks.foldl step acc).1.ChildGroupsUnique := by
+  have foldUniqueChildren (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.ChildGroupsUnique → (tasks.foldl step acc).1.ChildGroupsUnique := by
     induction tasks with
     | nil => intro acc currentUniqueChildren; exact currentUniqueChildren
     | cons occurrence rest ih =>
@@ -489,12 +492,13 @@ theorem State.ChildGroupsUnique.streamItems
       integratedUniqueChildren.pruneEmptyGroups integrated.2.newGroups
     exact prunedUniqueChildren.startNewWork
       { integrated.2 with newGroups := pruned.2 }
-  have foldUniqueChildren (more : List StreamItem)
-      (subset : ∀ item ∈ more, item ∈ items) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.ChildGroupsUnique
-          → (more.foldl step acc).1.ChildGroupsUnique := by
+  have foldUniqueChildren (more : List StreamItem) (subset : ∀ item ∈ more, item ∈ items)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.ChildGroupsUnique → (more.foldl step acc).1.ChildGroupsUnique := by
     induction more with
     | nil => intro acc currentUniqueChildren; exact currentUniqueChildren
     | cons item rest ih =>
@@ -558,9 +562,9 @@ theorem State.ChildGroupsUnique.handleGraphEvents {queue : State}
   let step (acc : State × List WorkQueueEvent) (event : GraphEvent) :=
     let (next, produced) := acc.1.handleGraphEvent event
     (next, acc.2 ++ produced)
-  have fold (events : List GraphEvent) :
-      ∀ acc : State × List WorkQueueEvent, acc.1.ChildGroupsUnique
-        → (events.foldl step acc).1.ChildGroupsUnique := by
+  have fold (events : List GraphEvent)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.ChildGroupsUnique → (events.foldl step acc).1.ChildGroupsUnique := by
     induction events with
     | nil => intro acc current; exact current
     | cons event rest ih =>
@@ -598,9 +602,10 @@ theorem State.ChildGroupsUnique.runNormalized {queue : State}
         dsimp only
         simp only [outcome]
         split <;> exact nextUnique
-  have fold (more : List (List GraphEvent)) :
-      ∀ acc : NormalizedAcc, acc.1.ChildGroupsUnique
-        → (more.foldl normalizedStep acc).1.ChildGroupsUnique := by
+  have fold (more : List (List GraphEvent))
+      : ∀ acc : NormalizedAcc,
+          acc.1.ChildGroupsUnique
+          → (more.foldl normalizedStep acc).1.ChildGroupsUnique := by
     induction more with
     | nil => intro acc current; exact current
     | cons batch rest ih =>

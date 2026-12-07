@@ -15,10 +15,13 @@ private theorem mem_distinctDeliveryNodes {nodes : List Execution.DeliveryNode}
     {node : Execution.DeliveryNode} (member : node ∈ distinctDeliveryNodes nodes)
     : node ∈ nodes := by
   have loop (more selected : List Execution.DeliveryNode)
-      : ∀ node ∈ more.foldl
-          (fun selected node =>
-            if selected.any (fun known => known.ref == node.ref) then selected
-            else selected ++ [node]) selected,
+      : ∀ node ∈
+          more.foldl
+            (fun selected node =>
+              if selected.any (fun known => known.ref == node.ref) then
+                selected
+              else
+                selected ++ [node]) selected,
           node ∈ selected ++ more := by
     induction more generalizing selected with
     | nil => simp
@@ -78,8 +81,9 @@ theorem State.maybeIntegrateWork_newTask_linked
         (task.groups.map Execution.DeliveryNode.ref) := by
   have preserve (more : List Task) {current : State}
       (refs : current.GroupRefsUnique)
-      (linked : current.TaskLinkedOn task.occurrence
-        (task.groups.map Execution.DeliveryNode.ref))
+      (linked
+        : current.TaskLinkedOn task.occurrence
+            (task.groups.map Execution.DeliveryNode.ref))
       : (more.foldl State.addTask current).TaskLinkedOn task.occurrence
           (task.groups.map Execution.DeliveryNode.ref) := by
     induction more generalizing current with
@@ -110,8 +114,9 @@ theorem State.pruneEmptyGroups_of_nonempty (queue : State)
     : (queue.pruneEmptyGroups groups).1 = queue
       ∧ (queue.pruneEmptyGroups groups).2.Subset groups := by
   have loop (fuel : Nat) (remaining kept : List Execution.DeliveryNode)
-      (positive : ∀ group ∈ remaining, ∀ node,
-        queue.groupNode? group.ref = some node → node.tasks ≠ [])
+      (positive
+        : ∀ group ∈ remaining,
+            ∀ node, queue.groupNode? group.ref = some node → node.tasks ≠ [])
       : (State.pruneEmptyGroups.go fuel queue remaining kept).1 = queue
         ∧ (State.pruneEmptyGroups.go fuel queue remaining kept).2.Subset
             (kept ++ remaining) := by

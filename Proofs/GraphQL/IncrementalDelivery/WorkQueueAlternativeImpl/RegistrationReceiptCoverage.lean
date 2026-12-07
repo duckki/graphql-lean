@@ -128,7 +128,8 @@ theorem streamRegistrationStep_ownerless_target {acc : StreamRegistrationAcc}
   have registeredFrame := frame.integrate item.work covered
   have registeredMember : task ∈ registered.1.queue.tasks := by
     rw [State.maybeIntegrateWork_tasks]; exact List.mem_append_right _ returned
-  have absent : ∀ owner ∈ task.groups, registered.1.queue.groupNode? owner.ref = none := by
+  have absent
+      : ∀ owner ∈ task.groups, registered.1.queue.groupNode? owner.ref = none := by
     intro owner contributes
     cases found : registered.1.queue.groupNode? owner.ref with
     | none => rfl
@@ -193,7 +194,8 @@ theorem streamRegistrationFold_ownerless_target
       rcases List.mem_append.mp returned with immediate | later
       · have nextMember : task ∈ next.1.queue.tasks := by
           rw [streamRegistrationStep_tasks]; exact List.mem_append_right _ immediate
-        have absent : ∀ owner ∈ task.groups, next.1.queue.groupNode? owner.ref = none := by
+        have absent
+            : ∀ owner ∈ task.groups, next.1.queue.groupNode? owner.ref = none := by
           intro owner contributes
           cases found : next.1.queue.groupNode? owner.ref with
           | none => rfl

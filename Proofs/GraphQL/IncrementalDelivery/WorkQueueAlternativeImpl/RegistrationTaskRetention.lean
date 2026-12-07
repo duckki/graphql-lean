@@ -79,8 +79,10 @@ theorem pruneEmptyGroups_linkedOwner_present {queue : Kernel} {occurrence keys k
   have loop (fuel : Nat) (current : Kernel) (more kept : List DeliveryNode)
       (links : current.TaskLinkedOn occurrence keys)
       (present : key ∈ current.groupNodes.map (fun node => node.group.node.ref))
-      : key ∈ (ReferenceWorkQueue.State.pruneEmptyGroups.go fuel current more kept).1.groupNodes.map
-          (fun node => node.group.node.ref) := by
+      : key
+        ∈ (ReferenceWorkQueue.State.pruneEmptyGroups.go fuel current more
+            kept).1.groupNodes.map
+            (fun node => node.group.node.ref) := by
     induction fuel generalizing current more kept with
     | zero => exact present
     | succ fuel ih =>

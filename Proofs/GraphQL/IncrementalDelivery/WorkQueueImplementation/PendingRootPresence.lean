@@ -146,7 +146,8 @@ theorem successGroupFold_supported_rootsPresent {queue : State} {work parents}
           result.1.AncestorsRetired work entry.ref
           ∧ entry.ref ∈ result.1.groupNodes.map (fun node => node.group.node.ref)
           ∧ entry.ref ∉ result.1.rootGroups := by
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (prior : ReleasePresence acc.1 work parents acc.2.2.newGroups)
       : let result := more.foldl successGroupStep acc
         ReleasePresence result.1 work parents result.2.2.newGroups := by

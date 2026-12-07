@@ -100,8 +100,8 @@ theorem State.runNormalized_stateFold (queue : State) (batches : List (List Grap
     simp only [normalizedStep]
     split <;> rfl
   have foldState (more : List (List GraphEvent)) (acc : NormalizedAcc)
-      : (more.foldl normalizedStep acc).1 =
-          more.foldl (fun current batch => (current.handleGraphEvents batch).1)
+      : (more.foldl normalizedStep acc).1
+        = more.foldl (fun current batch => (current.handleGraphEvents batch).1)
             acc.1 := by
     induction more generalizing acc with
     | nil => rfl

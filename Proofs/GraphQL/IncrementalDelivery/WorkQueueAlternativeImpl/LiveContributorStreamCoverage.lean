@@ -87,7 +87,8 @@ theorem State.LiveContributorsCovered.streamItems
       (frame : LiveStreamFrame current work parents observed)
       (nodup : (more.map StreamItem.occurrence).Nodup)
       (unseen : ∀ item ∈ more, item.occurrence ∉ observed)
-      : ∃ finalSeen, LiveStreamFrame (current.preparedStreamItems more) work parents finalSeen := by
+      : ∃ finalSeen,
+          LiveStreamFrame (current.preparedStreamItems more) work parents finalSeen := by
     induction more generalizing current observed with
     | nil => exact ⟨observed, frame⟩
     | cons item rest ih =>

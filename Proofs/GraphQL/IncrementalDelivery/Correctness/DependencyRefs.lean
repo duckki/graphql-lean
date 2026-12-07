@@ -54,11 +54,12 @@ theorem producer_ref_context {parents bound work address current enclosing produ
                 owners = [ref] ∧ MixedRefs.WorkAt parents (ref + 1) bound current) := by
   have context {address current birth enclosing}
       (navigation : StructuralEquivalence.Located work address current birth enclosing)
-      {producer} (generated : birth = some producer) :
-      ∃ owners ancestor payload,
-        TaskAt work producer owners ancestor payload
-        ∧ ((DeferUnder parents owners current ∧ OwnersBefore owners current)
-          ∨ ∃ ref, owners = [ref] ∧ MixedRefs.WorkAt parents (ref + 1) bound current) := by
+      {producer} (generated : birth = some producer)
+      : ∃ owners ancestor payload,
+          TaskAt work producer owners ancestor payload
+          ∧ ((DeferUnder parents owners current ∧ OwnersBefore owners current)
+              ∨ ∃ ref,
+                  owners = [ref] ∧ MixedRefs.WorkAt parents (ref + 1) bound current) := by
     induction navigation with
     | root => contradiction
     | left _ ih =>

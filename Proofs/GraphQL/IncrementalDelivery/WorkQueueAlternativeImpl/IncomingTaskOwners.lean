@@ -336,8 +336,10 @@ theorem GeneratedIncomingTaskOwnerProgress_holds
     intro processed
     exact acceptedChildTask_unsettled matching prior fresh returned
       (ReferenceWorkQueue.GraphEvent.taskSettlements_subsetIdentities _ processed)
-  have notRecorded : task.occurrence ∉ event.recordTaskOutcome
-      (ReferenceWorkQueue.GraphEvent.taskSettlements inputs.flatten) := by
+  have notRecorded
+      : task.occurrence
+        ∉ event.recordTaskOutcome
+            (ReferenceWorkQueue.GraphEvent.taskSettlements inputs.flatten) := by
     have child := acceptedChildTasks_subset _ _ returned
     cases event with
     | taskSuccess incoming result =>

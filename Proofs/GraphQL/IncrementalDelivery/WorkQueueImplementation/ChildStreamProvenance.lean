@@ -159,7 +159,8 @@ theorem freshStreams_subset (queue : State) (streams : List Stream)
         || selected.any (fun known => known.node.ref == stream.node.ref) then selected
     else selected ++ [stream]
   have loop (remaining selected : List Stream) (old : selected.Subset streams)
-      (inputs : remaining.Subset streams) : (remaining.foldl step selected).Subset streams := by
+      (inputs : remaining.Subset streams)
+      : (remaining.foldl step selected).Subset streams := by
     induction remaining generalizing selected with
     | nil => exact old
     | cons stream rest ih =>

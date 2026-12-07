@@ -180,11 +180,10 @@ theorem childSelectionSetForFields_runtimeStepWeight_le_executableFieldsBreadthW
   | nil =>
       exact False.elim (hfields rfl)
   | cons field fields ih =>
-      have htail :
-          (schema.objectTypes.length + 1)
-              * selectionSetBreadthWeight schema
-                (childSelectionSetForFields fields) <=
-            executableFieldsBreadthWeight schema fields := by
+      have htail
+          : (schema.objectTypes.length + 1)
+              * selectionSetBreadthWeight schema (childSelectionSetForFields fields)
+            <= executableFieldsBreadthWeight schema fields := by
         cases fields with
         | nil =>
             simp [childSelectionSetForFields, selectionSetBreadthWeight,
@@ -946,11 +945,12 @@ theorem completeValue_singleton_executableField_childSelectionSetForFields_eq
           | object runtimeType ref =>
               simp [GraphQL.Execution.completeValue]
           | list values =>
-              have hlist :
-                  GraphQL.Execution.completeValueList schema resolvers variableValues fuel
-                      inner [key.executableField (childSelectionSetForFields fields)] values =
-                    GraphQL.Execution.completeValueList schema resolvers variableValues fuel
-                      inner fields values := by
+              have hlist
+                  : GraphQL.Execution.completeValueList schema resolvers variableValues
+                      fuel inner [key.executableField (childSelectionSetForFields fields)]
+                      values
+                    = GraphQL.Execution.completeValueList schema resolvers variableValues
+                        fuel inner fields values := by
                 induction values with
                 | nil =>
                     simp [GraphQL.Execution.completeValueList]

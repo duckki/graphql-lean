@@ -190,9 +190,11 @@ theorem filteredUsages_inContext (usage : Option DeferUsage)
       | some usage =>
           have hall : ∀ f ∈ field :: rest, f.deferUsage = some usage :=
             fun f hm => (hfields f hm).1
-          have hm : ∀ fs : List FieldDetails,
-              (∀ f ∈ fs, f.deferUsage = some usage) →
-              fs.filterMap FieldDetails.deferUsage = List.replicate fs.length usage := by
+          have hm
+              : ∀ fs : List FieldDetails,
+                  (∀ f ∈ fs, f.deferUsage = some usage)
+                  → fs.filterMap FieldDetails.deferUsage
+                    = List.replicate fs.length usage := by
             intro fs hs
             induction fs with
             | nil => rfl
@@ -219,14 +221,24 @@ theorem buildExecutionPlan_inContext (usage : Option DeferUsage)
       = { collectedFieldsMap := groups } := by
   have heq : deferUsageSetsEquivalent (contextRefs usage) (contextRefs usage) = true := by
     cases usage <;> simp [contextRefs, deferUsageSetsEquivalent]
-  have aux : ∀ (initial : ExecutionPlan),
-      groups.foldl (fun plan group =>
-        let usages := getFilteredDeferUsageSet group.2
-        if deferUsageSetsEquivalent usages (contextRefs usage) then
-          { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
-        else { plan with newCollectedFieldsMaps :=
-          addExecutionPartition usages group plan.newCollectedFieldsMaps }) initial
-      = { initial with collectedFieldsMap := initial.collectedFieldsMap ++ groups } := by
+  have aux
+      : ∀ (initial : ExecutionPlan),
+          groups.foldl
+            (fun plan group =>
+              let usages := getFilteredDeferUsageSet group.2
+              if deferUsageSetsEquivalent usages (contextRefs usage) then
+                { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
+              else
+                {
+                  plan with
+                    newCollectedFieldsMaps :=
+                      addExecutionPartition usages group plan.newCollectedFieldsMaps
+                })
+            initial
+          = {
+            initial with
+              collectedFieldsMap := initial.collectedFieldsMap ++ groups
+          } := by
     induction groups with
     | nil =>
         intro initial; simp
@@ -254,15 +266,20 @@ theorem buildExecutionPlan_deferred (usage : DeferUsage)
     filteredUsages_inContext (some usage) hvalid group.2 (hgroups group hm).1 (hgroups group hm).2
   have aux (rest : CollectedFieldsMap)
       (hr : ∀ group ∈ rest, getFilteredDeferUsageSet group.2 = [usage.ref])
-      (accumulated : CollectedFieldsMap) :
-      rest.foldl (fun (plan : ExecutionPlan) group =>
-        let usages := getFilteredDeferUsageSet group.2
-        if deferUsageSetsEquivalent usages [] then
-          { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
-        else { plan with newCollectedFieldsMaps :=
-          addExecutionPartition usages group plan.newCollectedFieldsMaps })
-        { newCollectedFieldsMaps := [([usage.ref], accumulated)] }
-      = { newCollectedFieldsMaps := [([usage.ref], accumulated ++ rest)] } := by
+      (accumulated : CollectedFieldsMap)
+      : rest.foldl
+          (fun (plan : ExecutionPlan) group =>
+            let usages := getFilteredDeferUsageSet group.2
+            if deferUsageSetsEquivalent usages [] then
+              { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
+            else
+              {
+                plan with
+                  newCollectedFieldsMaps :=
+                    addExecutionPartition usages group plan.newCollectedFieldsMaps
+              })
+          { newCollectedFieldsMaps := [([usage.ref], accumulated)] }
+        = { newCollectedFieldsMaps := [([usage.ref], accumulated ++ rest)] } := by
     induction rest generalizing accumulated with
     | nil => simp
     | cons group rest ih =>

@@ -46,18 +46,21 @@ theorem executionPlanGroups_step (plan : ExecutionPlan)
 
 theorem buildExecutionPlan_perm (groups : CollectedFieldsMap) (parent : List Nat)
     : (executionPlanGroups (buildExecutionPlan groups parent)).Perm groups := by
-  have aux (initial : ExecutionPlan) :
-      (executionPlanGroups
-        (groups.foldl (fun plan group =>
-          if deferUsageSetsEquivalent (getFilteredDeferUsageSet group.2) parent then
-            { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
-          else {
-            plan with
-              newCollectedFieldsMaps :=
-                addExecutionPartition (getFilteredDeferUsageSet group.2) group
-                  plan.newCollectedFieldsMaps
-          }) initial)).Perm
-      (executionPlanGroups initial ++ groups) := by
+  have aux (initial : ExecutionPlan)
+      : (executionPlanGroups
+          (groups.foldl
+            (fun plan group =>
+              if deferUsageSetsEquivalent (getFilteredDeferUsageSet group.2) parent then
+                { plan with collectedFieldsMap := plan.collectedFieldsMap ++ [group] }
+              else
+                {
+                  plan with
+                    newCollectedFieldsMaps :=
+                      addExecutionPartition (getFilteredDeferUsageSet group.2) group
+                        plan.newCollectedFieldsMaps
+                })
+            initial)).Perm
+          (executionPlanGroups initial ++ groups) := by
     induction groups generalizing initial with
     | nil => simp
     | cons group rest ih =>

@@ -5,7 +5,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.TaskSupport
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -357,8 +358,11 @@ theorem State.RegistrationsSupportedBy.streamItems {queue : State}
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (prior : acc.1.RegistrationsSupportedBy support)
       : (more.foldl step acc).1.RegistrationsSupportedBy support := by
     induction more generalizing acc with
@@ -448,8 +452,10 @@ theorem State.RegistrationsSupportedBy.runNormalized {queue : State}
     dsimp only
     split <;> exact next
   have loop (more : List (List GraphEvent)) (included : more.Subset batches)
-      (acc : NormalizedAcc) (prior : acc.1.RegistrationsSupportedBy (Task.SupportsGroup work))
-      : (more.foldl normalizedStep acc).1.RegistrationsSupportedBy (Task.SupportsGroup work) := by
+      (acc : NormalizedAcc)
+      (prior : acc.1.RegistrationsSupportedBy (Task.SupportsGroup work))
+      : (more.foldl normalizedStep acc).1.RegistrationsSupportedBy
+          (Task.SupportsGroup work) := by
     induction more generalizing acc with
     | nil => exact prior
     | cons batch rest ih =>

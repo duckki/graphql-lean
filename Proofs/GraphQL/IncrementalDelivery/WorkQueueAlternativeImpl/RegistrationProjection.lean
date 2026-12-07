@@ -168,8 +168,9 @@ Witness: the owner loop preserves roots and accumulates only false activity test
 theorem State.addTask_not_active_of_no_roots (state : State)
     (task : ReferenceWorkQueue.Task) (empty : state.queue.rootGroups = [])
     : (state.addTask task).2 ≠ .active := by
-  have step (acc : ReferenceWorkQueue.State × Bool × Bool) (group : Execution.DeliveryNode)
-      (roots : acc.1.rootGroups = []) (inactive : acc.2.2 = false)
+  have step (acc : ReferenceWorkQueue.State × Bool × Bool)
+      (group : Execution.DeliveryNode) (roots : acc.1.rootGroups = [])
+      (inactive : acc.2.2 = false)
       : (classifyOwner task acc group).1.rootGroups = []
         ∧ (classifyOwner task acc group).2.2 = false := by
     have unchanged := registerOwner_rootGroups task acc.1 group
@@ -182,8 +183,9 @@ theorem State.addTask_not_active_of_no_roots (state : State)
         have nextActive : (acc.2.2 || (registerOwner task acc.1 group).rootGroups.contains
             group.ref) = false := by simp only [nextRoots, inactive, List.contains_nil, Bool.or_self]
         simpa only [registerOwner, found] using And.intro nextRoots nextActive
-  have loop (groups : List Execution.DeliveryNode) (acc : ReferenceWorkQueue.State × Bool × Bool)
-      (roots : acc.1.rootGroups = []) (inactive : acc.2.2 = false)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : ReferenceWorkQueue.State × Bool × Bool) (roots : acc.1.rootGroups = [])
+      (inactive : acc.2.2 = false)
       : (groups.foldl (classifyOwner task) acc).2.2 = false := by
     induction groups generalizing acc with
     | nil => exact inactive
@@ -329,7 +331,8 @@ theorem State.maybeIntegrateWork_registrationCore (state : State)
     | .rejected => (next.1, acc.2.1, acc.2.2 ++ [task])
   have loop (tasks : List ReferenceWorkQueue.Task)
       (acc : State × List ReferenceWorkQueue.Task × List ReferenceWorkQueue.Task)
-      (queue : ReferenceWorkQueue.State) (same : registrationCore acc.1.queue = registrationCore queue)
+      (queue : ReferenceWorkQueue.State)
+      (same : registrationCore acc.1.queue = registrationCore queue)
       : registrationCore (tasks.foldl step acc).1.queue
         = registrationCore (tasks.foldl ReferenceWorkQueue.State.addTask queue) := by
     induction tasks generalizing acc queue with

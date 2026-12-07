@@ -27,19 +27,19 @@ theorem State.startNewWork_groupCore (queue : State) (newWork : NewWork)
     split
     · exact ⟨rfl, rfl, rfl⟩
     · split <;> exact ⟨rfl, rfl, rfl⟩
-  have groupCore (state : State) (ref : NodeRef) :
-      (state.startGroup ref).groupNodes = state.groupNodes
-      ∧ (state.startGroup ref).tasks = state.tasks
-      ∧ (state.startGroup ref).rootGroups = state.rootGroups := by
+  have groupCore (state : State) (ref : NodeRef)
+      : (state.startGroup ref).groupNodes = state.groupNodes
+        ∧ (state.startGroup ref).tasks = state.tasks
+        ∧ (state.startGroup ref).rootGroups = state.rootGroups := by
     unfold State.startGroup
     split
     · exact ⟨rfl, rfl, rfl⟩
     · rename_i node found
-      have foldCore (more : List Occurrence) :
-          ∀ current : State,
-            (more.foldl State.startTask current).groupNodes = current.groupNodes
-            ∧ (more.foldl State.startTask current).tasks = current.tasks
-            ∧ (more.foldl State.startTask current).rootGroups = current.rootGroups := by
+      have foldCore (more : List Occurrence)
+          : ∀ current : State,
+              (more.foldl State.startTask current).groupNodes = current.groupNodes
+              ∧ (more.foldl State.startTask current).tasks = current.tasks
+              ∧ (more.foldl State.startTask current).rootGroups = current.rootGroups := by
         induction more with
         | nil => intro current; exact ⟨rfl, rfl, rfl⟩
         | cons occurrence rest ih =>
@@ -56,11 +56,11 @@ theorem State.startNewWork_groupCore (queue : State) (newWork : NewWork)
       ∧ (state.startStream ref).rootGroups = state.rootGroups := by
     unfold State.startStream
     split <;> exact ⟨rfl, rfl, rfl⟩
-  have groupFold (more : NodeRefs) :
-      ∀ current : State,
-        (more.foldl State.startGroup current).groupNodes = current.groupNodes
-        ∧ (more.foldl State.startGroup current).tasks = current.tasks
-        ∧ (more.foldl State.startGroup current).rootGroups = current.rootGroups := by
+  have groupFold (more : NodeRefs)
+      : ∀ current : State,
+          (more.foldl State.startGroup current).groupNodes = current.groupNodes
+          ∧ (more.foldl State.startGroup current).tasks = current.tasks
+          ∧ (more.foldl State.startGroup current).rootGroups = current.rootGroups := by
     induction more with
     | nil => intro current; exact ⟨rfl, rfl, rfl⟩
     | cons ref rest ih =>
@@ -68,11 +68,11 @@ theorem State.startNewWork_groupCore (queue : State) (newWork : NewWork)
         obtain ⟨groups, tasks, roots⟩ := ih (current.startGroup ref)
         obtain ⟨oneGroups, oneTasks, oneRoots⟩ := groupCore current ref
         exact ⟨groups.trans oneGroups, tasks.trans oneTasks, roots.trans oneRoots⟩
-  have streamFold (more : NodeRefs) :
-      ∀ current : State,
-        (more.foldl State.startStream current).groupNodes = current.groupNodes
-        ∧ (more.foldl State.startStream current).tasks = current.tasks
-        ∧ (more.foldl State.startStream current).rootGroups = current.rootGroups := by
+  have streamFold (more : NodeRefs)
+      : ∀ current : State,
+          (more.foldl State.startStream current).groupNodes = current.groupNodes
+          ∧ (more.foldl State.startStream current).tasks = current.tasks
+          ∧ (more.foldl State.startStream current).rootGroups = current.rootGroups := by
     induction more with
     | nil => intro current; exact ⟨rfl, rfl, rfl⟩
     | cons ref rest ih =>
@@ -150,9 +150,10 @@ private theorem State.startGroup_oldOrRequested
       ∨ ∃ groupNode,
           queue.groupNode? ref = some groupNode
           ∧ taskNode.task.occurrence ∈ groupNode.tasks := by
-  have foldTasks (more : List Occurrence) :
-      ∀ current : State, ∀ node : TaskNode,
-        node ∈ (more.foldl State.startTask current).taskNodes
+  have foldTasks (more : List Occurrence)
+      : ∀ current : State,
+        ∀ node : TaskNode,
+          node ∈ (more.foldl State.startTask current).taskNodes
           → node ∈ current.taskNodes ∨ node.task.occurrence ∈ more := by
     induction more with
     | nil =>
@@ -184,9 +185,9 @@ private theorem State.startGroup_groupNodes (queue : State) (ref : NodeRef)
     split
     · rfl
     · split <;> rfl
-  have foldNodes (more : List Occurrence) :
-      ∀ current, (more.foldl State.startTask current).groupNodes
-        = current.groupNodes := by
+  have foldNodes (more : List Occurrence)
+      : ∀ current,
+          (more.foldl State.startTask current).groupNodes = current.groupNodes := by
     induction more with
     | nil => intro current; rfl
     | cons occurrence rest ih =>
@@ -215,21 +216,21 @@ theorem State.startNewWork_oldOrRequested
       (current.startStream ref).taskNodes = current.taskNodes := by
     unfold State.startStream
     split <;> rfl
-  have streamFold (more : NodeRefs) :
-      ∀ current, (more.foldl State.startStream current).taskNodes
-        = current.taskNodes := by
+  have streamFold (more : NodeRefs)
+      : ∀ current,
+          (more.foldl State.startStream current).taskNodes = current.taskNodes := by
     induction more with
     | nil => intro current; rfl
     | cons ref rest ih =>
         intro current
         simp only [List.foldl_cons, ih, streamNodes]
-  have groupFold (more : NodeRefs)
-      (subset : ∀ ref ∈ more, ref ∈ groups) :
-      ∀ current : State, current.groupNodes = queue.groupNodes
-        → ∀ node : TaskNode,
-          node ∈ (more.foldl State.startGroup current).taskNodes
-            → node ∈ current.taskNodes
-              ∨ node.task.occurrence ∈ queue.releaseRequests newWork := by
+  have groupFold (more : NodeRefs) (subset : ∀ ref ∈ more, ref ∈ groups)
+      : ∀ current : State,
+          current.groupNodes = queue.groupNodes
+          → ∀ node : TaskNode,
+              node ∈ (more.foldl State.startGroup current).taskNodes
+              → node ∈ current.taskNodes
+                ∨ node.task.occurrence ∈ queue.releaseRequests newWork := by
     induction more with
     | nil =>
         intro current _ node nodeMember
@@ -293,9 +294,10 @@ private theorem State.startNewWork_preservesTaskNodes
     split
     · exact member
     · rename_i groupNode found
-      have foldTasks (more : List Occurrence) :
-          ∀ current : State, ∀ node : TaskNode,
-            node ∈ current.taskNodes
+      have foldTasks (more : List Occurrence)
+          : ∀ current : State,
+            ∀ node : TaskNode,
+              node ∈ current.taskNodes
               → node ∈ (more.foldl State.startTask current).taskNodes := by
         induction more with
         | nil => intro current node old; exact old
@@ -306,9 +308,10 @@ private theorem State.startNewWork_preservesTaskNodes
       split
       · exact member
       · exact foldTasks groupNode.tasks current node member
-  have groupFold (more : NodeRefs) :
-      ∀ current : State, ∀ node : TaskNode,
-        node ∈ current.taskNodes
+  have groupFold (more : NodeRefs)
+      : ∀ current : State,
+        ∀ node : TaskNode,
+          node ∈ current.taskNodes
           → node ∈ (more.foldl State.startGroup current).taskNodes := by
     induction more with
     | nil => intro current node old; exact old
@@ -316,9 +319,9 @@ private theorem State.startNewWork_preservesTaskNodes
         intro current node old
         exact ih (current.startGroup ref) node
           (startGroupPreserves current ref old)
-  have streamFold (more : NodeRefs) :
-      ∀ current : State, (more.foldl State.startStream current).taskNodes
-        = current.taskNodes := by
+  have streamFold (more : NodeRefs)
+      : ∀ current : State,
+          (more.foldl State.startStream current).taskNodes = current.taskNodes := by
     induction more with
     | nil => intro current; rfl
     | cons ref rest ih =>
@@ -424,8 +427,8 @@ theorem State.addTask_tasks (queue : State) (task : Task)
     split
     · rfl
     · split <;> rfl
-  have foldTasks (groups : List Execution.DeliveryNode) :
-      ∀ current, (groups.foldl step current).tasks = current.tasks := by
+  have foldTasks (groups : List Execution.DeliveryNode)
+      : ∀ current, (groups.foldl step current).tasks = current.tasks := by
     induction groups with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -476,8 +479,8 @@ theorem State.addGroups_tasks (queue : State) (groups : List Group)
     split
     · rfl
     · split <;> rfl
-  have registerFold (more : List Group) :
-      ∀ current, (more.foldl State.addGroup current).tasks = current.tasks := by
+  have registerFold (more : List Group)
+      : ∀ current, (more.foldl State.addGroup current).tasks = current.tasks := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -489,8 +492,8 @@ theorem State.addGroups_tasks (queue : State) (groups : List Group)
     split
     · rfl
     · split <;> rfl
-  have linkFold (more : List Group) :
-      ∀ current, (more.foldl linkStep current).tasks = current.tasks := by
+  have linkFold (more : List Group)
+      : ∀ current, (more.foldl linkStep current).tasks = current.tasks := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -528,10 +531,9 @@ theorem State.InitialTaskLinks.addStreams
 theorem State.pruneEmptyGroups_tasks (queue : State)
     (groups : List Execution.DeliveryNode)
     : (queue.pruneEmptyGroups groups).1.tasks = queue.tasks := by
-  have loop (fuel : Nat) (current : State)
-      (remaining kept : List Execution.DeliveryNode) :
-      (State.pruneEmptyGroups.go fuel current remaining kept).1.tasks =
-        current.tasks := by
+  have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
+      : (State.pruneEmptyGroups.go fuel current remaining kept).1.tasks
+        = current.tasks := by
     induction fuel generalizing current remaining kept with
     | zero => rfl
     | succ fuel ih =>
@@ -574,9 +576,11 @@ theorem State.initialWorkTaskLinks (work : Work)
     have emptyUnique : ({} : State).GroupRefsUnique := by
       simp [State.GroupRefsUnique]
     exact emptyUnique.addGroups work.groups
-  have taskFold (more : List Task) :
-      ∀ current, current.GroupRefsUnique → current.InitialTaskLinks
-        → (more.foldl State.addTask current).InitialTaskLinks := by
+  have taskFold (more : List Task)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.InitialTaskLinks
+          → (more.foldl State.addTask current).InitialTaskLinks := by
     induction more with
     | nil => intro current _ links; exact links
     | cons task rest ih =>
@@ -680,9 +684,11 @@ theorem State.ActiveTaskLinks.settleTaskGroups
       exact ⟨currentUnique.putGroupNode _,
         currentLinks.putGroupNodeSameTasks currentUnique node member
           { node with pending := node.pending - 1 } rfl rfl⟩
-  have foldFacts (more : List Execution.DeliveryNode) :
-      ∀ current, current.GroupRefsUnique → current.ActiveTaskLinks
-        → (more.foldl step current).ActiveTaskLinks := by
+  have foldFacts (more : List Execution.DeliveryNode)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.ActiveTaskLinks
+          → (more.foldl step current).ActiveTaskLinks := by
     induction more with
     | nil => intro current _ currentLinks; exact currentLinks
     | cons group rest ih =>
@@ -745,9 +751,8 @@ theorem State.addGroups_taskNodes (queue : State) (groups : List Group)
     split
     · rfl
     · split <;> rfl
-  have registerFold (more : List Group) :
-      ∀ current, (more.foldl State.addGroup current).taskNodes
-        = current.taskNodes := by
+  have registerFold (more : List Group)
+      : ∀ current, (more.foldl State.addGroup current).taskNodes = current.taskNodes := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -759,9 +764,8 @@ theorem State.addGroups_taskNodes (queue : State) (groups : List Group)
     split
     · rfl
     · split <;> rfl
-  have linkFold (more : List Group) :
-      ∀ current, (more.foldl linkStep current).taskNodes
-        = current.taskNodes := by
+  have linkFold (more : List Group)
+      : ∀ current, (more.foldl linkStep current).taskNodes = current.taskNodes := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -818,10 +822,11 @@ theorem State.ActiveTaskLinks.maybeIntegrateWork
   have groupLinks : withGroups.ActiveTaskLinks :=
     links.addGroups unique rootsPresent newWork.groups
   have groupUnique : withGroups.GroupRefsUnique := unique.addGroups newWork.groups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.GroupRefsUnique
-        → current.ActiveTaskLinks
-        → (tasks.foldl State.addTask current).ActiveTaskLinks := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.ActiveTaskLinks
+          → (tasks.foldl State.addTask current).ActiveTaskLinks := by
     induction tasks with
     | nil => intro current _ currentLinks; exact currentLinks
     | cons task rest ih =>
@@ -906,10 +911,9 @@ theorem State.ActiveTaskLinks.finishGroupSuccess
     split
     · exact currentLinks
     · exact currentLinks.removeTask task
-  have foldLinks (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.ActiveTaskLinks
-          → (tasks.foldl step acc).1.ActiveTaskLinks := by
+  have foldLinks (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.ActiveTaskLinks → (tasks.foldl step acc).1.ActiveTaskLinks := by
     induction tasks with
     | nil => intro acc currentLinks; exact currentLinks
     | cons task rest ih =>
@@ -990,10 +994,9 @@ theorem State.ActiveTaskLinks.releaseTaskGroups
     · split
       · exact currentLinks.finishGroupSuccess _
       · exact currentLinks
-  have foldLinks (more : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.ActiveTaskLinks
-          → (more.foldl step acc).1.ActiveTaskLinks := by
+  have foldLinks (more : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.ActiveTaskLinks → (more.foldl step acc).1.ActiveTaskLinks := by
     induction more with
     | nil => intro acc currentLinks; exact currentLinks
     | cons group rest ih =>

@@ -252,9 +252,13 @@ theorem State.HealthyPendingTracks.streamItems_ofBound {queue : State}
     exact ⟨(integratedTracks.pruneEmptyGroups _).startNewWork _,
       (integratedBound.pruneEmptyGroups _).startNewWork _⟩
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : invariant acc.1) : invariant (more.foldl step acc).1 := by
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior : invariant acc.1)
+      : invariant (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

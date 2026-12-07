@@ -31,8 +31,9 @@ theorem State.addStreams_selection_fresh (queue : State) (streams : List Stream)
     else selected ++ [stream]
   have loop (more selected : List Stream)
       (unique : (selected.map (fun stream => stream.node.ref)).Nodup)
-      (absent : ∀ stream ∈ selected,
-        stream.node.ref ∉ queue.streams.map (fun old => old.node.ref))
+      (absent
+        : ∀ stream ∈ selected,
+            stream.node.ref ∉ queue.streams.map (fun old => old.node.ref))
       : ((more.foldl step selected).map (fun stream => stream.node.ref)).Nodup
         ∧ ∀ stream ∈ more.foldl step selected,
             stream.node.ref ∉ queue.streams.map (fun old => old.node.ref) := by

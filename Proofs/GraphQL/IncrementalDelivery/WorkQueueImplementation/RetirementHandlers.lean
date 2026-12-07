@@ -47,7 +47,8 @@ theorem State.HealthyRetiredAncestors.taskFailure {queue : State} {work failed p
       let property (acc : State × List WorkQueueEvent) :=
         acc.1.ChildLinksCanonical parents ∧ acc.1.GroupNodesMatchWork work
         ∧ acc.1.HealthyRetiredAncestors work failed
-      have loop (more : List Execution.DeliveryNode) (included : more.Subset taskNode.task.groups)
+      have loop (more : List Execution.DeliveryNode)
+          (included : more.Subset taskNode.task.groups)
           (acc : State × List WorkQueueEvent) (valid : property acc)
           : property (more.foldl step acc) := by
         induction more generalizing acc with
@@ -308,9 +309,13 @@ theorem State.streamItems_retirement {queue : State} {work failed parents}
     ∧ current.RootAncestorsRetired work ∧ current.HealthyRetiredAncestors work failed
     ∧ RetirementMetadata current work parents failed
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : invariant acc.1) : invariant (more.foldl step acc).1 := by
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior : invariant acc.1)
+      : invariant (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

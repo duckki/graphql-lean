@@ -24,10 +24,12 @@ theorem State.successGroupFold_values_active (queue : State)
   have loop (remaining : List Execution.DeliveryNode)
       (acc : State × List WorkQueueEvent × NewWork)
       (roots : acc.1.rootGroups.Subset queue.rootGroups)
-      (prior : ∀ owner payload,
-        Execution.WorkQueueEvent.groupValues owner payload ∈ acc.2.1 → owner.ref ∈ queue.rootGroups)
+      (prior
+        : ∀ owner payload,
+            Execution.WorkQueueEvent.groupValues owner payload ∈ acc.2.1
+            → owner.ref ∈ queue.rootGroups)
       : ∀ owner payload,
-        Execution.WorkQueueEvent.groupValues owner payload
+          Execution.WorkQueueEvent.groupValues owner payload
             ∈ (remaining.foldl successGroupStep acc).2.1
           → owner.ref ∈ queue.rootGroups := by
     induction remaining generalizing acc with

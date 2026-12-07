@@ -62,9 +62,11 @@ private theorem drain_rootSublist (queue : State) (fuel : Nat)
 private theorem taskFailure_rootSublist (queue : State) (occurrence : Occurrence)
     (errors : Nat)
     : (queue.taskFailure occurrence errors).1.rootGroups.Sublist queue.rootGroups := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List Execution.WorkQueueEvent)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List Execution.WorkQueueEvent)
       (roots : acc.1.rootGroups.Sublist queue.rootGroups)
-      : (groups.foldl (failureGroupStep errors) acc).1.rootGroups.Sublist queue.rootGroups := by
+      : (groups.foldl (failureGroupStep errors) acc).1.rootGroups.Sublist
+          queue.rootGroups := by
     induction groups generalizing acc with
     | nil => exact roots
     | cons group rest ih =>
@@ -101,7 +103,8 @@ private theorem taskSuccess_rootSublist (queue : State) (occurrence : Occurrence
         have loop (groups : List Execution.DeliveryNode)
             (acc : State × List Execution.WorkQueueEvent × NewWork)
             (roots : acc.1.rootGroups.Sublist prepared.rootGroups)
-            : (groups.foldl successGroupStep acc).1.rootGroups.Sublist prepared.rootGroups := by
+            : (groups.foldl successGroupStep acc).1.rootGroups.Sublist
+                prepared.rootGroups := by
           induction groups generalizing acc with
           | nil => exact roots
           | cons group rest ih =>

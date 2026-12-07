@@ -1540,19 +1540,18 @@ theorem ExecutableGroupsFlatSpecAlignedEquivalent_of_group_aligned
                   (executeRootSelectionSet schema resolvers variableValues depth
                     parentType source (collectedExecutableSelections rest)) := by
             simpa [collectedExecutableSelections] using happend
-          have hspecCombine :
-              Result.combine List.append
+          have hspecCombine
+              : Result.combine List.append
                   (GraphQL.Execution.executeRootSelectionSet schema resolvers
                     variableValues depth parentType source
-                    (executableFieldSelections responseName
-                      (field :: fieldsTail)))
+                    (executableFieldSelections responseName (field :: fieldsTail)))
                   (GraphQL.Execution.executeRootSelectionSet schema resolvers
                     variableValues depth parentType source
-                    (collectedExecutableSelections rest)) =
-                GraphQL.Execution.executeRootSelectionSet schema resolvers
-                  variableValues depth parentType source
-                  (collectedExecutableSelections
-                    ((responseName, field :: fieldsTail) :: rest)) := by
+                    (collectedExecutableSelections rest))
+                = GraphQL.Execution.executeRootSelectionSet schema resolvers
+                    variableValues depth parentType source
+                    (collectedExecutableSelections
+                      ((responseName, field :: fieldsTail) :: rest)) := by
             calc
               Result.combine List.append
                     (GraphQL.Execution.executeRootSelectionSet schema resolvers

@@ -335,11 +335,14 @@ theorem completionFieldsSemanticsReady_merged_semantics
     apply hchild runtimeType
     rw [← htype]
     exact hincludes
-  have hflat : ∀ candidates : List ExecutableField,
-      (∀ field, field ∈ candidates ->
-        NormalForm.selectionSetSemanticsReady schema runtimeType field.selectionSet)
-      -> NormalForm.selectionSetSemanticsReady schema runtimeType
-          (candidates.flatMap ExecutableField.selectionSet) := by
+  have hflat
+      : ∀ candidates : List ExecutableField,
+          (∀ field,
+            field ∈ candidates
+            -> NormalForm.selectionSetSemanticsReady schema runtimeType
+                field.selectionSet)
+          -> NormalForm.selectionSetSemanticsReady schema runtimeType
+              (candidates.flatMap ExecutableField.selectionSet) := by
     intro candidates
     induction candidates with
     | nil =>

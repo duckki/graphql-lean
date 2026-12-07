@@ -50,7 +50,8 @@ theorem source_valid
   exact ⟨
     .append one ⟨_, _, _, secondKnown⟩
       (by
-        simp [first, second, leftTask, rightTask, GraphEvent.Fresh, GraphEvent.identities])
+        simp [first, second, leftTask, rightTask, GraphEvent.Fresh, GraphEvent.identities]
+      )
       ⟨_, _, _, secondKnown, by intro source impossible; cases impossible⟩,
     by cbv,
     by cbv

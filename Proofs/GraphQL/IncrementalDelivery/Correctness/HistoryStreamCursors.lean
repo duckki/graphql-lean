@@ -116,9 +116,13 @@ theorem sourceHistoryCursors_item
               sourceHistoryCursors
                 (sourceTasks [] none initial work) matching events initial prior)
             priorPayload
-      have noProducer : ∀ index event, prior + 1 ≤ index → index < cut
-          → events[index]? = some event → IsValue event
-          → task.producer ≠ some (matching index) := by
+      have noProducer
+          : ∀ index event,
+              prior + 1 ≤ index
+              → index < cut
+              → events[index]? = some event
+              → IsValue event
+              → task.producer ≠ some (matching index) := by
         intro index event after _ selected value
         cases producerEq : task.producer with
         | none => simp

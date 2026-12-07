@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.RegistrationPr
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -90,7 +91,8 @@ theorem State.addGroups_registration {queue : State}
   have register (more : List Group) {current : State}
       (coverage : current.LiveGroupsRegistered)
       : (more.foldl State.addGroup current).LiveGroupsRegistered
-        ∧ current.registeredGroups.Subset (more.foldl State.addGroup current).registeredGroups
+        ∧ current.registeredGroups.Subset
+            (more.foldl State.addGroup current).registeredGroups
         ∧ ∀ group ∈ more,
             group.node.ref ∈ (more.foldl State.addGroup current).registeredGroups := by
     induction more generalizing current with
@@ -274,11 +276,12 @@ theorem State.pruneEmptyGroups_registration {queue : State}
       ∧ (queue.pruneEmptyGroups groups).1.TaskGroupsRegistered
       ∧ (queue.pruneEmptyGroups groups).1.registeredGroups = queue.registeredGroups := by
   have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
-      (covered : current.LiveGroupsRegistered) (taskCoverage : current.TaskGroupsRegistered)
+      (covered : current.LiveGroupsRegistered)
+      (taskCoverage : current.TaskGroupsRegistered)
       : (State.pruneEmptyGroups.go fuel current remaining kept).1.LiveGroupsRegistered
         ∧ (State.pruneEmptyGroups.go fuel current remaining kept).1.TaskGroupsRegistered
         ∧ (State.pruneEmptyGroups.go fuel current remaining kept).1.registeredGroups
-            = current.registeredGroups := by
+          = current.registeredGroups := by
     induction fuel generalizing current remaining kept with
     | zero => exact ⟨covered, taskCoverage, rfl⟩
     | succ fuel ih =>
@@ -603,9 +606,13 @@ theorem State.streamItems_registration {queue : State} {work : Execution.Work}
   let property (current : State) := current.LiveGroupsRegistered
     ∧ current.TaskGroupsRegistered ∧ queue.registeredGroups.Subset current.registeredGroups
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : property acc.1) : property (more.foldl step acc).1 := by
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior : property acc.1)
+      : property (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

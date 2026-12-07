@@ -40,11 +40,13 @@ theorem failed_source_valid
 Witness: evaluate both real runners and project the single closing stream action.
 -/
 theorem empty_and_failed_outputs
-    : ((State.initialize (Work.fromExecution emptyWork)).runNormalized
-          [[.streamSuccess node]]).2
+    : ((State.initialize (Work.fromExecution emptyWork)).runNormalized [
+          [.streamSuccess node]
+        ]).2
         = [[.streamSuccess node, .workQueueTermination]]
-      ∧ ((State.initialize (Work.fromExecution failedWork)).runNormalized
-          [[.streamFailure node 1]]).2
+      ∧ ((State.initialize (Work.fromExecution failedWork)).runNormalized [
+          [.streamFailure node 1]
+        ]).2
         = [[.streamFailure node 1, .workQueueTermination]] := by
   constructor <;> cbv
 
@@ -53,11 +55,13 @@ Witness: only existing source validity is supplied; no publication matching is a
 -/
 theorem empty_and_failed_ordered
     : let empty :=
-        ((State.initialize (Work.fromExecution emptyWork)).runNormalized
-          [[.streamSuccess node]]).2
+        ((State.initialize (Work.fromExecution emptyWork)).runNormalized [
+          [.streamSuccess node]
+        ]).2
       let failed :=
-        ((State.initialize (Work.fromExecution failedWork)).runNormalized
-          [[.streamFailure node 1]]).2
+        ((State.initialize (Work.fromExecution failedWork)).runNormalized [
+          [.streamFailure node 1]
+        ]).2
       ((empty.flatten.flatMap publicationAtoms).filterMap streamAction).Pairwise
         StreamAction.Before
       ∧ ((failed.flatten.flatMap publicationAtoms).filterMap streamAction).Pairwise
@@ -75,8 +79,9 @@ theorem completion_source_preserves_outcome
     : GraphEvent.streamSuccess node ∈ ([.streamSuccess node] : List GraphEvent)
       ∧ GraphEvent.streamFailure node 1 ∈ ([.streamFailure node 1] : List GraphEvent)
       ∧ Execution.WorkQueueEvent.streamSuccess node
-        ∉ ((State.initialize (Work.fromExecution failedWork)).runNormalized
-            [[.streamFailure node 1]]).2.flatten.flatMap
+        ∉ ((State.initialize (Work.fromExecution failedWork)).runNormalized [
+            [.streamFailure node 1]
+          ]).2.flatten.flatMap
             publicationAtoms := by
   refine ⟨?_, ?_, ?_⟩
   · exact createWorkQueue_runNormalized_streamCompletion_source (Work.fromExecution emptyWork)
@@ -317,7 +322,8 @@ theorem generated_publication_survives_failure
       generated_failure_source_valid.1 generated_failure_source_valid.2
   have support : PublicationSupport generatedFailureWork matching atoms failures := by
     intro index event selected value
-    have atFirst : index = 0 ∧ event = .streamValues failureNode [⟨.scalar "x", 0⟩] [] [] := by
+    have atFirst
+        : index = 0 ∧ event = .streamValues failureNode [⟨.scalar "x", 0⟩] [] [] := by
       cases index with
       | zero => simpa [shape] using selected.symm
       | succ index =>

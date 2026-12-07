@@ -25,8 +25,12 @@ theorem State.streamItems_tasks (queue : State) (stream : Execution.DeliveryNode
     let (pruned, nonempty) := integrated.pruneEmptyGroups newWork.newGroups
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       : (more.foldl step acc).1.tasks
         = acc.1.tasks ++ more.flatMap (fun item => item.work.tasks) := by
     induction more generalizing acc with

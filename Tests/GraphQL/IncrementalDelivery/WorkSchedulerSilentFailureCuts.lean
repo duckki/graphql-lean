@@ -272,8 +272,9 @@ for the shared candidate. This asserts reported-count placement, not full cancel
 -/
 theorem unreported_failure_omitted
     : let observed :=
-        (((State.initialize (Work.fromExecution work)).runNormalized
-            [[first], [shared]]).2.flatten.flatMap
+        (((State.initialize
+            (Work.fromExecution
+              work)).runNormalized [[first], [shared]]).2.flatten.flatMap
           publicationAtoms)
       reportedFailureCuts work observed candidateCuts = [(0, firstTask)] := by
   intro observed

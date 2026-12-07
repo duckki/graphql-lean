@@ -125,8 +125,10 @@ theorem graphEffects_emptyRoots_noAdopt {queue : Kernel}
     (event : GraphEvent) (producer : WorkQueueSemantics.Occurrence)
     : .adopt producer ∉ graphEffects queue event := by
   obtain ⟨groupsEmpty, streamsEmpty⟩ := Bool.and_eq_true_iff.mp empty
-  have noHealthy : ∀ node, queue.taskNode? node.task.occurrence = some node
-      → queue.taskHasHealthyOwner node.task = false := by
+  have noHealthy
+      : ∀ node,
+          queue.taskNode? node.task.occurrence = some node
+          → queue.taskHasHealthyOwner node.task = false := by
     intro node found
     apply Bool.eq_false_iff.mpr
     intro healthy

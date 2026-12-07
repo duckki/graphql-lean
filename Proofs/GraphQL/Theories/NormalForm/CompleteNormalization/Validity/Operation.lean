@@ -141,8 +141,8 @@ theorem completeNormalizeRootSelectionSet_ne_nil_of_boolTypeFeasible
             operation.selectionSet
           ≠ [] := by
   intro hschema hoperation hboolFeasible hselectionSetNonempty
-  have hselectionSetCons :
-      ∃ selection rest, operation.selectionSet = selection :: rest := by
+  have hselectionSetCons
+      : ∃ selection rest, operation.selectionSet = selection :: rest := by
     cases hselectionSet : operation.selectionSet with
     | nil =>
         exact False.elim (hselectionSetNonempty hselectionSet)

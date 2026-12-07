@@ -911,11 +911,13 @@ mutual
             : ∀ candidateFuel,
                 childFuel + 1 = candidateFuel + 1
                 -> ∀ knownValues,
-                  BooleanAssignmentsAgree knownValues targetValues
-                  -> ∀ possibleTypes leftSelectionSet rightSelectionSet,
-                    guardedFieldChildIncludesBool schema candidateFuel knownValues
-                        possibleTypes leftSelectionSet rightSelectionSet = true
-                    -> childCheck possibleTypes leftSelectionSet rightSelectionSet = true := by
+                    BooleanAssignmentsAgree knownValues targetValues
+                    -> ∀ possibleTypes leftSelectionSet rightSelectionSet,
+                        guardedFieldChildIncludesBool schema candidateFuel knownValues
+                            possibleTypes leftSelectionSet rightSelectionSet
+                          = true
+                        -> childCheck possibleTypes leftSelectionSet rightSelectionSet
+                            = true := by
           intro candidateFuel heq knownValues hknownAgrees possibleTypes
             leftSelectionSet rightSelectionSet hchildCheck
           have heqFuel : candidateFuel = childFuel := by omega
@@ -935,12 +937,13 @@ mutual
                   (SelectionConditions.ofTypeRegion schema possibleTypes rightSelectionSet))
                 hchildCheck hknownAgrees
           | true => simp
-        have hcases : ∀ right,
-            right ∈ rightGroups
-            -> guardedFieldGroupCaseIncludesBool schema (childFuel + 1)
-                fixedExecutionParentType targetValues runtimeType
-                (guardedFieldGroupFor leftGroups right) right childCheck
-              = true := by
+        have hcases
+            : ∀ right,
+                right ∈ rightGroups
+                -> guardedFieldGroupCaseIncludesBool schema (childFuel + 1)
+                      fixedExecutionParentType targetValues runtimeType
+                      (guardedFieldGroupFor leftGroups right) right childCheck
+                    = true := by
           intro right hright
           apply guardedFieldGroupsIncludeWithFuel_sound_at_runtime schema
             (childFuel + 1) fixedExecutionParentType checkValues targetValues
@@ -959,15 +962,17 @@ mutual
               left.entries
             let guardedRightFields :=
               guardedFieldExecutableFields targetValues runtimeType right.entries
-            have hleftLocal : (left.responseName, guardedLeftFields) ∈
-                executableFieldsAsGroup left.responseName guardedLeftFields := by
+            have hleftLocal
+                : (left.responseName, guardedLeftFields)
+                  ∈ executableFieldsAsGroup left.responseName guardedLeftFields := by
               cases hfields : guardedLeftFields with
               | nil =>
                   exact False.elim
                     (hleftNonempty (by simpa [left, guardedLeftFields] using hfields))
               | cons field rest => simp [executableFieldsAsGroup]
-            have hrightLocal : (right.responseName, guardedRightFields) ∈
-                executableFieldsAsGroup right.responseName guardedRightFields := by
+            have hrightLocal
+                : (right.responseName, guardedRightFields)
+                  ∈ executableFieldsAsGroup right.responseName guardedRightFields := by
               cases hfields : guardedRightFields with
               | nil =>
                   exact False.elim
@@ -1120,9 +1125,9 @@ mutual
                 apply guardedFieldGroupBooleanVariables_mem_right left right
                 · exact (List.mem_filter.mp hentry).1
                 · exact hliteral
-              have hactiveLeftTarget : activeContributionSelectionSet targetValues
-                  leftContributions
-                  = executableFieldsMergedSelectionSet guardedLeftFields := by
+              have hactiveLeftTarget
+                  : activeContributionSelectionSet targetValues leftContributions
+                    = executableFieldsMergedSelectionSet guardedLeftFields := by
                 calc
                   activeContributionSelectionSet targetValues leftContributions
                       = executableFieldsMergedSelectionSet
@@ -1136,9 +1141,9 @@ mutual
                   _ = executableFieldsMergedSelectionSet guardedLeftFields := by
                     rw [← guardedFieldExecutableFields_runtime_entries targetValues
                       runtimeType left.entries]
-              have hactiveRightTarget : activeContributionSelectionSet targetValues
-                  rightContributions
-                  = executableFieldsMergedSelectionSet guardedRightFields := by
+              have hactiveRightTarget
+                  : activeContributionSelectionSet targetValues rightContributions
+                    = executableFieldsMergedSelectionSet guardedRightFields := by
                 calc
                   activeContributionSelectionSet targetValues rightContributions
                       = executableFieldsMergedSelectionSet

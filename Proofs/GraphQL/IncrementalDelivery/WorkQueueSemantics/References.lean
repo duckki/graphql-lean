@@ -52,9 +52,9 @@ theorem Explains.references {work groups streams events matching failures}
     : ReferenceHistory eventPending eventCompleted eventUsed
         ((groups ++ streams).map DeliveryNode.ref) [] events := by
   let initial := (groups ++ streams).map DeliveryNode.ref
-  have go (before rest : List WorkQueueEvent) (equal : events = before ++ rest) :
-      ReferenceHistory eventPending eventCompleted eventUsed
-        (announcedRefs initial before) (completedRefs before) rest := by
+  have go (before rest : List WorkQueueEvent) (equal : events = before ++ rest)
+      : ReferenceHistory eventPending eventCompleted eventUsed
+          (announcedRefs initial before) (completedRefs before) rest := by
     induction rest generalizing before with
     | nil => trivial
     | cons event rest ih =>

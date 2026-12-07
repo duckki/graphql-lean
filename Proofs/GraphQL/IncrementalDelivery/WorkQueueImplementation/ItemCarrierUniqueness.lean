@@ -27,8 +27,11 @@ theorem State.streamItemFold_groupNoticesUnique {queue : State}
     : (((items.foldl streamItemStep (queue, [], [], [])).2.1).map
         Execution.DeliveryNode.ref).Nodup := by
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (refs : acc.1.GroupRefsUnique) (live : acc.1.LiveGroupsRegistered)
       (tasks : acc.1.TaskGroupsRegistered) (links : acc.1.ChildLinksCanonical parents)
       (children : acc.1.ChildGroupsUnique)

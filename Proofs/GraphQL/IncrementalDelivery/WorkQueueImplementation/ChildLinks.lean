@@ -6,7 +6,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.HealthyRegistr
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 /-- In generated Work, every live child link points to a strictly newer
@@ -92,9 +93,10 @@ theorem State.ChildLinksCanonical.addGroups
                 node.childGroups
               else node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registerFold (more : List Group) :
-      ∀ current, current.ChildLinksCanonical parents
-        → (more.foldl State.addGroup current).ChildLinksCanonical parents := by
+  have registerFold (more : List Group)
+      : ∀ current,
+          current.ChildLinksCanonical parents
+          → (more.foldl State.addGroup current).ChildLinksCanonical parents := by
     induction more with
     | nil => intro current currentLinks; exact currentLinks
     | cons group rest ih =>
@@ -122,10 +124,10 @@ theorem State.ChildLinksCanonical.addGroups
             subst child
             rw [← groupCanonical]
             simpa [State.groupNode?_ref found] using parentEq
-  have linkFold (more : List Group)
-      (subset : ∀ group ∈ more, group ∈ groups) :
-      ∀ current, current.ChildLinksCanonical parents
-        → (more.foldl linkStep current).ChildLinksCanonical parents := by
+  have linkFold (more : List Group) (subset : ∀ group ∈ more, group ∈ groups)
+      : ∀ current,
+          current.ChildLinksCanonical parents
+          → (more.foldl linkStep current).ChildLinksCanonical parents := by
     induction more with
     | nil => intro current currentLinks; exact currentLinks
     | cons group rest ih =>
@@ -167,9 +169,10 @@ theorem State.ChildLinksCanonical.addTask
       · exact currentLinks
       · exact currentLinks.putGroupNode _
           (currentLinks node (List.mem_of_find?_eq_some found))
-  have foldLinks (more : List Execution.DeliveryNode) :
-      ∀ current, current.ChildLinksCanonical parents
-        → (more.foldl step current).ChildLinksCanonical parents := by
+  have foldLinks (more : List Execution.DeliveryNode)
+      : ∀ current,
+          current.ChildLinksCanonical parents
+          → (more.foldl step current).ChildLinksCanonical parents := by
     induction more with
     | nil => intro current currentLinks; exact currentLinks
     | cons group rest ih =>
@@ -209,9 +212,10 @@ theorem State.ChildLinksCanonical.maybeIntegrateWork
   let withTasks := work.tasks.foldl State.addTask withGroups
   have groupLinks : withGroups.ChildLinksCanonical parents :=
     links.addGroups work.groups groupsCanonical
-  have taskFold (more : List Task) :
-      ∀ current, current.ChildLinksCanonical parents
-        → (more.foldl State.addTask current).ChildLinksCanonical parents := by
+  have taskFold (more : List Task)
+      : ∀ current,
+          current.ChildLinksCanonical parents
+          → (more.foldl State.addTask current).ChildLinksCanonical parents := by
     induction more with
     | nil => intro current currentLinks; exact currentLinks
     | cons task rest ih =>
@@ -319,8 +323,8 @@ theorem State.HealthyRegisteredTaskAccounting.taskFailure
   have stepFacts (acc : State × List WorkQueueEvent)
       (group : Execution.DeliveryNode)
       (groupFailed : GroupInvalidated work (occurrence :: failed) group.ref)
-      (currentAccounting : acc.1.HealthyRegisteredTaskAccounting
-        work settled (occurrence :: failed))
+      (currentAccounting
+        : acc.1.HealthyRegisteredTaskAccounting work settled (occurrence :: failed))
       (currentLinks : acc.1.ChildLinksCanonical parents)
       (currentMatching : acc.1.GroupNodesMatchWork work)
       (currentTasks : acc.1.RegisteredTasksMatch work)
@@ -358,18 +362,17 @@ theorem State.HealthyRegisteredTaskAccounting.taskFailure
         | true =>
             simpa [active, State.finishGroupFailure, nodeRef] using removeFacts
   have foldFacts (more : List Execution.DeliveryNode)
-      (subset : ∀ group ∈ more, group ∈ taskNode.task.groups) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.HealthyRegisteredTaskAccounting
-          work settled (occurrence :: failed)
-        → acc.1.ChildLinksCanonical parents
-        → acc.1.GroupNodesMatchWork work
-        → acc.1.RegisteredTasksMatch work
-        → (more.foldl step acc).1.HealthyRegisteredTaskAccounting
-            work settled (occurrence :: failed)
-          ∧ (more.foldl step acc).1.ChildLinksCanonical parents
-          ∧ (more.foldl step acc).1.GroupNodesMatchWork work
-          ∧ (more.foldl step acc).1.RegisteredTasksMatch work := by
+      (subset : ∀ group ∈ more, group ∈ taskNode.task.groups)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.HealthyRegisteredTaskAccounting work settled (occurrence :: failed)
+          → acc.1.ChildLinksCanonical parents
+          → acc.1.GroupNodesMatchWork work
+          → acc.1.RegisteredTasksMatch work
+          → (more.foldl step acc).1.HealthyRegisteredTaskAccounting
+              work settled (occurrence :: failed)
+            ∧ (more.foldl step acc).1.ChildLinksCanonical parents
+            ∧ (more.foldl step acc).1.GroupNodesMatchWork work
+            ∧ (more.foldl step acc).1.RegisteredTasksMatch work := by
     induction more with
     | nil =>
         intro acc currentAccounting currentLinks currentMatching currentTasks
@@ -543,9 +546,9 @@ theorem State.ChildLinksCanonical.finishGroupSuccess
     split
     · exact currentLinks
     · exact currentLinks.removeTask occurrence
-  have foldLinks (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.ChildLinksCanonical parents
+  have foldLinks (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.ChildLinksCanonical parents
           → (tasks.foldl step acc).1.ChildLinksCanonical parents := by
     induction tasks with
     | nil => intro acc currentLinks; exact currentLinks
@@ -621,9 +624,9 @@ theorem State.ChildLinksCanonical.taskFailure
       · exact currentLinks.finishGroupFailure _ errors
       · exact currentLinks.putGroupNode _
           (currentLinks node (List.mem_of_find?_eq_some found))
-  have foldLinks (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.ChildLinksCanonical parents
+  have foldLinks (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.ChildLinksCanonical parents
           → (groups.foldl step acc).1.ChildLinksCanonical parents := by
     induction groups with
     | nil => intro acc currentLinks; exact currentLinks
@@ -694,9 +697,9 @@ theorem State.ChildLinksCanonical.taskSuccess
       split
       · exact decremented.finishGroupSuccess _
       · exact decremented
-  have releaseFold (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.ChildLinksCanonical parents
+  have releaseFold (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.ChildLinksCanonical parents
           → (groups.foldl releaseStep acc).1.ChildLinksCanonical parents := by
     induction groups with
     | nil => intro acc currentLinks; exact currentLinks
@@ -755,11 +758,13 @@ theorem State.ChildLinksCanonical.streamItems
       integratedLinks.pruneEmptyGroups integrated.2.newGroups
     exact prunedLinks.startNewWork
       { integrated.2 with newGroups := pruned.2 }
-  have foldLinks (more : List StreamItem)
-      (subset : ∀ item ∈ more, item ∈ items) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.ChildLinksCanonical parents
+  have foldLinks (more : List StreamItem) (subset : ∀ item ∈ more, item ∈ items)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.ChildLinksCanonical parents
           → (more.foldl step acc).1.ChildLinksCanonical parents := by
     induction more with
     | nil => intro acc currentLinks; exact currentLinks
@@ -833,10 +838,9 @@ theorem State.ChildLinksCanonical.handleGraphEvents
     let (current, outputs) := acc
     let (next, produced) := current.handleGraphEvent event
     (next, outputs ++ produced)
-  have foldLinks (events : List GraphEvent)
-      (subset : ∀ event ∈ events, event ∈ batch) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.ChildLinksCanonical parents
+  have foldLinks (events : List GraphEvent) (subset : ∀ event ∈ events, event ∈ batch)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.ChildLinksCanonical parents
           → (events.foldl step acc).1.ChildLinksCanonical parents := by
     induction events with
     | nil => intro acc currentLinks; exact currentLinks
@@ -890,9 +894,9 @@ theorem State.ChildLinksCanonical.runNormalized
         simp only [outcome]
         split <;> exact nextLinks
   have foldLinks (more : List (List GraphEvent))
-      (subset : ∀ batch ∈ more, batch ∈ batches) :
-      ∀ acc : NormalizedAcc,
-        acc.1.ChildLinksCanonical parents
+      (subset : ∀ batch ∈ more, batch ∈ batches)
+      : ∀ acc : NormalizedAcc,
+          acc.1.ChildLinksCanonical parents
           → (more.foldl normalizedStep acc).1.ChildLinksCanonical parents := by
     induction more with
     | nil => intro acc currentLinks; exact currentLinks

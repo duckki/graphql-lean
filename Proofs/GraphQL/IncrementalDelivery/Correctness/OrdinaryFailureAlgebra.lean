@@ -345,8 +345,10 @@ theorem ValueFailuresExplained.nonNull {path ordinary}
     : ValueFailuresExplained path (GraphQL.Execution.nonNullCompletion ordinary)
         initial.nonNull := by
   have lift
-      (evidence : (∃ count, initial.result = .error count)
-        ∨ (∃ count, initial.result = .ok (.null, count)) ∨ FailedBelow path initial.work)
+      (evidence
+        : (∃ count, initial.result = .error count)
+          ∨ (∃ count, initial.result = .ok (.null, count))
+          ∨ FailedBelow path initial.work)
       : (∃ count, initial.nonNull.result = .error count)
         ∨ FailedBelow path initial.nonNull.work := by
     cases outcome : initial.result with

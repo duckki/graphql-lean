@@ -7,7 +7,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.ReadyDrain
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -316,7 +317,8 @@ Witness: induction on its budget, combining each closure with the remaining drai
 theorem State.drainReadyGroups_noTermination (queue : State)
     : Execution.WorkQueueEvent.workQueueTermination ∉ queue.drainReadyGroups.2 := by
   have loop (fuel : Nat) (current : State)
-      : Execution.WorkQueueEvent.workQueueTermination ∉ (State.drainReadyGroups.go fuel current).2 := by
+      : Execution.WorkQueueEvent.workQueueTermination
+        ∉ (State.drainReadyGroups.go fuel current).2 := by
     induction fuel generalizing current with
     | zero => simp [State.drainReadyGroups.go]
     | succ fuel ih =>
@@ -341,9 +343,11 @@ theorem State.taskSuccess_noTermination (queue : State) (occurrence : Occurrence
     (result : TaskResult)
     : Execution.WorkQueueEvent.workQueueTermination
       ∉ (queue.taskSuccess occurrence result).2 := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (prior : Execution.WorkQueueEvent.workQueueTermination ∉ acc.2.1)
-      : Execution.WorkQueueEvent.workQueueTermination ∉ (groups.foldl successGroupStep acc).2.1 := by
+      : Execution.WorkQueueEvent.workQueueTermination
+        ∉ (groups.foldl successGroupStep acc).2.1 := by
     induction groups generalizing acc with
     | nil => exact prior
     | cons group rest ih =>
@@ -474,8 +478,9 @@ theorem publicationAtoms_termination_mem (event : Execution.WorkQueueEvent)
       ↔ event = .workQueueTermination := by
   cases event with
   | streamValues stream values groups streams =>
-      have absent : Execution.WorkQueueEvent.workQueueTermination ∉
-          streamPublicationAtoms stream groups streams values := by
+      have absent
+          : Execution.WorkQueueEvent.workQueueTermination
+            ∉ streamPublicationAtoms stream groups streams values := by
         induction values using streamPublicationAtoms.induct with
         | case1 => simp [streamPublicationAtoms]
         | case2 => simp [streamPublicationAtoms]

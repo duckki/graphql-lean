@@ -101,8 +101,10 @@ stream item strictly before that object's publication, across separate response 
 theorem producer_published_before_child
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = initial.nonterminalAtoms
-              [[.streamItems stream [item]], [.taskSuccess occurrence result]]
+          = initial.nonterminalAtoms [
+            [.streamItems stream [item]],
+            [.taskSuccess occurrence result]
+          ]
         ∧ ConformancePlan.BufferedClosureLedger work
             [[.streamItems stream [item]], [.taskSuccess occurrence result]] w
         ∧ w.matching 1 = occurrence
@@ -139,8 +141,10 @@ valid started inputs; no fixture-specific producer, matching, or owner premise i
 theorem item_produced_value_admitted
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = initial.nonterminalAtoms
-              [[.streamItems stream [item]], [.taskSuccess occurrence result]]
+          = initial.nonterminalAtoms [
+            [.streamItems stream [item]],
+            [.taskSuccess occurrence result]
+          ]
         ∧ EventAllowed work (ConformancePlan.initialRefs work) w.matching
             (w.events.take 1) w.failures
             (.groupValues (child 0) [result.value]) := by
@@ -614,8 +618,9 @@ neither shell is assumed announced, completed, or represented by a contributing 
 theorem batched_notice_ancestors_accounted
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = (State.initialize (Work.fromExecution nested)).nonterminalAtoms
-              [[.streamItems stream [nestedItem 0, nestedItem 1]]]
+          = (State.initialize (Work.fromExecution nested)).nonterminalAtoms [
+            [.streamItems stream [nestedItem 0, nestedItem 1]]
+          ]
         ∧ w.events[1]?
           = some (.streamValues stream [wireValue] [nestedChild 0, nestedChild 1] [])
         ∧ ∀ ordinal < 2,
@@ -699,8 +704,9 @@ the generic global uniqueness theorem covers both children without fixture reduc
 theorem batched_group_refs_unique
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = (ConformancePlan.initialQueue nested).nonterminalAtoms
-              [[.streamItems stream [nestedItem 0, nestedItem 1]]]
+          = (ConformancePlan.initialQueue nested).nonterminalAtoms [
+            [.streamItems stream [nestedItem 0, nestedItem 1]]
+          ]
         ∧ ((ConformancePlan.initialQueue nested).rootGroups
             ++ w.events.flatMap groupNoticeRefs).Nodup := by
   let inputs := [[GraphEvent.streamItems stream [nestedItem 0, nestedItem 1]]]

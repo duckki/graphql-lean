@@ -107,7 +107,8 @@ theorem State.ParentLinksComplete.runNormalized {queue : State} {work parents}
   have loop (more : List (List GraphEvent)) (included : more.Subset batches)
       (current : State) (frame : ParentLinkFrame current parents)
       : ParentLinkFrame
-          (more.foldl (fun next batch => (next.handleGraphEvents batch).1) current) parents := by
+          (more.foldl (fun next batch => (next.handleGraphEvents batch).1) current)
+          parents := by
     induction more generalizing current with
     | nil => exact frame
     | cons batch rest ih =>

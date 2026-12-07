@@ -1267,19 +1267,23 @@ private theorem coerceInputValueBounded_equivalent
       intro inputType leftValue rightValue hequivalent _hlookups
       simp [coerceInputValueBounded, inputCoercionResultsEquivalent]
   | succ fuel ih =>
-      have hlist : ∀ inputType leftValues rightValues,
-          InputValue.structuralValuesEquivalent
-              (InputValue.canonicalValues leftValues)
-              (InputValue.canonicalValues rightValues)
-          -> (∀ name,
-            name ∈ Validation.inputValuesVariables leftValues
-            -> Option.Rel
-                (fun leftValue rightValue =>
-                  InputValue.equivalent leftValue.toInputValue rightValue.toInputValue)
-                (lookupVariableValue? left name) (lookupVariableValue? right name))
-          -> coercedInputValueListResultsEquivalent
-              (coerceInputValueListBounded schema left fuel inputType leftValues)
-              (coerceInputValueListBounded schema right fuel inputType rightValues) := by
+      have hlist
+          : ∀ inputType leftValues rightValues,
+              InputValue.structuralValuesEquivalent
+                (InputValue.canonicalValues leftValues)
+                (InputValue.canonicalValues rightValues)
+              -> (∀ name,
+                    name ∈ Validation.inputValuesVariables leftValues
+                    -> Option.Rel
+                        (fun leftValue rightValue =>
+                          InputValue.equivalent leftValue.toInputValue
+                            rightValue.toInputValue)
+                        (lookupVariableValue? left name)
+                        (lookupVariableValue? right name))
+              -> coercedInputValueListResultsEquivalent
+                  (coerceInputValueListBounded schema left fuel inputType leftValues)
+                  (coerceInputValueListBounded schema right fuel inputType
+                    rightValues) := by
         intro inputType leftValues
         induction leftValues with
         | nil =>
@@ -1330,21 +1334,24 @@ private theorem coerceInputValueBounded_equivalent
                         (inputValue_equivalent_refl_forCoercion
                           ConstInputValue.null.toInputValue)
                         htail
-      have hobject : ∀ definitions leftFields rightFields,
-          (∀ name,
-            Option.Rel InputValue.equivalent
-              (lookupInputObjectFieldValue? leftFields name)
-              (lookupInputObjectFieldValue? rightFields name))
-          -> (∀ name,
-            name ∈ Validation.inputObjectFieldsVariables leftFields
-            -> Option.Rel
-                (fun leftValue rightValue =>
-                  InputValue.equivalent leftValue.toInputValue rightValue.toInputValue)
-                (lookupVariableValue? left name) (lookupVariableValue? right name))
-          -> coercedInputObjectFieldResultsEquivalent
-              (coerceInputObjectFieldsBounded schema left fuel definitions leftFields)
-              (coerceInputObjectFieldsBounded schema right fuel definitions
-                rightFields) := by
+      have hobject
+          : ∀ definitions leftFields rightFields,
+              (∀ name,
+                Option.Rel InputValue.equivalent
+                  (lookupInputObjectFieldValue? leftFields name)
+                  (lookupInputObjectFieldValue? rightFields name))
+              -> (∀ name,
+                    name ∈ Validation.inputObjectFieldsVariables leftFields
+                    -> Option.Rel
+                        (fun leftValue rightValue =>
+                          InputValue.equivalent leftValue.toInputValue
+                            rightValue.toInputValue)
+                        (lookupVariableValue? left name)
+                        (lookupVariableValue? right name))
+              -> coercedInputObjectFieldResultsEquivalent
+                  (coerceInputObjectFieldsBounded schema left fuel definitions leftFields)
+                  (coerceInputObjectFieldsBounded schema right fuel definitions
+                    rightFields) := by
         intro definitions
         induction definitions with
         | nil =>
@@ -1354,11 +1361,12 @@ private theorem coerceInputValueBounded_equivalent
             exact .nil
         | cons definition rest ihRest =>
             intro leftFields rightFields hfields hlookups
-            have hfield : inputCoercionResultsEquivalent
-                (coerceInputObjectFieldValueBounded schema left fuel definition
-                  leftFields)
-                (coerceInputObjectFieldValueBounded schema right fuel definition
-                  rightFields) := by
+            have hfield
+                : inputCoercionResultsEquivalent
+                    (coerceInputObjectFieldValueBounded schema left fuel definition
+                      leftFields)
+                    (coerceInputObjectFieldValueBounded schema right fuel definition
+                      rightFields) := by
               have hlookup := hfields definition.name
               cases hleftLookup
                     : lookupInputObjectFieldValue? leftFields definition.name with
@@ -1398,21 +1406,26 @@ private theorem coerceInputValueBounded_equivalent
                           exact hlookups name
                             (inputValueVariables_mem_inputObjectFieldsVariables_of_lookup
                               hleftLookup hname))
-                      have hdefault : inputCoercionResultsEquivalent
-                          (match definition.defaultValue with
-                          | some defaultValue =>
-                              coerceInputValueBounded schema left fuel
-                                definition.inputType defaultValue.toInputValue
-                          | none =>
-                              if definition.inputType.isNonNull then .error
-                              else .undefined)
-                          (match definition.defaultValue with
-                          | some defaultValue =>
-                              coerceInputValueBounded schema right fuel
-                                definition.inputType defaultValue.toInputValue
-                          | none =>
-                              if definition.inputType.isNonNull then .error
-                              else .undefined) := by
+                      have hdefault
+                          : inputCoercionResultsEquivalent
+                              (match definition.defaultValue with
+                                | some defaultValue =>
+                                    coerceInputValueBounded schema left fuel
+                                      definition.inputType defaultValue.toInputValue
+                                | none =>
+                                    if definition.inputType.isNonNull then
+                                      .error
+                                    else
+                                      .undefined)
+                              (match definition.defaultValue with
+                                | some defaultValue =>
+                                    coerceInputValueBounded schema right fuel
+                                      definition.inputType defaultValue.toInputValue
+                                | none =>
+                                    if definition.inputType.isNonNull then
+                                      .error
+                                    else
+                                      .undefined) := by
                         cases hdefaultValue : definition.defaultValue with
                         | none =>
                             cases hnonNull : definition.inputType.isNonNull <;>
@@ -1668,10 +1681,10 @@ private theorem coerceInputValueBounded_equivalent
                       = InputValue.sortObjectFieldsByName
                         (InputValue.canonicalObjectFields rightFields) := by
                   simpa [InputValue.canonical] using hcanonical
-                have hknown :
-                    inputObjectFieldsKnownBool inputObject.inputFields leftFields
+                have hknown
+                    : inputObjectFieldsKnownBool inputObject.inputFields leftFields
                       = inputObjectFieldsKnownBool inputObject.inputFields
-                        rightFields := by
+                          rightFields := by
                   calc
                     inputObjectFieldsKnownBool inputObject.inputFields leftFields
                         = inputObjectFieldsKnownBool inputObject.inputFields

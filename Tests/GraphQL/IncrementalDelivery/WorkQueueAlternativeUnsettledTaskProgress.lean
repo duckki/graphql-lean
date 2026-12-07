@@ -44,8 +44,8 @@ private theorem started
   cbv
 
 private abbrev before :=
-  ((State.initialize SharedOwnerFailure.work).runNormalized
-    [[SharedOwnerFailure.parentSuccess]]).1
+  ((State.initialize
+      SharedOwnerFailure.work).runNormalized [[SharedOwnerFailure.parentSuccess]]).1
 
 private abbrev reduced :=
   ({ state := before } : GraphBatchResult).handleGraphEvent SharedOwnerFailure.failureG
@@ -96,7 +96,8 @@ example : .abortTask child.occurrence ∈ reduced.effects := by
   have progress := GeneratedPreparedUnsettledTaskProgress_holds SharedOwnerFailure.work [[SharedOwnerFailure.parentSuccess]]
     SharedOwnerFailure.failureG SharedOwnerFailure.executed valid started child registered pending owned
   rcases progress with kept | aborted
-  · have absent : ¬RecordTargetRepresented reduced.state.queue (.task child.occurrence) := by
+  · have absent
+        : ¬RecordTargetRepresented reduced.state.queue (.task child.occurrence) := by
       intro represented
       cases represented with
       | task found member =>

@@ -90,11 +90,13 @@ theorem State.StreamAnnouncementInventory.taskSuccess {queue : State}
           exact source.childStream_producer supplied)
       have loop (groups : List Execution.DeliveryNode)
           (acc : State × List WorkQueueEvent × NewWork)
-          (prior : acc.1.StreamAnnouncementInventory
-            (announced ++ acc.2.1.flatMap rawStreamNoticeRefs))
+          (prior
+            : acc.1.StreamAnnouncementInventory
+                (announced ++ acc.2.1.flatMap rawStreamNoticeRefs))
           (links : acc.1.ChildStreamsMatchWork work)
           : (groups.foldl successGroupStep acc).1.StreamAnnouncementInventory
-              (announced ++ (groups.foldl successGroupStep acc).2.1.flatMap rawStreamNoticeRefs)
+              (announced
+                ++ (groups.foldl successGroupStep acc).2.1.flatMap rawStreamNoticeRefs)
             ∧ (groups.foldl successGroupStep acc).1.ChildStreamsMatchWork work := by
         induction groups generalizing acc with
         | nil => exact ⟨prior, links⟩

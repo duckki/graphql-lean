@@ -82,8 +82,7 @@ private theorem State.taskFailure_ownerRootsAbsent
             (fun node => node.group.node.ref))
           rw [State.putGroupNode_refs]
           exact currentPresent ref member
-  have stepSubset (acc : State × List WorkQueueEvent)
-      (group : Execution.DeliveryNode)
+  have stepSubset (acc : State × List WorkQueueEvent) (group : Execution.DeliveryNode)
       : (step acc group).1.rootGroups.Subset acc.1.rootGroups := by
     obtain ⟨current, events⟩ := acc
     cases nodeFound : current.groupNode? group.ref with
@@ -99,8 +98,7 @@ private theorem State.taskFailure_ownerRootsAbsent
         · have inactive : current.rootGroups.contains group.ref = false := by simpa using active
           simp only [step, nodeFound, inactive, Bool.false_eq_true, ite_false]
           exact List.Subset.refl _
-  have foldSubset (more : List Execution.DeliveryNode)
-      (acc : State × List WorkQueueEvent)
+  have foldSubset (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
       : (more.foldl step acc).1.rootGroups.Subset acc.1.rootGroups := by
     induction more generalizing acc with
     | nil => exact List.Subset.refl _

@@ -87,11 +87,10 @@ theorem shared_task_single_stream_notice
 Witness: the arbitrary-input replay theorem, not a source-validity assumption.
 -/
 theorem duplicate_settlement_inventory
-    : ((taskQueue.runNormalized
-          [
-            [.taskSuccess (.executionGroup []) taskResult],
-            [.taskSuccess (.executionGroup []) taskResult]
-          ]).1).ChildStreamInventory :=
+    : ((taskQueue.runNormalized [
+          [.taskSuccess (.executionGroup []) taskResult],
+          [.taskSuccess (.executionGroup []) taskResult]
+        ]).1).ChildStreamInventory :=
   createWorkQueue_runNormalized_childStreamInventory _ _
 
 end GraphQL.IncrementalDelivery.Tests.WorkSchedulerStreamNotices

@@ -9,7 +9,8 @@ Reuse the reference release/activation kernel and connect its roots to alternati
 
 namespace GraphQL.IncrementalDelivery.AlternativeWorkQueue.NativeRefinement
 open GraphQL.IncrementalDelivery.ReferenceWorkQueue (
-  GroupNode TaskNode rawStreamNoticeRefs)
+  GroupNode TaskNode rawStreamNoticeRefs
+)
 
 -----------------------------------------------------------------------------------------
 -- Released sources remain reachable independently of their removed producer record

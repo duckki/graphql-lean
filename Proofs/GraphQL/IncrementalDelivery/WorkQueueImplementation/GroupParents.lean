@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.GroupProvenanc
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 theorem State.GroupParentsCanonical.putGroupNode
@@ -65,10 +66,10 @@ theorem State.GroupParentsCanonical.addGroups
               else
                 node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registerFold (more : List Group)
-      (subset : ∀ group ∈ more, group ∈ groups) :
-      ∀ current, current.GroupParentsCanonical parents
-        → (more.foldl State.addGroup current).GroupParentsCanonical parents := by
+  have registerFold (more : List Group) (subset : ∀ group ∈ more, group ∈ groups)
+      : ∀ current,
+          current.GroupParentsCanonical parents
+          → (more.foldl State.addGroup current).GroupParentsCanonical parents := by
     induction more with
     | nil => intro current currentCanonical; exact currentCanonical
     | cons group rest ih =>
@@ -80,9 +81,10 @@ theorem State.GroupParentsCanonical.addGroups
             intro nextGroup member
             exact subset nextGroup (by simp [member]))
           (current.addGroup group) next
-  have linkFold (more : List Group) :
-      ∀ current, current.GroupParentsCanonical parents
-        → (more.foldl linkStep current).GroupParentsCanonical parents := by
+  have linkFold (more : List Group)
+      : ∀ current,
+          current.GroupParentsCanonical parents
+          → (more.foldl linkStep current).GroupParentsCanonical parents := by
     induction more with
     | nil => intro current currentCanonical; exact currentCanonical
     | cons group rest ih =>
@@ -134,9 +136,10 @@ theorem State.GroupParentsCanonical.addTask
       · exact currentCanonical
       · exact currentCanonical.putGroupNode _
           (currentCanonical node (List.mem_of_find?_eq_some found))
-  have foldCanonical (more : List Execution.DeliveryNode) :
-      ∀ current, current.GroupParentsCanonical parents
-        → (more.foldl step current).GroupParentsCanonical parents := by
+  have foldCanonical (more : List Execution.DeliveryNode)
+      : ∀ current,
+          current.GroupParentsCanonical parents
+          → (more.foldl step current).GroupParentsCanonical parents := by
     induction more with
     | nil => intro current currentCanonical; exact currentCanonical
     | cons group rest ih =>
@@ -188,9 +191,10 @@ theorem State.GroupParentsCanonical.maybeIntegrateWork
   let withTasks := newWork.tasks.foldl State.addTask withGroups
   have grouped : withGroups.GroupParentsCanonical parents :=
     canonical.addGroups newWork.groups newCanonical
-  have taskFold (tasks : List Task) :
-      ∀ current, current.GroupParentsCanonical parents
-        → (tasks.foldl State.addTask current).GroupParentsCanonical parents := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.GroupParentsCanonical parents
+          → (tasks.foldl State.addTask current).GroupParentsCanonical parents := by
     induction tasks with
     | nil => intro current currentCanonical; exact currentCanonical
     | cons task rest ih =>
@@ -325,9 +329,9 @@ theorem State.GroupParentsCanonical.finishGroupSuccess
     split
     · exact currentCanonical
     · exact currentCanonical.removeTask occurrence
-  have foldCanonical (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.GroupParentsCanonical parents
+  have foldCanonical (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.GroupParentsCanonical parents
           → (tasks.foldl step acc).1.GroupParentsCanonical parents := by
     induction tasks with
     | nil => intro acc currentCanonical; exact currentCanonical
@@ -481,11 +485,13 @@ theorem State.GroupParentsCanonical.streamItems
       integratedCanonical.pruneEmptyGroups integrated.2.newGroups
     exact prunedCanonical.startNewWork
       { integrated.2 with newGroups := pruned.2 }
-  have foldCanonical (more : List StreamItem)
-      (subset : ∀ item ∈ more, item ∈ items) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.GroupParentsCanonical parents
+  have foldCanonical (more : List StreamItem) (subset : ∀ item ∈ more, item ∈ items)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.GroupParentsCanonical parents
           → (more.foldl step acc).1.GroupParentsCanonical parents := by
     induction more with
     | nil => intro acc currentCanonical; exact currentCanonical
@@ -561,10 +567,9 @@ theorem State.GroupParentsCanonical.handleGraphEvents
     let (current, outputs) := acc
     let (next, produced) := current.handleGraphEvent event
     (next, outputs ++ produced)
-  have foldCanonical (events : List GraphEvent)
-      (subset : ∀ event ∈ events, event ∈ batch) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.GroupParentsCanonical parents
+  have foldCanonical (events : List GraphEvent) (subset : ∀ event ∈ events, event ∈ batch)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.GroupParentsCanonical parents
           → (events.foldl step acc).1.GroupParentsCanonical parents := by
     induction events with
     | nil => intro acc currentCanonical; exact currentCanonical
@@ -619,9 +624,9 @@ theorem State.GroupParentsCanonical.runNormalized
         simp only [outcome]
         split <;> exact nextCanonical
   have foldCanonical (more : List (List GraphEvent))
-      (subset : ∀ batch ∈ more, batch ∈ batches) :
-      ∀ acc : NormalizedAcc,
-        acc.1.GroupParentsCanonical parents
+      (subset : ∀ batch ∈ more, batch ∈ batches)
+      : ∀ acc : NormalizedAcc,
+          acc.1.GroupParentsCanonical parents
           → (more.foldl normalizedStep acc).1.GroupParentsCanonical parents := by
     induction more with
     | nil => intro acc currentCanonical; exact currentCanonical

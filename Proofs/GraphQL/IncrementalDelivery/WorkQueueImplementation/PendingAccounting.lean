@@ -187,7 +187,8 @@ theorem State.streamItems_pendingAccounting
       (links.pruneEmptyGroups _).startNewWork _,
       (groupRefs.pruneEmptyGroups _).startNewWork _, startedRegistration⟩
   have loop (more : List StreamItem) (included : more.Subset items) (acc)
-      (prior : invariant acc.1) : invariant (more.foldl step acc).1 := by
+      (prior : invariant acc.1)
+      : invariant (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>
@@ -254,10 +255,11 @@ theorem State.PendingAccounting.handleGraphEvent {queue : State} {work : Executi
         (event.recordTaskOutcome settled) := by
   have registry := queue.handleGraphEvent_registration prior.liveGroups prior.taskGroups
     event matching
-  have accounting : (queue.handleGraphEvent event).1.PendingBound (fun _ => True)
-        (event.recordTaskOutcome settled)
-      ∧ (queue.handleGraphEvent event).1.UnsettledTaskLinks
-        (event.recordTaskOutcome settled) := by
+  have accounting
+      : (queue.handleGraphEvent event).1.PendingBound (fun _ => True)
+          (event.recordTaskOutcome settled)
+        ∧ (queue.handleGraphEvent event).1.UnsettledTaskLinks
+            (event.recordTaskOutcome settled) := by
     cases event with
     | taskSuccess occurrence result =>
         cases found : queue.taskNode? occurrence with

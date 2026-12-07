@@ -70,7 +70,8 @@ theorem no_tasks_of_size_zero {work : Work} (empty : work.size = 0)
     (known : TaskAt work occurrence owners producer payload)
     : False := by
   have locatedZero {address current producer owners}
-      (located : Located work address current producer owners) : current.size = 0 := by
+      (located : Located work address current producer owners)
+      : current.size = 0 := by
     have navigation := StructuralEquivalence.located_of_current located
     clear located
     induction navigation with

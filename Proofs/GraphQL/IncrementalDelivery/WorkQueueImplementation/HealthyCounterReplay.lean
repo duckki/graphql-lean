@@ -93,9 +93,10 @@ theorem State.HealthyCounterAccounting.handleGraphEvent {queue work parents befo
   have nextPending := prior.pending.handleGraphEvent generated
     (GraphEvent.taskSettlements_subsetIdentities before) event matching fresh accepted
   rw [← GraphEvent.taskSettlements_append] at nextPending
-  have nextHealthy : (queue.handleGraphEvent event).1.HealthyPendingTracks work
-      (GraphEvent.taskSettlements (before ++ [event]))
-      (GraphEvent.failureSettlements (before ++ [event])) := by
+  have nextHealthy
+      : (queue.handleGraphEvent event).1.HealthyPendingTracks work
+          (GraphEvent.taskSettlements (before ++ [event]))
+          (GraphEvent.failureSettlements (before ++ [event])) := by
     rw [GraphEvent.taskSettlements_append, GraphEvent.failureSettlements_append]
     cases event with
     | taskSuccess occurrence result =>

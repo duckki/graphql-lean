@@ -26,7 +26,8 @@ theorem State.AncestorsRetired.healthy_append_fresh
     : ∀ ancestor ∈ dependencies,
         ¬GroupRecordInvalidated work (failed ++ [task.occurrence]) ancestor := by
   intro ancestor member invalid
-  have excludes {ref} (failure : GroupRecordInvalidated work (failed ++ [task.occurrence]) ref)
+  have excludes {ref}
+      (failure : GroupRecordInvalidated work (failed ++ [task.occurrence]) ref)
       : ref ∈ dependencies → False := by
     induction failure with
     | @task occurrence owners ref known owner recorded =>

@@ -1165,8 +1165,8 @@ mutual
               FieldCacheMergeReady.list_value sourceValues?
                 (previous :: previousRest) response hpreviousReady
                 (by simp [hmem]))
-        have hheadShape :
-            FieldCacheAbsorptionShape previous (resultValueOrNull head) := by
+        have hheadShape
+            : FieldCacheAbsorptionShape previous (resultValueOrNull head) := by
           cases previous with
           | null => exact FieldCacheAbsorptionShape.null
           | scalar previousValue =>

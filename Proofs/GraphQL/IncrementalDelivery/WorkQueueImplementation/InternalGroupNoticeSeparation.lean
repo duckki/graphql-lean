@@ -134,7 +134,8 @@ theorem LiveRootFrame.successGroupFold_noticeSeparation
       LiveRootFrame folded.1 work parents
       ∧ folded.1.GroupNoticeAncestorsRetired work folded.2.1
       ∧ GroupNoticesSeparated folded.2.1 := by
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (current : LiveRootFrame acc.1 work parents)
       (protectedNotices : acc.1.GroupNoticeAncestorsRetired work acc.2.1)
       (separated : GroupNoticesSeparated acc.2.1)

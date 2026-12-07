@@ -94,9 +94,11 @@ example
             .groupSuccess HistoryScheduling.left [] []
           ]
           HistoryScheduling.matching [] := by
-  have published : Explains HistoryScheduling.shared
-      [HistoryScheduling.left, HistoryScheduling.right] []
-      [HistoryScheduling.value HistoryScheduling.left] HistoryScheduling.matching [] := by
+  have published
+      : Explains HistoryScheduling.shared
+          [HistoryScheduling.left, HistoryScheduling.right] []
+          [HistoryScheduling.value HistoryScheduling.left] HistoryScheduling.matching
+          [] := by
     refine ⟨HistoryScheduling.initialized, by simp [FailureWitness], ?_⟩
     intro index event selected
     cases index with

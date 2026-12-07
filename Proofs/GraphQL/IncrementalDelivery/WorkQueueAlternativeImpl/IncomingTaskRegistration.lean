@@ -48,8 +48,9 @@ theorem registration_rejectedTask_aborted {before : Kernel} {event task work set
     : .abortTask task.occurrence
       ∈ (({ state := { queue := before } } : GraphBatchResult).handleGraphEvent
           event).effects := by
-  have emitted : .abortTask task.occurrence ∈
-      (({ queue := before } : State).handleGraphEvent event).2.2 := by
+  have emitted
+      : .abortTask task.occurrence
+        ∈ (({ queue := before } : State).handleGraphEvent event).2.2 := by
     cases event with
     | taskSuccess occurrence result =>
         cases found : before.taskNode? occurrence with
@@ -100,9 +101,11 @@ theorem registrationSnapshot_acceptedTask_registered {before : Kernel} {event ta
       | true =>
           simp only [acceptedChildTasks, active, ↓reduceIte] at returned
           rw [registrationSnapshot_itemFold before stream items active]
-          have loop (more : List ReferenceWorkQueue.StreamItem) (current : StreamRegistrationAcc)
+          have loop (more : List ReferenceWorkQueue.StreamItem)
+              (current : StreamRegistrationAcc)
               : (more.foldl streamRegistrationStep current).1.queue.tasks
-                  = current.1.queue.tasks ++ more.flatMap (fun item => item.work.tasks) := by
+                = current.1.queue.tasks
+                  ++ more.flatMap (fun item => item.work.tasks) := by
             induction more generalizing current with
             | nil => simp
             | cons item rest ih =>

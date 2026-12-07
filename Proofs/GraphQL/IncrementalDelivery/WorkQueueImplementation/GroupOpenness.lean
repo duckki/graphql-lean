@@ -32,8 +32,9 @@ theorem createWorkQueue_runNormalized_groupClosureOpenAt {work : Execution.Work}
   refine ⟨createWorkQueue_runNormalized_groupClosureAnnouncedAt valid atEvent closure, ?_⟩
   have metadata := createWorkQueue_runNormalized_atomicGroupClosuresLocated generated valid _
     (List.mem_of_getElem? atEvent)
-  have located : ∃ group dependencies producer,
-      group.ref = ref ∧ NodeAt work group .group dependencies producer := by
+  have located
+      : ∃ group dependencies producer,
+          group.ref = ref ∧ NodeAt work group .group dependencies producer := by
     cases event with
     | groupSuccess | groupFailure =>
         obtain ⟨dependencies, producer, known⟩ := metadata

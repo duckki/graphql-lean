@@ -14,11 +14,10 @@ namespace
 
 open GraphQL.IncrementalDelivery.Execution
 open GraphQL.IncrementalDelivery.Semantics
-open GraphQL.IncrementalDelivery.Correctness.ExecutionErrors
-  (
+open GraphQL.IncrementalDelivery.Correctness.ExecutionErrors (
   WorkPositive ItemsPositive Positive pure ok error combine map catchNull nonNull
-    failedField
-  )
+  failedField
+)
 
 variable {ObjectRef : Type}
 

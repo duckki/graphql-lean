@@ -28,7 +28,8 @@ theorem ExecutedWork.replayGraphEvents_retiredHealth {work : Execution.Work}
   obtain ⟨parents, canonical⟩ := generated.groupRecordsCanonical
   have replay
       : let queue := (State.initialize (Work.fromExecution work)).replayGraphEvents events
-        let failed := (State.initialize (Work.fromExecution work)).objectFailureContributions events
+        let failed :=
+          (State.initialize (Work.fromExecution work)).objectFailureContributions events
         queue.UncancelledRetiredHealthy work failed
         ∧ queue.RootAncestorsHealthy work failed
         ∧ queue.ParentRegistryClosed parents := by
@@ -77,7 +78,7 @@ theorem ExecutedWork.replayGraphEvents_retiredHealth {work : Execution.Work}
             : (queue.handleGraphEvent event).1.UncancelledRetiredHealthy work
                 (queue.objectFailureContribution event ++ failed)
               ∧ (queue.handleGraphEvent event).1.RootAncestorsHealthy work
-                (queue.objectFailureContribution event ++ failed) := by
+                  (queue.objectFailureContribution event ++ failed) := by
           cases event with
           | taskSuccess occurrence result =>
               exact queue.taskSuccess_retiredHealth prior.1 prior.2.1 generated ledger.groups

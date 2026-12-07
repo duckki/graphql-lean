@@ -22,8 +22,7 @@ example
             [
               HistoryScheduling.left,
               HistoryScheduling.right
-            ] []).workEventStream.admissible
-            [[HistoryScheduling.value node]] := by
+            ] []).workEventStream.admissible [[HistoryScheduling.value node]] := by
   exact ⟨specificationSource_conforms HistoryScheduling.initialized,
     fun node member => (HistoryScheduling.nextOwner node member).2.2.2⟩
 

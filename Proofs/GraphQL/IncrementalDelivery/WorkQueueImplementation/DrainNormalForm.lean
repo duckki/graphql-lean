@@ -81,7 +81,8 @@ theorem State.finishGroupSuccess_length_lt {queue : State} {group : GroupNode}
           | none => values
           | some value => values ++ [value]
         (current.removeTask occurrence, values, streams ++ taskNode.childStreams)
-  have foldRefs (tasks : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
+  have foldRefs (tasks : List Occurrence)
+      (acc : State × List ExecutionGroupValue × NodeRefs)
       : (tasks.foldl step acc).1.groupNodes.map refOf = acc.1.groupNodes.map refOf := by
     induction tasks generalizing acc with
     | nil => rfl
@@ -131,9 +132,10 @@ theorem State.drainReadyGroups_normalForm (queue : State)
           queue.drainReadyGroups.1.groupNode? ref = some node
           → node.failure = none ∧ node.pending ≠ 0 := by
   have loop (fuel : Nat) (current : State) (enough : current.groupNodes.length ≤ fuel)
-      : ∀ ref ∈ (State.drainReadyGroups.go fuel current).1.rootGroups, ∀ node,
-          (State.drainReadyGroups.go fuel current).1.groupNode? ref = some node
-          → node.failure = none ∧ node.pending ≠ 0 := by
+      : ∀ ref ∈ (State.drainReadyGroups.go fuel current).1.rootGroups,
+          ∀ node,
+            (State.drainReadyGroups.go fuel current).1.groupNode? ref = some node
+            → node.failure = none ∧ node.pending ≠ 0 := by
     induction fuel generalizing current with
     | zero =>
         intro ref active node found

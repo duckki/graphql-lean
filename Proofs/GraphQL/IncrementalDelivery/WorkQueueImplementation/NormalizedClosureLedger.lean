@@ -41,8 +41,9 @@ theorem ExecutedWork.runNormalized_bufferedCoverage {work : Execution.Work}
       (links : acc.1.StoredTaskLinks) (settled : acc.1.ChildStreamsSettled)
       (children : acc.1.ChildStreamsMatchWork work)
       (memberships : acc.1.GroupMembershipOrder)
-      (values : published.map (fun publication => publication.2)
-        = acc.2.2.flatten.flatMap normalizedObjectValues)
+      (values
+        : published.map (fun publication => publication.2)
+          = acc.2.2.flatten.flatMap normalizedObjectValues)
       (supported : NormalizedStreamReleasePublications work published acc.2.2.flatten)
       (valid : ValidGraphEvents work (before ++ more.flatten))
       (accepted : acc.1.batchesStarted more = true)

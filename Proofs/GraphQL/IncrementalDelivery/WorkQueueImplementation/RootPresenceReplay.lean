@@ -174,7 +174,9 @@ theorem ExecutedWork.replayGraphEvents_rootsPresent {work}
   have loop (remaining : List GraphEvent) (before : List GraphEvent)
       (prior : ∀ event ∈ before, event.MatchesWork work)
       (later : ∀ event ∈ remaining, event.MatchesWork work)
-      (present : ((State.initialize (Work.fromExecution work)).replayGraphEvents before).RootGroupsPresent)
+      (present
+        : ((State.initialize (Work.fromExecution work)).replayGraphEvents
+            before).RootGroupsPresent)
       : ((State.initialize (Work.fromExecution work)).replayGraphEvents
           (before ++ remaining)).RootGroupsPresent := by
     induction remaining generalizing before with

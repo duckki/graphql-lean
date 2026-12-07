@@ -81,7 +81,8 @@ theorem LiveRootFrame.successGroupFold_noProtectedNotice {queue work parents ref
       LiveRootFrame folded.1 work parents
       ∧ folded.1.AncestorsRetired work ref
       ∧ ref ∉ folded.2.1.flatMap rawGroupNoticeRefs := by
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (current : LiveRootFrame acc.1 work parents)
       (protectedRef : acc.1.AncestorsRetired work ref)
       (absent : ref ∉ acc.2.1.flatMap rawGroupNoticeRefs)

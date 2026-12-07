@@ -119,7 +119,8 @@ Witness: induction over the executable drain; both success and failure emit only
 theorem State.drainReadyGroups_streamReferences (queue : State)
     : queue.drainReadyGroups.2.flatMap rawStreamReferenceRefs = [] := by
   have loop (fuel : Nat) (current : State)
-      : (State.drainReadyGroups.go fuel current).2.flatMap rawStreamReferenceRefs = [] := by
+      : (State.drainReadyGroups.go fuel current).2.flatMap rawStreamReferenceRefs
+        = [] := by
     induction fuel generalizing current with
     | zero => rfl
     | succ fuel ih =>
@@ -156,7 +157,8 @@ Witness: the contributor fold and final drain append only group events.
 theorem State.taskSuccess_streamReferences (queue : State) (occurrence : Occurrence)
     (result : TaskResult)
     : (queue.taskSuccess occurrence result).2.flatMap rawStreamReferenceRefs = [] := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       : (groups.foldl successGroupStep acc).2.1.flatMap rawStreamReferenceRefs
         = acc.2.1.flatMap rawStreamReferenceRefs := by
     induction groups generalizing acc with
@@ -351,10 +353,11 @@ theorem createWorkQueue_runNormalized_streamReferencesAnnounced (work : Work)
         ((State.initialize work).runNormalized batches).2.flatten := by
   let initial := (State.initialize work).initialStreams.map Execution.DeliveryNode.ref
   have loop (more : List (List GraphEvent)) (acc : NormalizedAcc)
-      (roots : acc.1.rootStreams.Subset
-        (initial ++ acc.2.2.flatten.flatMap streamNoticeRefs))
-      (announced : ReferencesAnnounced streamNoticeRefs streamReferenceRefs initial
-        acc.2.2.flatten)
+      (roots
+        : acc.1.rootStreams.Subset (initial ++ acc.2.2.flatten.flatMap streamNoticeRefs))
+      (announced
+        : ReferencesAnnounced streamNoticeRefs streamReferenceRefs initial
+            acc.2.2.flatten)
       : ReferencesAnnounced streamNoticeRefs streamReferenceRefs initial
           (more.foldl normalizedStep acc).2.2.flatten := by
     induction more generalizing acc with

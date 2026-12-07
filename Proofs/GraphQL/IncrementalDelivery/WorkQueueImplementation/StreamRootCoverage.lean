@@ -104,14 +104,15 @@ theorem State.successGroupFold_streamRelease (queue : State)
       (acc : State × List WorkQueueEvent × NewWork)
       (roots : acc.1.rootStreams = queue.rootStreams)
       (streams : acc.1.streams = queue.streams)
-      (notices : acc.2.2.newStreams.map Execution.DeliveryNode.ref
-        = acc.2.1.flatMap rawStreamNoticeRefs)
+      (notices
+        : acc.2.2.newStreams.map Execution.DeliveryNode.ref
+          = acc.2.1.flatMap rawStreamNoticeRefs)
       (registered : acc.2.2.newStreams.Subset (acc.1.streams.map Stream.node))
       : let folded := remaining.foldl successGroupStep acc
         folded.1.rootStreams = queue.rootStreams
         ∧ folded.1.streams = queue.streams
         ∧ folded.2.2.newStreams.map Execution.DeliveryNode.ref
-            = folded.2.1.flatMap rawStreamNoticeRefs
+          = folded.2.1.flatMap rawStreamNoticeRefs
         ∧ folded.2.2.newStreams.Subset (folded.1.streams.map Stream.node) := by
     induction remaining generalizing acc with
     | nil => exact ⟨roots, streams, notices, registered⟩

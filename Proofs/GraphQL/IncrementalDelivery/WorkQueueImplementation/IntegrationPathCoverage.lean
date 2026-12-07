@@ -33,7 +33,8 @@ theorem State.LiveDescendant.pruneEmptyGroups_outside {queue : State} {root targ
   have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
       (path : current.LiveDescendant root target)
       (outside : ∀ group ∈ remaining, ¬current.LiveDescendant group.ref target)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.LiveDescendant root target := by
+      : (State.pruneEmptyGroups.go fuel current remaining kept).1.LiveDescendant root
+          target := by
     induction fuel generalizing current remaining kept with
     | zero => exact path
     | succ fuel ih =>

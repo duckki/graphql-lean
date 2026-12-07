@@ -555,11 +555,14 @@ theorem completionFieldsReady_merged_semantics
       (by
         rw [← htype]
         exact hincludes)
-  have hflat : ∀ candidates : List ExecutableField,
-      (∀ field, field ∈ candidates ->
-        NormalForm.selectionSetSemanticsReady schema runtimeType field.selectionSet)
-      -> NormalForm.selectionSetSemanticsReady schema runtimeType
-          (candidates.flatMap ExecutableField.selectionSet) := by
+  have hflat
+      : ∀ candidates : List ExecutableField,
+          (∀ field,
+            field ∈ candidates
+            -> NormalForm.selectionSetSemanticsReady schema runtimeType
+                field.selectionSet)
+          -> NormalForm.selectionSetSemanticsReady schema runtimeType
+              (candidates.flatMap ExecutableField.selectionSet) := by
     intro candidates
     induction candidates with
     | nil =>
@@ -607,12 +610,14 @@ theorem completionFieldsReady_merged_argumentCoercion
       (by
         rw [← htype]
         exact hincludes)
-  have hflat : ∀ candidates : List ExecutableField,
-      (∀ field, field ∈ candidates ->
-        selectionSetArgumentsCoercible schema variableValues runtimeType
-          field.selectionSet) ->
-        selectionSetArgumentsCoercible schema variableValues runtimeType
-          (candidates.flatMap ExecutableField.selectionSet) := by
+  have hflat
+      : ∀ candidates : List ExecutableField,
+          (∀ field,
+            field ∈ candidates
+            -> selectionSetArgumentsCoercible schema variableValues runtimeType
+                field.selectionSet)
+          -> selectionSetArgumentsCoercible schema variableValues runtimeType
+              (candidates.flatMap ExecutableField.selectionSet) := by
     intro candidates
     induction candidates with
     | nil =>

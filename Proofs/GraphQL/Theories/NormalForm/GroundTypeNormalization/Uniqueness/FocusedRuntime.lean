@@ -64,10 +64,10 @@ inductive SelectionSetProbePathCoherent
       -> Selection.field responseName fieldName arguments directives childSelectionSet
           ∈ selectionSet
       -> schema.lookupField parentType fieldName = some fieldDefinition
-      -> (∀ _hcomposite : (TypeRef.named
-                            fieldDefinition.outputType.namedType).isCompositeBool
-                            schema
-                          = true,
+      -> (∀ _hcomposite
+              : (TypeRef.named fieldDefinition.outputType.namedType).isCompositeBool
+                  schema
+                = true,
             ∃ runtimeType,
               fieldHeadProbeRuntimeCoherent schema rootSelectionSet parentType
                 fieldName runtimeType arguments fieldDefinition

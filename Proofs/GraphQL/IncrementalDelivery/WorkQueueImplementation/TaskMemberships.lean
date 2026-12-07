@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.PendingPreserv
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 /-- Flushing a task filters group membership lists, so it preserves their
@@ -61,9 +62,10 @@ theorem State.TaskMembershipsUnique.finishGroupSuccess {queue : State}
     split
     · exact currentUnique
     · exact currentUnique.removeTask occurrence
-  have foldUnique (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.TaskMembershipsUnique → (tasks.foldl step acc).1.TaskMembershipsUnique := by
+  have foldUnique (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.TaskMembershipsUnique
+          → (tasks.foldl step acc).1.TaskMembershipsUnique := by
     induction tasks with
     | nil => intro acc currentUnique; exact currentUnique
     | cons occurrence rest ih =>
@@ -136,10 +138,14 @@ theorem State.TaskMembershipsUnique.streamItems {queue : State}
       : (step acc item).1.TaskMembershipsUnique := by
     obtain ⟨current, groups, streams, values⟩ := acc
     exact ((currentUnique.maybeIntegrateWork item.work).pruneEmptyGroups _).startNewWork _
-  have foldUnique (more : List StreamItem) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.TaskMembershipsUnique → (more.foldl step acc).1.TaskMembershipsUnique := by
+  have foldUnique (more : List StreamItem)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.TaskMembershipsUnique
+          → (more.foldl step acc).1.TaskMembershipsUnique := by
     induction more with
     | nil => intro acc currentUnique; exact currentUnique
     | cons item rest ih =>
@@ -195,9 +201,10 @@ theorem State.TaskMembershipsUnique.taskFailure {queue : State}
         · simp only [started]
           apply currentUnique.putGroupNode
           exact currentUnique node (List.mem_of_find?_eq_some found)
-  have foldUnique (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.TaskMembershipsUnique → (groups.foldl step acc).1.TaskMembershipsUnique := by
+  have foldUnique (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.TaskMembershipsUnique
+          → (groups.foldl step acc).1.TaskMembershipsUnique := by
     induction groups with
     | nil => intro acc currentUnique; exact currentUnique
     | cons group rest ih =>
@@ -269,9 +276,10 @@ theorem State.TaskMembershipsUnique.taskSuccess {queue : State}
       split
       · exact decremented.finishGroupSuccess _
       · exact decremented
-  have releaseFold (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.TaskMembershipsUnique → (groups.foldl releaseStep acc).1.TaskMembershipsUnique := by
+  have releaseFold (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.TaskMembershipsUnique
+          → (groups.foldl releaseStep acc).1.TaskMembershipsUnique := by
     induction groups with
     | nil => intro acc currentUnique; exact currentUnique
     | cons group rest ih =>
@@ -312,9 +320,10 @@ theorem State.TaskMembershipsUnique.handleGraphEvents {queue : State}
     let (current, outputs) := acc
     let (next, produced) := current.handleGraphEvent event
     (next, outputs ++ produced)
-  have foldUnique (events : List GraphEvent) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.TaskMembershipsUnique → (events.foldl step acc).1.TaskMembershipsUnique := by
+  have foldUnique (events : List GraphEvent)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.TaskMembershipsUnique
+          → (events.foldl step acc).1.TaskMembershipsUnique := by
     induction events with
     | nil => intro acc currentUnique; exact currentUnique
     | cons event rest ih =>

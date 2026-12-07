@@ -102,12 +102,14 @@ theorem Explains.failed_owner_reported_of_earlier_scopes
   have canonical : ∀ node dependencies producer,
       NodeAt work node .group dependencies producer → dependencies = ancestry node.ref :=
     fun _ _ _ known => DeferOnly.node_dependencies coherent known
-  have descend : ∀ ref, ∀ node parents source,
-      NodeAt work node .group parents source
-      → node.ref = ref
-      → (ref = owner.ref ∨ ref ∈ dependencies)
-      → NodeFailed work matching events failures ref
-      → FailureReportedFor events payload.path := by
+  have descend
+      : ∀ ref,
+        ∀ node parents source,
+          NodeAt work node .group parents source
+          → node.ref = ref
+          → (ref = owner.ref ∨ ref ∈ dependencies)
+          → NodeFailed work matching events failures ref
+          → FailureReportedFor events payload.path := by
     intro ref
     induction ref using Nat.strongRecOn with
     | ind ref ih =>
@@ -224,13 +226,15 @@ theorem Explains.failed_owner_reported_of_group_origins
     (contributes : owner.ref ∈ owners)
     (failed : NodeFailed work matching events failures owner.ref)
     : FailureReportedFor events payload.path := by
-  have all : ∀ ref, ∀ address owners producer payload owner dependencies birth,
-      owner.ref = ref
-      → TaskAt work (.executionGroup address) owners producer payload
-      → NodeAt work owner .group dependencies birth
-      → owner.ref ∈ owners
-      → NodeFailed work matching events failures owner.ref
-      → FailureReportedFor events payload.path := by
+  have all
+      : ∀ ref,
+        ∀ address owners producer payload owner dependencies birth,
+          owner.ref = ref
+          → TaskAt work (.executionGroup address) owners producer payload
+          → NodeAt work owner .group dependencies birth
+          → owner.ref ∈ owners
+          → NodeFailed work matching events failures owner.ref
+          → FailureReportedFor events payload.path := by
     intro ref
     induction ref using Nat.strongRecOn with
     | ind ref ih =>

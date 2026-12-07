@@ -697,13 +697,17 @@ theorem resolveBranches_typeFree
   have htypeBranches : forest.typeBranchPossibleTypes = [] := by
     rw [← frontierTypeConditions_eq]
     exact hfrontier
-  have htype : ∀ tree, tree ∈ forest.activeTrees -> ∀ branch,
-      branch ∈ tree.branches ->
-        match branch.condition with
-        | .typeCondition _ =>
-            possibleTypesSubset possibleTypes branch.body.condition.possibleTypes =
-              branch.body.condition.possibleTypes.contains runtimeType
-        | .booleanLiteral _ => True := by
+  have htype
+      : ∀ tree,
+          tree ∈ forest.activeTrees
+          -> ∀ branch,
+              branch ∈ tree.branches
+              -> match branch.condition with
+                  | .typeCondition _ =>
+                      possibleTypesSubset possibleTypes
+                        branch.body.condition.possibleTypes
+                      = branch.body.condition.possibleTypes.contains runtimeType
+                  | .booleanLiteral _ => True := by
     intro tree htree branch hbranch
     cases hcondition : branch.condition with
     | typeCondition typeName =>
@@ -787,13 +791,18 @@ theorem ofForest_branchless
     have hitem := List.any_eq_false.mp hbranches tree htree
     simpa using hitem
   unfold ofForest CaseForest.namedFields
-  have aux : ∀ trees : List Tree,
-      (∀ tree, tree ∈ trees -> tree.branches = []) ->
-      (ofTrees variableValues runtimeType trees).namedFields =
-          trees.flatMap (fun tree => tree.fields.flatMap fun group =>
-            group.fields.map fun field => { responseName := group.responseName, field })
-        ∧ (ofTrees variableValues runtimeType trees).typeConditions = []
-        ∧ (ofTrees variableValues runtimeType trees).booleanLiterals = [] := by
+  have aux
+      : ∀ trees : List Tree,
+          (∀ tree, tree ∈ trees -> tree.branches = [])
+          -> (ofTrees variableValues runtimeType trees).namedFields
+                = trees.flatMap
+                    (fun tree =>
+                      tree.fields.flatMap
+                        fun group =>
+                          group.fields.map
+                            fun field => { responseName := group.responseName, field })
+              ∧ (ofTrees variableValues runtimeType trees).typeConditions = []
+              ∧ (ofTrees variableValues runtimeType trees).booleanLiterals = [] := by
     intro trees hall
     induction trees with
     | nil => simp [ofTrees, Trace.empty]

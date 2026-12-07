@@ -328,8 +328,9 @@ and preserves ancestry through the event's final recursive drain.
 -/
 theorem together_ownerAccounting
     : ∃ parents : Nat → NodeRefs,
-        ((State.initialize (Work.fromExecution work)).runNormalized
-          [[.streamItems stream [item 0, item 1]]]).1.OwnerAccounting
+        ((State.initialize (Work.fromExecution work)).runNormalized [
+          [.streamItems stream [item 0, item 1]]
+        ]).1.OwnerAccounting
           work parents [.streamItems stream [item 0, item 1]] := by
   obtain ⟨parents, _, accounting⟩ :=
     generated.runNormalized_ownerAncestry

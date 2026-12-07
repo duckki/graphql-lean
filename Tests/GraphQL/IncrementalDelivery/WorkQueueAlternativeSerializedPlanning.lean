@@ -29,10 +29,14 @@ private def detail (key : Nat) (ancestors : List Nat := [])
 
 private def groups : CollectedFieldsMap :=
   [
-    (
-      "first",
-      [detail 12 [11, 10], detail 20, detail 11 [10], detail 10 [] (some "A"), detail 20]
-    ),
+    ("first",
+      [
+        detail 12 [11, 10],
+        detail 20,
+        detail 11 [10],
+        detail 10 [] (some "A"),
+        detail 20
+      ]),
     ("same", [detail 10 [] (some "different label"), detail 20]),
     ("separate", [detail 13 [10]]),
     ("immediate", [{ (detail 10) with deferUsage := none }, detail 20]),

@@ -87,7 +87,8 @@ Witness: the contributor fold and final recursive drain append only checked grou
 theorem State.taskSuccess_nonemptyValues (queue : State) (occurrence : Occurrence)
     (result : TaskResult)
     : ∀ event ∈ (queue.taskSuccess occurrence result).2, event.NonemptyValues := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (prior : ∀ event ∈ acc.2.1, event.NonemptyValues)
       : ∀ event ∈ (groups.foldl successGroupStep acc).2.1, event.NonemptyValues := by
     induction groups generalizing acc with
@@ -263,7 +264,8 @@ theorem IncrementalPublisher.normalizeBatch_nonemptyValues
   let step (acc : IncrementalPublisher × List Execution.WorkQueueEvent) (event : WorkQueueEvent) :=
     let (next, produced) := acc.1.handleWorkQueueEvent event
     (next, acc.2 ++ produced)
-  have loop (more : List WorkQueueEvent) (acc : IncrementalPublisher × List Execution.WorkQueueEvent)
+  have loop (more : List WorkQueueEvent)
+      (acc : IncrementalPublisher × List Execution.WorkQueueEvent)
       (shape : ∀ event ∈ more, event.NonemptyValues)
       (prior : ∀ event ∈ acc.2, NonemptyValues event)
       : ((more.foldl step acc).2 = [] ↔ acc.2 = [] ∧ more = [])
@@ -324,10 +326,12 @@ theorem createWorkQueue_runNormalized_nonemptyValues {work : Execution.Work}
         · exact mapped.2 event latest
   have loop (more : List (List GraphEvent)) (acc : NormalizedAcc)
       (shape : ∀ event ∈ more.flatten, event.NonemptyItems)
-      (prior : (∀ batch ∈ acc.2.2, batch ≠ [])
-        ∧ ∀ event ∈ acc.2.2.flatten, NonemptyValues event)
+      (prior
+        : (∀ batch ∈ acc.2.2, batch ≠ [])
+          ∧ ∀ event ∈ acc.2.2.flatten, NonemptyValues event)
       : (∀ batch ∈ (more.foldl normalizedStep acc).2.2, batch ≠ [])
-        ∧ ∀ event ∈ (more.foldl normalizedStep acc).2.2.flatten, NonemptyValues event := by
+        ∧ ∀ event ∈ (more.foldl normalizedStep acc).2.2.flatten,
+            NonemptyValues event := by
     induction more generalizing acc with
     | nil => exact prior
     | cons batch rest ih =>

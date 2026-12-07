@@ -806,10 +806,10 @@ theorem normalizeSelectionSet_variables_mem
             schema hobjectBranch)
           hchildReady hchildMerge hmergedFree
           (hmergedFeasible objectType hobjectType) hmergedVariable
-      have hnormalizedChildVariable :
-          variableName ∈ Validation.selectionSetVariables mergedSubselections
-          -> variableName
-              ∈ Validation.selectionSetVariables normalizedSubselections := by
+      have hnormalizedChildVariable
+          : variableName ∈ Validation.selectionSetVariables mergedSubselections
+            -> variableName
+                ∈ Validation.selectionSetVariables normalizedSubselections := by
         intro hmergedVariable
         subst normalizedSubselections
         by_cases hreturnObject : objectTypeNameBool schema returnType = true
@@ -827,8 +827,7 @@ theorem normalizeSelectionSet_variables_mem
             cases hmatch : objectTypeNameBool schema returnType
             · rfl
             · contradiction
-          have hpossibleTypesNonempty :
-              schema.getPossibleTypes returnType ≠ [] := by
+          have hpossibleTypesNonempty : schema.getPossibleTypes returnType ≠ [] := by
             cases subselections with
             | cons child children =>
                 have hchildFeasible := hheadFeasible.2

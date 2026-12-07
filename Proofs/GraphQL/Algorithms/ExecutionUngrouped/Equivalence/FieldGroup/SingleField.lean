@@ -475,11 +475,13 @@ theorem visitSubfields_executableFieldSelections_completion_zero_same_response_f
         outputFields ++ [(responseName, .null)] := by
     rw [hvalueNull]
     exact mergeResponseField_of_not_mem responseName .null outputFields hfresh
-  have hhead :
-      visitSelection schema resolvers variableValues 1 parentType source
-        (executableFieldSelection responseName field) (.object outputFields) =
-      (.object (outputFields ++ [(responseName, .null)]),
-        resultStatus fieldResult) := by
+  have hhead
+      : visitSelection schema resolvers variableValues 1 parentType source
+          (executableFieldSelection responseName field) (.object outputFields)
+        = (
+          .object (outputFields ++ [(responseName, .null)]),
+          resultStatus fieldResult
+        ) := by
     cases field with
     | mk fieldName arguments selectionSet =>
         dsimp [executableFieldSelection] at ⊢
@@ -780,14 +782,15 @@ theorem executeRootSelectionSet_executableFieldSelections_append_one_aligned_res
     unfold ExecutableFieldsMergedRaw at hprefixRaw
     simpa [prefixFields, prefixCompleted, GraphQL.Execution.executeField,
       hlookup, hresolveFirst] using hprefixRaw
-  have htail :
-      visitSubfields schema resolvers variableValues (completionDepth + 2)
-        parentType source (executableFieldSelections responseName [later])
-        (groupedFieldVisitResult responseName
-          (GraphQL.Execution.singleFieldResult responseName prefixCompleted)).fst =
-      mergeResponseFieldResult responseName laterCompleted
-        (groupedFieldVisitResult responseName
-          (GraphQL.Execution.singleFieldResult responseName prefixCompleted)).fst := by
+  have htail
+      : visitSubfields schema resolvers variableValues (completionDepth + 2)
+          parentType source (executableFieldSelections responseName [later])
+          (groupedFieldVisitResult responseName
+            (GraphQL.Execution.singleFieldResult responseName prefixCompleted)).fst
+        = mergeResponseFieldResult responseName laterCompleted
+            (groupedFieldVisitResult responseName
+              (GraphQL.Execution.singleFieldResult responseName
+                prefixCompleted)).fst := by
     cases hprefixCompleted : prefixCompleted with
     | error prefixErrors =>
         have hlaterVisit :=
@@ -1010,16 +1013,16 @@ theorem
           parentType source (executableFieldSelections responseName prefixFields) (.object []))
         (GraphQL.Execution.singleFieldResult responseName prefixCompleted) := by
     simpa [prefixFields, prefixCompleted] using hprefixAligned
-  have htail :
-      visitSubfields schema resolvers variableValues (completionDepth + 2)
-        parentType source (executableFieldSelections responseName [later])
-        (visitSubfields schema resolvers variableValues (completionDepth + 2)
-          parentType source (executableFieldSelections responseName prefixFields)
-          (.object [])).fst =
-      mergeResponseFieldResult responseName laterCompleted
-        (visitSubfields schema resolvers variableValues (completionDepth + 2)
-          parentType source (executableFieldSelections responseName prefixFields)
-          (.object [])).fst := by
+  have htail
+      : visitSubfields schema resolvers variableValues (completionDepth + 2)
+          parentType source (executableFieldSelections responseName [later])
+          (visitSubfields schema resolvers variableValues (completionDepth + 2)
+            parentType source (executableFieldSelections responseName prefixFields)
+            (.object [])).fst
+        = mergeResponseFieldResult responseName laterCompleted
+            (visitSubfields schema resolvers variableValues (completionDepth + 2)
+              parentType source (executableFieldSelections responseName prefixFields)
+              (.object [])).fst := by
     rw [hprefix.1]
     cases hprefixCompleted : prefixCompleted with
     | error prefixErrors =>
@@ -1244,16 +1247,16 @@ theorem
           parentType source (executableFieldSelections responseName prefixFields) (.object []))
         (GraphQL.Execution.singleFieldResult responseName prefixCompleted) := by
     simpa [prefixFields, prefixCompleted] using hprefixAligned
-  have htail :
-      visitSubfields schema resolvers variableValues (completionDepth + 2)
-        parentType source (executableFieldSelections responseName [later])
-        (visitSubfields schema resolvers variableValues (completionDepth + 2)
-          parentType source (executableFieldSelections responseName prefixFields)
-          (.object [])).fst =
-      mergeResponseFieldResult responseName laterCompleted
-        (visitSubfields schema resolvers variableValues (completionDepth + 2)
-          parentType source (executableFieldSelections responseName prefixFields)
-          (.object [])).fst := by
+  have htail
+      : visitSubfields schema resolvers variableValues (completionDepth + 2)
+          parentType source (executableFieldSelections responseName [later])
+          (visitSubfields schema resolvers variableValues (completionDepth + 2)
+            parentType source (executableFieldSelections responseName prefixFields)
+            (.object [])).fst
+        = mergeResponseFieldResult responseName laterCompleted
+            (visitSubfields schema resolvers variableValues (completionDepth + 2)
+              parentType source (executableFieldSelections responseName prefixFields)
+              (.object [])).fst := by
     rw [hprefix.1]
     cases hprefixCompleted : prefixCompleted with
     | error prefixErrors =>
@@ -1479,16 +1482,16 @@ theorem
           parentType source (executableFieldSelections responseName prefixFields) (.object []))
         (GraphQL.Execution.singleFieldResult responseName prefixCompleted) := by
     simpa [prefixFields, prefixCompleted] using hprefixAligned
-  have htail :
-      visitSubfields schema resolvers variableValues (completionDepth + 2)
-        parentType source (executableFieldSelections responseName [later])
-        (visitSubfields schema resolvers variableValues (completionDepth + 2)
-          parentType source (executableFieldSelections responseName prefixFields)
-          (.object [])).fst =
-      mergeResponseFieldResult responseName laterCompleted
-        (visitSubfields schema resolvers variableValues (completionDepth + 2)
-          parentType source (executableFieldSelections responseName prefixFields)
-          (.object [])).fst := by
+  have htail
+      : visitSubfields schema resolvers variableValues (completionDepth + 2)
+          parentType source (executableFieldSelections responseName [later])
+          (visitSubfields schema resolvers variableValues (completionDepth + 2)
+            parentType source (executableFieldSelections responseName prefixFields)
+            (.object [])).fst
+        = mergeResponseFieldResult responseName laterCompleted
+            (visitSubfields schema resolvers variableValues (completionDepth + 2)
+              parentType source (executableFieldSelections responseName prefixFields)
+              (.object [])).fst := by
     rw [hprefix.1]
     cases hprefixCompleted : prefixCompleted with
     | error prefixErrors =>

@@ -1342,15 +1342,13 @@ mutual
             | list inner =>
                 cases value with
                 | list values =>
-                    have hlist :
-                        completeValueList schema resolvers variableValues depth
+                    have hlist
+                        : completeValueList schema resolvers variableValues depth
                             inner
-                            (NormalForm.filterSelectionSetBoolCase boolCase
-                              selectionSet)
+                            (NormalForm.filterSelectionSetBoolCase boolCase selectionSet)
                             values []
-                          =
-                        completeValueList schema resolvers variableValues depth
-                            inner selectionSet values [] := by
+                          = completeValueList schema resolvers variableValues depth
+                              inner selectionSet values [] := by
                       induction values with
                       | nil =>
                           simp [completeValueList]
@@ -1426,15 +1424,14 @@ mutual
                 | list inner =>
                     cases value with
                     | list values =>
-                        have hlist :
-                            completeValueList schema resolvers variableValues depth
+                        have hlist
+                            : completeValueList schema resolvers variableValues depth
                                 inner
                                 (NormalForm.filterSelectionSetBoolCase boolCase
                                   selectionSet)
                                 values []
-                              =
-                            completeValueList schema resolvers variableValues depth
-                                inner selectionSet values [] := by
+                              = completeValueList schema resolvers variableValues depth
+                                  inner selectionSet values [] := by
                           induction values with
                           | nil =>
                               simp [completeValueList]
@@ -1500,16 +1497,15 @@ mutual
                 | list inner =>
                     cases value with
                     | list values =>
-                        have hlist :
-                            ∀ previousValues,
-                              completeValueList schema resolvers variableValues
+                        have hlist
+                            : ∀ previousValues,
+                                completeValueList schema resolvers variableValues
                                   depth inner
                                   (NormalForm.filterSelectionSetBoolCase boolCase
                                     selectionSet)
                                   values previousValues
-                                =
-                              completeValueList schema resolvers variableValues
-                                  depth inner selectionSet values previousValues := by
+                                = completeValueList schema resolvers variableValues
+                                    depth inner selectionSet values previousValues := by
                           intro previousValues
                           induction values generalizing previousValues with
                           | nil =>
@@ -1602,15 +1598,14 @@ mutual
                 | list inner =>
                     cases value with
                     | list values =>
-                        have hlist :
-                            completeValueList schema resolvers variableValues depth
+                        have hlist
+                            : completeValueList schema resolvers variableValues depth
                                 inner
                                 (NormalForm.filterSelectionSetBoolCase boolCase
                                   selectionSet)
                                 values previousValues
-                              =
-                            completeValueList schema resolvers variableValues depth
-                                inner selectionSet values previousValues := by
+                              = completeValueList schema resolvers variableValues depth
+                                  inner selectionSet values previousValues := by
                           induction values generalizing previousValues with
                           | nil =>
                               cases previousValues <;> simp [completeValueList]
@@ -1780,19 +1775,18 @@ mutual
                       directives =
                     true := by
                 simpa [hdirectives] using hallowCase
-              have hhead :
-                  visitSelection schema resolvers variableValues depth
+              have hhead
+                  : visitSelection schema resolvers variableValues depth
                       parentType source
                       (.field responseName fieldName arguments []
                         (NormalForm.filterSelectionSetBoolCase boolCase
                           childSelectionSet))
                       output
-                    =
-                  visitSelection schema resolvers variableValues depth
-                      parentType source
-                      (.field responseName fieldName arguments directives
-                        childSelectionSet)
-                      output := by
+                    = visitSelection schema resolvers variableValues depth
+                        parentType source
+                        (.field responseName fieldName arguments directives
+                          childSelectionSet)
+                        output := by
                 unfold visitSelection
                 simp [hallow, selectionDirectivesAllowBool_empty]
                 cases hprevious : responseObjectField? responseName output with

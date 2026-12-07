@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.StartedTasks
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -92,15 +93,17 @@ theorem State.GroupMembershipSound.addGroups
             simp only [found]
             apply currentSound.putGroupNode
             exact currentSound node (List.mem_of_find?_eq_some found)
-  have foldLink (more : List Group) :
-      ∀ current, current.GroupMembershipSound
-        → (more.foldl linkStep current).GroupMembershipSound := by
+  have foldLink (more : List Group)
+      : ∀ current,
+          current.GroupMembershipSound
+          → (more.foldl linkStep current).GroupMembershipSound := by
     induction more with
     | nil => intro current currentSound; exact currentSound
     | cons group rest ih =>
         intro current currentSound
         exact ih (linkStep current group) (linkSound current group currentSound)
-  have registered (more : List Group) : (more.foldl State.addGroup queue).GroupMembershipSound := by
+  have registered (more : List Group)
+      : (more.foldl State.addGroup queue).GroupMembershipSound := by
     induction more generalizing queue with
     | nil => exact sound
     | cons group rest ih =>
@@ -153,10 +156,12 @@ theorem State.GroupMembershipSound.addTask
             rw [State.groupNode?_ref found]
             exact List.mem_map.mpr ⟨group, groupMember, rfl⟩
   have foldSound (groups : List Execution.DeliveryNode)
-      (subset : ∀ group ∈ groups, group ∈ task.groups) :
-      ∀ current, current.GroupMembershipSound → task ∈ current.tasks
-        → (groups.foldl step current).GroupMembershipSound
-          ∧ task ∈ (groups.foldl step current).tasks := by
+      (subset : ∀ group ∈ groups, group ∈ task.groups)
+      : ∀ current,
+          current.GroupMembershipSound
+          → task ∈ current.tasks
+          → (groups.foldl step current).GroupMembershipSound
+            ∧ task ∈ (groups.foldl step current).tasks := by
     induction groups with
     | nil =>
         intro current currentSound taskMember
@@ -222,9 +227,10 @@ theorem State.GroupMembershipSound.maybeIntegrateWork
     : (queue.maybeIntegrateWork newWork parentTask).1.GroupMembershipSound := by
   let withGroups := (queue.addGroups newWork.groups).1
   let withTasks := newWork.tasks.foldl State.addTask withGroups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.GroupMembershipSound
-        → (tasks.foldl State.addTask current).GroupMembershipSound := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.GroupMembershipSound
+          → (tasks.foldl State.addTask current).GroupMembershipSound := by
     induction tasks with
     | nil => intro current currentSound; exact currentSound
     | cons task rest ih =>
@@ -243,7 +249,8 @@ theorem State.GroupMembershipSound.pruneEmptyGroups
   have loop (fuel : Nat) (current : State)
       (remaining kept : List Execution.DeliveryNode)
       (currentSound : current.GroupMembershipSound)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.GroupMembershipSound := by
+      : (State.pruneEmptyGroups.go fuel current remaining
+          kept).1.GroupMembershipSound := by
     induction fuel generalizing current remaining kept with
     | zero => exact currentSound
     | succ fuel ih =>
@@ -278,9 +285,10 @@ theorem State.GroupMembershipSound.startGroup
   split
   · exact sound
   · rename_i node found
-    have foldStart (tasks : List Occurrence) :
-        ∀ current, current.GroupMembershipSound
-          → (tasks.foldl State.startTask current).GroupMembershipSound := by
+    have foldStart (tasks : List Occurrence)
+        : ∀ current,
+            current.GroupMembershipSound
+            → (tasks.foldl State.startTask current).GroupMembershipSound := by
       induction tasks with
       | nil => intro current currentSound; exact currentSound
       | cons task rest ih =>
@@ -304,17 +312,19 @@ theorem State.GroupMembershipSound.startNewWork
   let streams := newWork.newStreams.map Execution.DeliveryNode.ref
   let current : State := { queue with rootGroups := queue.rootGroups ++ groups }
   have currentSound : current.GroupMembershipSound := sound
-  have groupFold (refs : NodeRefs) :
-      ∀ state, state.GroupMembershipSound
-        → (refs.foldl State.startGroup state).GroupMembershipSound := by
+  have groupFold (refs : NodeRefs)
+      : ∀ state,
+          state.GroupMembershipSound
+          → (refs.foldl State.startGroup state).GroupMembershipSound := by
     induction refs with
     | nil => intro state stateSound; exact stateSound
     | cons ref rest ih =>
         intro state stateSound
         exact ih (state.startGroup ref) (stateSound.startGroup ref)
-  have streamFold (refs : NodeRefs) :
-      ∀ state, state.GroupMembershipSound
-        → (refs.foldl State.startStream state).GroupMembershipSound := by
+  have streamFold (refs : NodeRefs)
+      : ∀ state,
+          state.GroupMembershipSound
+          → (refs.foldl State.startStream state).GroupMembershipSound := by
     induction refs with
     | nil => intro state stateSound; exact stateSound
     | cons ref rest ih =>
@@ -390,10 +400,9 @@ theorem State.GroupMembershipSound.finishGroupSuccess
     split
     · exact currentSound
     · exact currentSound.removeTask occurrence
-  have foldSound (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.GroupMembershipSound
-          → (tasks.foldl step acc).1.GroupMembershipSound := by
+  have foldSound (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.GroupMembershipSound → (tasks.foldl step acc).1.GroupMembershipSound := by
     induction tasks with
     | nil => intro acc currentSound; exact currentSound
     | cons occurrence rest ih =>
@@ -489,9 +498,9 @@ theorem State.GroupMembershipSound.taskSuccess
       split
       · exact decremented.finishGroupSuccess _
       · exact decremented
-  have releaseFold (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.GroupMembershipSound
+  have releaseFold (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.GroupMembershipSound
           → (groups.foldl releaseStep acc).1.GroupMembershipSound := by
     induction groups with
     | nil => intro acc currentSound; exact currentSound
@@ -560,9 +569,9 @@ theorem State.GroupMembershipSound.taskFailure
         · simp only [started]
           apply currentSound.putGroupNode
           exact currentSound node (List.mem_of_find?_eq_some found)
-  have foldSound (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.GroupMembershipSound
+  have foldSound (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.GroupMembershipSound
           → (groups.foldl step acc).1.GroupMembershipSound := by
     induction groups with
     | nil => intro acc currentSound; exact currentSound
@@ -610,11 +619,13 @@ theorem State.GroupMembershipSound.streamItems
     have prunedSound : pruned.1.GroupMembershipSound :=
       integratedSound.pruneEmptyGroups integrated.2.newGroups
     exact prunedSound.startNewWork { integrated.2 with newGroups := pruned.2 }
-  have foldSound (more : List StreamItem) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.GroupMembershipSound
-          → (more.foldl step acc).1.GroupMembershipSound := by
+  have foldSound (more : List StreamItem)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.GroupMembershipSound → (more.foldl step acc).1.GroupMembershipSound := by
     induction more with
     | nil => intro acc currentSound; exact currentSound
     | cons item rest ih =>
@@ -659,9 +670,9 @@ theorem State.GroupMembershipSound.handleGraphEvents
     let (current, outputs) := acc
     let (next, produced) := current.handleGraphEvent event
     (next, outputs ++ produced)
-  have foldSound (events : List GraphEvent) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.GroupMembershipSound
+  have foldSound (events : List GraphEvent)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.GroupMembershipSound
           → (events.foldl step acc).1.GroupMembershipSound := by
     induction events with
     | nil => intro acc currentSound; exact currentSound
@@ -703,9 +714,10 @@ private theorem State.runNormalized_groupMembershipSound
         dsimp only
         simp only [outcome]
         split <;> exact nextSound
-  have foldSound (more : List (List GraphEvent)) :
-      ∀ acc : NormalizedAcc, acc.1.GroupMembershipSound
-        → (more.foldl normalizedStep acc).1.GroupMembershipSound := by
+  have foldSound (more : List (List GraphEvent))
+      : ∀ acc : NormalizedAcc,
+          acc.1.GroupMembershipSound
+          → (more.foldl normalizedStep acc).1.GroupMembershipSound := by
     induction more with
     | nil => intro acc currentSound; exact currentSound
     | cons batch rest ih =>

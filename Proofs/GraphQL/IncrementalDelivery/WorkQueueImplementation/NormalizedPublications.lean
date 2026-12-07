@@ -33,10 +33,11 @@ theorem IncrementalPublisher.normalizeBatch_objectValues
   let step (acc : IncrementalPublisher × List Execution.WorkQueueEvent) (event : WorkQueueEvent) :=
     let (next, output) := acc.1.handleWorkQueueEvent event
     (next, acc.2 ++ output)
-  have loop (more : List WorkQueueEvent) (acc : IncrementalPublisher × List Execution.WorkQueueEvent)
-      : (more.foldl step acc).2.flatMap normalizedObjectValues =
-        acc.2.flatMap normalizedObjectValues ++
-          (more.flatMap WorkQueueEvent.objectValues) := by
+  have loop (more : List WorkQueueEvent)
+      (acc : IncrementalPublisher × List Execution.WorkQueueEvent)
+      : (more.foldl step acc).2.flatMap normalizedObjectValues
+        = acc.2.flatMap normalizedObjectValues
+          ++ (more.flatMap WorkQueueEvent.objectValues) := by
     induction more generalizing acc with
     | nil => simp
     | cons event rest ih =>
@@ -91,14 +92,15 @@ theorem createWorkQueue_runNormalized_publications {work : Execution.Work}
   have loop (more : List (List GraphEvent)) (acc : NormalizedAcc)
       (before : List GraphEvent) (published : List ObjectPublication)
       (inventory : acc.1.PublicationInventory (ObjectValueFrom before) published)
-      (values : published.map (fun publication => publication.2) =
-        acc.2.2.flatten.flatMap normalizedObjectValues)
+      (values
+        : published.map (fun publication => publication.2)
+          = acc.2.2.flatten.flatMap normalizedObjectValues)
       (valid : ValidGraphEvents work (before ++ more.flatten))
       : ∃ final : List ObjectPublication,
-        final.map (fun publication => publication.2) =
-          (more.foldl normalizedStep acc).2.2.flatten.flatMap normalizedObjectValues
-        ∧ (more.foldl normalizedStep acc).1.PublicationInventory
-          (ObjectValueFrom (before ++ more.flatten)) final := by
+          final.map (fun publication => publication.2)
+            = (more.foldl normalizedStep acc).2.2.flatten.flatMap normalizedObjectValues
+          ∧ (more.foldl normalizedStep acc).1.PublicationInventory
+              (ObjectValueFrom (before ++ more.flatten)) final := by
     induction more generalizing acc before published with
     | nil =>
         exact ⟨

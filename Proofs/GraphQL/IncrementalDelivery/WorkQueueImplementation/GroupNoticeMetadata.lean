@@ -189,16 +189,17 @@ private theorem NoticeFrame.successGroupFold {work queue}
       ∧ (∀ event ∈ result.2.1, event.GroupNoticesLocated work)
       ∧ ∀ group ∈ result.2.2.newGroups,
           ∃ dependencies producer, NodeAt work group .group dependencies producer := by
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      (known : NoticeFrame work acc.1)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork) (known : NoticeFrame work acc.1)
       (outputs : ∀ event ∈ acc.2.1, event.GroupNoticesLocated work)
-      (released : ∀ group ∈ acc.2.2.newGroups,
-        ∃ dependencies producer, NodeAt work group .group dependencies producer)
+      (released
+        : ∀ group ∈ acc.2.2.newGroups,
+            ∃ dependencies producer, NodeAt work group .group dependencies producer)
       : let result := more.foldl successGroupStep acc
         NoticeFrame work result.1
-          ∧ (∀ event ∈ result.2.1, event.GroupNoticesLocated work)
-          ∧ ∀ group ∈ result.2.2.newGroups,
-              ∃ dependencies producer, NodeAt work group .group dependencies producer := by
+        ∧ (∀ event ∈ result.2.1, event.GroupNoticesLocated work)
+        ∧ ∀ group ∈ result.2.2.newGroups,
+            ∃ dependencies producer, NodeAt work group .group dependencies producer := by
     induction more generalizing acc with
     | nil => exact ⟨known, outputs, released⟩
     | cons group rest ih =>
@@ -395,11 +396,15 @@ theorem State.streamItems_groupNoticesLocated {queue : State} {work stream items
     (matching : (GraphEvent.streamItems stream items).MatchesWork work)
     : ∀ event ∈ (queue.streamItems stream items).2, event.GroupNoticesLocated work := by
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (frame : NoticeFrame work acc.1)
-      (notices : ∀ group ∈ acc.2.1,
-        ∃ dependencies producer, NodeAt work group .group dependencies producer)
+      (notices
+        : ∀ group ∈ acc.2.1,
+            ∃ dependencies producer, NodeAt work group .group dependencies producer)
       : NoticeFrame work (more.foldl streamItemStep acc).1
         ∧ ∀ group ∈ (more.foldl streamItemStep acc).2.1,
             ∃ dependencies producer, NodeAt work group .group dependencies producer := by

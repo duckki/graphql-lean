@@ -95,12 +95,11 @@ private theorem actualBatch
 
 example
     : splitRun.state
-      = (before.state.runNormalized
-          [
-            [SharedOwnerFailure.success],
-            [SharedOwnerFailure.failureG],
-            [SharedOwnerFailure.failureH]
-          ]).1 :=
+      = (before.state.runNormalized [
+          [SharedOwnerFailure.success],
+          [SharedOwnerFailure.failureG],
+          [SharedOwnerFailure.failureH]
+        ]).1 :=
   State.observeResourceBatches_state _ _ _ _
 
 example : splitRun.actions = observed.actions := by

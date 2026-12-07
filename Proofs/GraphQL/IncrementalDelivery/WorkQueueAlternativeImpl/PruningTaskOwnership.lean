@@ -172,8 +172,9 @@ theorem PruningGroups.retainedHasOwnerOn
           fun owner member contributes => links owner (List.mem_filter.mp member).1 contributes
         exact ih (tasks.linkedOnRetained filteredLinks currentFound)
           currentCatalogue currentOwned retained
-      · have ownerless : ∀ owner ∈ task.groups,
-            (withoutGroup queue key).groupNode? owner.ref = none := by
+      · have ownerless
+            : ∀ owner ∈ task.groups,
+                (withoutGroup queue key).groupNode? owner.ref = none := by
           intro owner member
           rw [groups] at member
           cases live : (withoutGroup queue key).groupNode? owner.ref with

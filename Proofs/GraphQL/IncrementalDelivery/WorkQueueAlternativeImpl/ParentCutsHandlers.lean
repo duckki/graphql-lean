@@ -148,9 +148,11 @@ private theorem ParentCutFrame.taskFailure {queue work parents}
       rw [queue.taskFailure_eq occurrence errors node found]
       split
       · exact frame.removeTask occurrence
-      · have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
+      · have loop (groups : List Execution.DeliveryNode)
+            (acc : State × List WorkQueueEvent)
             (frame : ParentCutFrame acc.1 work parents)
-            : ParentCutFrame (groups.foldl (failureGroupStep errors) acc).1 work parents := by
+            : ParentCutFrame (groups.foldl (failureGroupStep errors) acc).1 work
+                parents := by
           induction groups generalizing acc with
           | nil => exact frame
           | cons group rest ih =>
@@ -360,7 +362,8 @@ theorem ExecutedWork.runNormalized_liveParentsUncancelled {work : Execution.Work
   have loop (more : List (List GraphEvent)) (included : more.Subset batches)
       (current : State) (frame : ParentCutFrame current work parents)
       : ParentCutFrame
-          (more.foldl (fun next batch => (next.handleGraphEvents batch).1) current) work parents := by
+          (more.foldl (fun next batch => (next.handleGraphEvents batch).1) current) work
+          parents := by
     induction more generalizing current with
     | nil => exact frame
     | cons batch rest ih =>

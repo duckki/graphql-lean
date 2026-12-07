@@ -1543,10 +1543,10 @@ theorem executableFieldPrefixDuplicateFreshMiddle
     collectedExecutableSelections
       (GraphQL.Execution.collectFields schema variableValues parentType
         source middle)
-  have hprefixCollect :
-      GraphQL.Execution.collectFields schema variableValues parentType source
-          (executableFieldSelections responseName (prefixFields ++ [later])) =
-        [(responseName, prefixFields ++ [later])] := by
+  have hprefixCollect
+      : GraphQL.Execution.collectFields schema variableValues parentType source
+          (executableFieldSelections responseName (prefixFields ++ [later]))
+        = [(responseName, prefixFields ++ [later])] := by
     cases prefixFields with
     | nil =>
         contradiction
@@ -2083,10 +2083,10 @@ theorem executableFieldPrefixNormalizesOfCases_middleNormalizes
           (executableFieldSelections responseName prefixFields) :=
       SelectionSetFreshPlanNormalizes.of_plan
         (.sameGroup responseName prefixFields)
-    have hprefixCollect :
-        GraphQL.Execution.collectFields schema variableValues parentType source
-            (executableFieldSelections responseName prefixFields) =
-          [(responseName, prefixFields)] := by
+    have hprefixCollect
+        : GraphQL.Execution.collectFields schema variableValues parentType source
+            (executableFieldSelections responseName prefixFields)
+          = [(responseName, prefixFields)] := by
       cases prefixFields with
       | nil =>
           contradiction
@@ -2146,21 +2146,20 @@ theorem executableFieldPrefixNormalizes_of_smaller
           (executableFieldSelections responseName prefixFields
             ++ keyedExecutableFieldSelections rest) normalized := by
   let total := prefixFields.length + rest.length
-  have aux :
-      ∀ m (prefixFields : List ExecutableField)
-          (rest : List KeyedExecutableField),
-        rest.length = m ->
-        prefixFields ≠ [] ->
-        prefixFields.length + rest.length = total ->
-        (∀ field, field ∈ prefixFields ++
-            rest.map KeyedExecutableField.toExecutableField ->
-          ∃ fieldDefinition, schema.lookupField parentType field.fieldName =
-            some fieldDefinition) ->
-          ∃ normalized,
-            SelectionSetFreshPlanNormalizes schema resolvers variableValues
-              completionDepth parentType source
-              (executableFieldSelections responseName prefixFields ++
-                keyedExecutableFieldSelections rest) normalized := by
+  have aux
+      : ∀ m (prefixFields : List ExecutableField) (rest : List KeyedExecutableField),
+          rest.length = m
+          -> prefixFields ≠ []
+          -> prefixFields.length + rest.length = total
+          -> (∀ field,
+                field ∈ prefixFields ++ rest.map KeyedExecutableField.toExecutableField
+                -> ∃ fieldDefinition,
+                    schema.lookupField parentType field.fieldName = some fieldDefinition)
+          -> ∃ normalized,
+              SelectionSetFreshPlanNormalizes schema resolvers variableValues
+                completionDepth parentType source
+                (executableFieldSelections responseName prefixFields
+                  ++ keyedExecutableFieldSelections rest) normalized := by
     intro m
     induction m using Nat.strongRecOn with
     | ind m ih =>
@@ -2335,8 +2334,7 @@ theorem executableFieldPrefixNormalizes_of_smaller
             exact hlookups field.toExecutableField
               (List.mem_append.mpr (.inr (List.mem_map_of_mem (f :=
                 KeyedExecutableField.toExecutableField) hfield)))
-          have hrestLt :
-              rest.length < total := by
+          have hrestLt : rest.length < total := by
             rw [← htotal]
             cases prefixFields with
             | nil =>
@@ -2345,10 +2343,10 @@ theorem executableFieldPrefixNormalizes_of_smaller
                 simp
           rcases normalizeSmaller rest hrestLt hrestLookups with
             ⟨normalizedRest, hrestStep⟩
-          have hprefixCollect :
-              GraphQL.Execution.collectFields schema variableValues parentType
-                  source (executableFieldSelections responseName prefixFields) =
-                [(responseName, prefixFields)] := by
+          have hprefixCollect
+              : GraphQL.Execution.collectFields schema variableValues parentType
+                  source (executableFieldSelections responseName prefixFields)
+                = [(responseName, prefixFields)] := by
             cases prefixFields with
             | nil =>
                 contradiction
@@ -2398,17 +2396,17 @@ theorem executableFieldsNormalizes
         SelectionSetFreshPlanNormalizes schema resolvers variableValues
           completionDepth parentType source
           (keyedExecutableFieldSelections fields) normalized := by
-  have aux :
-      ∀ n (fields : List KeyedExecutableField),
-          fields.length = n ->
-          (∀ field, field ∈ fields ->
-            ∃ fieldDefinition,
-              schema.lookupField parentType field.fieldName =
-                some fieldDefinition) ->
-            ∃ normalized,
-            SelectionSetFreshPlanNormalizes schema resolvers variableValues
-              completionDepth parentType source
-              (keyedExecutableFieldSelections fields) normalized := by
+  have aux
+      : ∀ n (fields : List KeyedExecutableField),
+          fields.length = n
+          -> (∀ field,
+                field ∈ fields
+                -> ∃ fieldDefinition,
+                    schema.lookupField parentType field.fieldName = some fieldDefinition)
+          -> ∃ normalized,
+              SelectionSetFreshPlanNormalizes schema resolvers variableValues
+                completionDepth parentType source
+                (keyedExecutableFieldSelections fields) normalized := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>
@@ -2743,10 +2741,11 @@ theorem exists_allFields_directiveFree
     exact
       FreshPrefixSelectionDerivation.executableFieldSelections_map_executableFieldOfSelection
         selectionSet hall hfree
-  have hlookups :
-      ∀ field, field ∈ fields ->
-        ∃ fieldDefinition, schema.lookupField parentType field.fieldName =
-          some fieldDefinition := by
+  have hlookups
+      : ∀ field,
+          field ∈ fields
+          -> ∃ fieldDefinition,
+              schema.lookupField parentType field.fieldName = some fieldDefinition := by
     intro field hfield
     dsimp [fields] at hfield
     rcases List.mem_map.mp hfield with ⟨selection, hselection, hfieldEq⟩

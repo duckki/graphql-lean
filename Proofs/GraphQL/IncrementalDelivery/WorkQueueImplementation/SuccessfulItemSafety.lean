@@ -154,16 +154,20 @@ theorem ExecutedWork.publishedItems_safe_mixed
     obtain ⟨_, owners, producer, path, errors, known, _⟩ :=
       createWorkQueue_eligibleObjectFailureCuts_origin generated valid entry member
     exact ⟨owners, producer, path, errors, known⟩
-  have atPosition : ∀ index event address ordinal,
-      atoms[index]? = some event → IsValue event → matching index = .item address ordinal
-      → ¬TaskCancelled work matching atoms failures (.item address ordinal) := by
+  have atPosition
+      : ∀ index event address ordinal,
+          atoms[index]? = some event
+          → IsValue event
+          → matching index = .item address ordinal
+          → ¬TaskCancelled work matching atoms failures (.item address ordinal) := by
     intro index
     induction index using Nat.strongRecOn with
     | ind index ih =>
         intro event address ordinal selected value matched
         have source := matched ▸ exactValues index event selected value
-        have isItem : ∃ stream item groups children,
-            event = .streamValues stream [item] groups children := by
+        have isItem
+            : ∃ stream item groups children,
+                event = .streamValues stream [item] groups children := by
           have annotation := source.itemAnnotation
           cases event with
           | streamValues stream items groups children =>

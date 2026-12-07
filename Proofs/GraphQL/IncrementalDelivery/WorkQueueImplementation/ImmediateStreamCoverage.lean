@@ -98,14 +98,19 @@ theorem State.streamItemFold_streamRefs (queue : State) (items : List StreamItem
       = queue.streams.map (fun stream => stream.node.ref)
         ++ prepared.2.2.1.map Execution.DeliveryNode.ref := by
   have loop (remaining : List StreamItem)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
-      (prior : acc.1.streams.map (fun stream => stream.node.ref)
-        = queue.streams.map (fun stream => stream.node.ref)
-          ++ acc.2.2.1.map Execution.DeliveryNode.ref)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior
+        : acc.1.streams.map (fun stream => stream.node.ref)
+          = queue.streams.map (fun stream => stream.node.ref)
+            ++ acc.2.2.1.map Execution.DeliveryNode.ref)
       : (remaining.foldl streamItemStep acc).1.streams.map (fun stream => stream.node.ref)
         = queue.streams.map (fun stream => stream.node.ref)
-          ++ (remaining.foldl streamItemStep acc).2.2.1.map Execution.DeliveryNode.ref := by
+          ++ (remaining.foldl streamItemStep acc).2.2.1.map
+              Execution.DeliveryNode.ref := by
     induction remaining generalizing acc with
     | nil => exact prior
     | cons item rest ih =>
@@ -125,12 +130,17 @@ theorem State.streamItemFold_supplied_streamRef (queue : State) (items : List St
       ∈ (items.foldl streamItemStep (queue, [], [], [])).1.streams.map
           (fun registered => registered.node.ref) := by
   have loop (remaining : List StreamItem)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
-      (prior : item ∈ remaining
-        ∨ stream.node.ref ∈ acc.1.streams.map (fun registered => registered.node.ref))
-      : stream.node.ref ∈ (remaining.foldl streamItemStep acc).1.streams.map
-          (fun registered => registered.node.ref) := by
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior
+        : item ∈ remaining
+          ∨ stream.node.ref ∈ acc.1.streams.map (fun registered => registered.node.ref))
+      : stream.node.ref
+        ∈ (remaining.foldl streamItemStep acc).1.streams.map
+            (fun registered => registered.node.ref) := by
     induction remaining generalizing acc with
     | nil => exact prior.resolve_left (by simp)
     | cons current rest ih =>

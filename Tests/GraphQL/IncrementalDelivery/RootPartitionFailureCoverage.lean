@@ -41,8 +41,12 @@ occur between the deferred selections in the original query.
 -/
 example (containers : Bool)
     : PreparedResponseCovers
-        (.object
-          [("b", .scalar "b"), ("fail", .null), ("a", .scalar "a"), ("c", .scalar "c")])
+        (.object [
+          ("b", .scalar "b"),
+          ("fail", .null),
+          ("a", .scalar "a"),
+          ("c", .scalar "c")
+        ])
         { data := .object [("a", .scalar "a"), ("c", .scalar "c")], errors := 0 }
         completed.work containers := by
   have covered := executeRootSelectionSetCore_partition_coverage schema resolvers [] 30

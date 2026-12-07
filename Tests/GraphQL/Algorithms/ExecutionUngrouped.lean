@@ -230,27 +230,26 @@ theorem duplicateCompositeFieldCompletesIntoPreviousSmoke
       spec.errors = ungrouped.errors
       ∧ responseEqBool spec.data ungrouped.data = true
       ∧ responseEqBool ungrouped.data
-          (.object
-            [(
-              "mainHero",
-              .object
-                [
-                  ("name", .scalar "Leia"),
-                  ("friends", .object [("name", .scalar "Leia")])
-                ]
-            )])
+          (.object [
+            ("mainHero",
+              .object [
+                ("name", .scalar "Leia"),
+                ("friends", .object [("name", .scalar "Leia")])
+              ])
+          ])
         = true := by
   native_decide
 
 theorem duplicateCompositeFieldCachesSourceSmoke
     : sourceCachingHeroFieldRetainsResolverSource = true
       ∧ responseEqBool sourceCachingResponse.data
-          (.object
-            [(
-              "hero",
-              .object
-                [("name", .scalar "leia-source"), ("age", .scalar "leia-source-age")]
-            )])
+          (.object [
+            ("hero",
+              .object [
+                ("name", .scalar "leia-source"),
+                ("age", .scalar "leia-source-age")
+              ])
+          ])
         = true := by
   native_decide
 

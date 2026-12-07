@@ -40,7 +40,8 @@ theorem State.UncancelledRetiredAncestors.finishGroupSuccess {queue : State}
     ∧ current.AncestorsRetired work group.group.node.ref
     ∧ current.UncancelledRetiredAncestors work
   have loop (more : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
-      (invariant : property acc.1) : property (more.foldl step acc).1 := by
+      (invariant : property acc.1)
+      : property (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact invariant
     | cons occurrence rest ih =>
@@ -234,8 +235,9 @@ theorem successGroupFold_uncancelledRetirement {queue : State} {work parents}
           nextFacts.2.2.2.2.2.finishGroupSuccess generated nextFacts.1 nextFacts.2.1
             canonical nextFacts.2.2.1 updatedMember (nextFacts.2.2.2.2.1 _ active)⟩
       · exact nextFacts
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      (invariant : property acc.1) : property (more.foldl successGroupStep acc).1 := by
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork) (invariant : property acc.1)
+      : property (more.foldl successGroupStep acc).1 := by
     induction more generalizing acc with
     | nil => exact invariant
     | cons group rest ih => exact ih _ (step acc group invariant)

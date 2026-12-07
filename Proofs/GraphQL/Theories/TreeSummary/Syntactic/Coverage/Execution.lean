@@ -970,8 +970,8 @@ theorem Traversal.withRuntimeBooleanDefaults_executionComplete
       | booleanLiteral literal =>
           cases literal with
           | positive variableName =>
-              have hvalue :
-                  inputValueBoolean? variableValues (.variable variableName)
+              have hvalue
+                  : inputValueBoolean? variableValues (.variable variableName)
                     = some true := by
                 cases hraw
                       : inputValueBoolean? variableValues (.variable variableName) with

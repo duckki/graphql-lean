@@ -47,8 +47,8 @@ theorem mixed_supported_accounted_extension
   have dependency {ref}
       (healthy : ¬NodeFailed work matching events failures ref)
       (accounted : NodeAccounted work matching events failures ref)
-      : DependencySatisfied work ((groups ++ streams).map DeliveryNode.ref) matching events
-          failures ref := by
+      : DependencySatisfied work ((groups ++ streams).map DeliveryNode.ref) matching
+          events failures ref := by
     refine ⟨healthy, ?_⟩
     by_cases supported : ∃ birth, NodeHasProducer work ref birth
     · by_cases announced :

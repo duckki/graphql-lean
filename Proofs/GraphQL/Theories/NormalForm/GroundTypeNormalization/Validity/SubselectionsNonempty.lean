@@ -697,8 +697,9 @@ theorem normalizeSelectionSet_subselectionsNonempty_of_typeConditionFeasible
             schema parentType responseName fieldName objectType arguments
             subselections rest fieldDefinition hobject hlookupValid hnonempty hmerge
             hlookup (List.contains_iff_mem.mpr (by simpa [returnType] using hobjectType))
-      have hnormalizedSubselectionsSub :
-          selectionSetSubselectionsNonempty schema returnType normalizedSubselections := by
+      have hnormalizedSubselectionsSub
+          : selectionSetSubselectionsNonempty schema returnType
+              normalizedSubselections := by
         subst normalizedSubselections
         by_cases hreturnObject : objectTypeNameBool schema returnType = true
         · have hreturnObjectType :

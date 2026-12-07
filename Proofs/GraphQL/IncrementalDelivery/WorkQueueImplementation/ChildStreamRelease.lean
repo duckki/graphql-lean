@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.NormalizedPubl
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -62,10 +63,15 @@ theorem State.putTaskNode_value_lookup {queue : State} {occurrence node}
         (fun candidate => candidate.task.occurrence == occurrence) = _
   rw [same]
   have loop (nodes : List TaskNode)
-      (found : nodes.find? (fun candidate => candidate.task.occurrence == occurrence)
-        = some node)
-      : (nodes.map (fun old => if old.task.occurrence == occurrence then
-          { node with value := some value } else old)).find?
+      (found
+        : nodes.find? (fun candidate => candidate.task.occurrence == occurrence)
+          = some node)
+      : (nodes.map
+          (fun old =>
+            if old.task.occurrence == occurrence then
+              { node with value := some value }
+            else
+              old)).find?
           (fun candidate => candidate.task.occurrence == occurrence)
         = some { node with value := some value } := by
     induction nodes with

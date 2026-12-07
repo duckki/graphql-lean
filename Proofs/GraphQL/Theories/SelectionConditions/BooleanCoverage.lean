@@ -143,9 +143,9 @@ theorem booleanConditionCoveredByBool_sound
       cover ∈ covers
       ∧ booleanConditionAllows variableValues cover = true
   · exact hcovered
-  · have hcoversFalse : ∀ cover,
-        cover ∈ covers
-        -> booleanConditionAllows variableValues cover = false := by
+  · have hcoversFalse
+        : ∀ cover,
+            cover ∈ covers -> booleanConditionAllows variableValues cover = false := by
       intro cover hcover
       cases hallows : booleanConditionAllows variableValues cover with
       | false => rfl

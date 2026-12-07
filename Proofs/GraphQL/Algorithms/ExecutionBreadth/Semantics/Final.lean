@@ -708,21 +708,25 @@ theorem expectedScheduleQueueFuelsAllEq_scheduleExpectedScope_root
     operation.selectionSet
   let boundGroups :=
     groups.map (bindCollectedGroup (operation.rootType schema))
-  have hfold :
-      ∀ (groups0 : List (FieldBinding × List ExecutableField))
-        (queue : ExpectedScheduleQueue ObjectRef),
-        expectedScheduleQueueFuelsAllEq fuel queue ->
-          expectedScheduleQueueFuelsAllEq fuel
-            (groups0.foldl
-              (fun queue group =>
-                enqueueExpectedSegment group.fst.key
-                  { segment :=
-                      { responseName := group.fst.responseName
-                        sources := [source]
-                        childSelectionSet := childSelectionSetForFields group.snd }
-                    specFuels := [fuel] }
-                  queue)
-              queue) := by
+  have hfold
+      : ∀ (groups0 : List (FieldBinding × List ExecutableField))
+          (queue : ExpectedScheduleQueue ObjectRef),
+          expectedScheduleQueueFuelsAllEq fuel queue
+          -> expectedScheduleQueueFuelsAllEq fuel
+              (groups0.foldl
+                (fun queue group =>
+                  enqueueExpectedSegment group.fst.key
+                    {
+                      segment :=
+                        {
+                          responseName := group.fst.responseName
+                          sources := [source]
+                          childSelectionSet := childSelectionSetForFields group.snd
+                        }
+                      specFuels := [fuel]
+                    }
+                    queue)
+                queue) := by
     intro groups0
     induction groups0 with
     | nil =>

@@ -795,11 +795,12 @@ theorem generatedNormalizedFieldChild_selectionSetDirectiveFree
             (schema.getPossibleTypes childType) sourceSelectionSet := by
       simpa [hfalse] using hchild
     simpa [hchildEq]
-      using NormalForm.GroundTypeNormalization.selectionSetDirectiveFree_possibleTypeNormalizations
-        schema (schema.getPossibleTypes childType) (selectionSet := sourceSelectionSet)
-        (fun objectType _hobjectType =>
-          NormalForm.GroundTypeNormalization.normalizeSelectionSet_directiveFree
-            schema objectType sourceSelectionSet hsourceFree)
+      using
+        NormalForm.GroundTypeNormalization.selectionSetDirectiveFree_possibleTypeNormalizations
+          schema (schema.getPossibleTypes childType) (selectionSet := sourceSelectionSet)
+          (fun objectType _hobjectType =>
+            NormalForm.GroundTypeNormalization.normalizeSelectionSet_directiveFree
+              schema objectType sourceSelectionSet hsourceFree)
 
 theorem generatedNormalizedFieldChild_selectionSetNormal
     (schema : Schema) (childType : Name)

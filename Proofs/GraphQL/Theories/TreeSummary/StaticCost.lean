@@ -643,13 +643,14 @@ private theorem fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent
       have hcoercion :=
         Execution.coerceArgumentValues_equivalent_of_equivalent_rightNodup schema
           variableValues definition.arguments hright hequivalent
-      have harguments : Argument.argumentsEquivalent
-          (argumentCoercionResultArguments
-            (Execution.coerceArgumentValues schema variableValues definition.arguments
-              left))
-          (argumentCoercionResultArguments
-            (Execution.coerceArgumentValues schema variableValues definition.arguments
-              right)) := by
+      have harguments
+          : Argument.argumentsEquivalent
+              (argumentCoercionResultArguments
+                (Execution.coerceArgumentValues schema variableValues definition.arguments
+                  left))
+              (argumentCoercionResultArguments
+                (Execution.coerceArgumentValues schema variableValues definition.arguments
+                  right)) := by
         cases hleft
               : Execution.coerceArgumentValues schema variableValues
                   definition.arguments left with

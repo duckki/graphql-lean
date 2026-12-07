@@ -61,8 +61,9 @@ theorem unrelatedSchemaOutputsDoNotInflateSummarySmoke
 
 theorem collectedResponseNameCountsOnceSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField [.field "label" "name" [] [] [], .field "label" "name" [] [] []]])
+        (operationWithSelections [
+          animalsField [.field "label" "name" [] [] [], .field "label" "name" [] [] []]
+        ])
       = (2 : Nat) := by
   native_decide
 
@@ -271,11 +272,13 @@ theorem emptyScopeBooleanFrontierStillProgresses
 theorem concreteBooleanStatusUsesOption
     : (
         (ExactCases.CaseCursor.BooleanEnvironment.concrete []).statusForVariable "x",
-        (ExactCases.CaseCursor.BooleanEnvironment.concrete
-          [("x", .int 1)]).statusForVariable
+        (ExactCases.CaseCursor.BooleanEnvironment.concrete [
+          ("x", .int 1)
+        ]).statusForVariable
           "x",
-        (ExactCases.CaseCursor.BooleanEnvironment.concrete
-          [("x", .boolean true)]).statusForVariable
+        (ExactCases.CaseCursor.BooleanEnvironment.concrete [
+          ("x", .boolean true)
+        ]).statusForVariable
           "x"
       )
       = (some false, some false, some true) := by
@@ -303,8 +306,9 @@ theorem summarizeSelectionSetUsesInheritedBooleanConditionSmoke
 
 theorem conditionBranchJoinsSkippedAndTakenSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField [nameSelection, .inlineFragment (some "Dog") [] [idSelection]]])
+        (operationWithSelections [
+          animalsField [nameSelection, .inlineFragment (some "Dog") [] [idSelection]]
+        ])
       = (3 : Nat) := by
   native_decide
 
@@ -312,12 +316,13 @@ theorem conditionBranchJoinsSkippedAndTakenSmoke
 -- therefore joined, not added.
 theorem disjointObjectTypeBranchesJoinSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [
               .inlineFragment (some "Dog") [] [nameSelection],
               .inlineFragment (some "Cat") [] [idSelection]
-            ]])
+            ]
+        ])
       = (2 : Nat) := by
   native_decide
 
@@ -325,12 +330,13 @@ theorem disjointObjectTypeBranchesJoinSmoke
 -- apply, so that compatible combination is composed before alternatives are joined.
 theorem overlappingInterfaceTypeBranchesCombineSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [
               .inlineFragment (some "I") [] [nameSelection],
               .inlineFragment (some "J") [] [idSelection]
-            ]])
+            ]
+        ])
       = (3 : Nat) := by
   native_decide
 
@@ -338,12 +344,13 @@ theorem overlappingInterfaceTypeBranchesCombineSmoke
 -- for the concrete `Dog` case where both interface conditions hold.
 theorem syntacticOverlappingInterfaceTypeBranchesCombineSmoke
     : MaxResponseSize.Syntactic.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [
               .inlineFragment (some "I") [] [nameSelection],
               .inlineFragment (some "J") [] [idSelection]
-            ]])
+            ]
+        ])
       = (3 : Nat) := by
   native_decide
 
@@ -396,12 +403,13 @@ theorem syntacticImmediateBranchesArePartitionedInOnePass
 -- alternatives in the symbolic type-region evaluator.
 theorem syntacticDisjointObjectTypeBranchesJoinSmoke
     : MaxResponseSize.Syntactic.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [
               .inlineFragment (some "Dog") [] [nameSelection],
               .inlineFragment (some "Cat") [] [idSelection]
-            ]])
+            ]
+        ])
       = (2 : Nat) := by
   native_decide
 
@@ -409,12 +417,13 @@ theorem syntacticDisjointObjectTypeBranchesJoinSmoke
 -- conditions hold, so both response fields can occur simultaneously.
 theorem typeAndBooleanBranchesTraverseSeparatelySmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [
               .inlineFragment (some "I") [] [nameSelection],
               .inlineFragment none [.include (.variable "x")] [idSelection]
-            ]])
+            ]
+        ])
       = (3 : Nat) := by
   native_decide
 
@@ -422,10 +431,11 @@ theorem typeAndBooleanBranchesTraverseSeparatelySmoke
 -- the already-narrowed `I` scope.
 theorem nestedTypeConditionUsesInheritedScopeSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [.inlineFragment (some "I") []
-              [nameSelection, .inlineFragment (some "Dog") [] [idSelection]]]])
+              [nameSelection, .inlineFragment (some "Dog") [] [idSelection]]]
+        ])
       = (3 : Nat) := by
   native_decide
 
@@ -434,13 +444,14 @@ theorem nestedTypeConditionUsesInheritedScopeSmoke
 -- from being combined.
 theorem disjointTypeConditionsAcrossBooleanEdgeDoNotCombineSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [
               .inlineFragment (some "Cat") [] [nameSelection],
               .inlineFragment none [.include (.variable "x")]
                 [.inlineFragment (some "Dog") [] [idSelection]]
-            ]])
+            ]
+        ])
       = (2 : Nat) := by
   native_decide
 
@@ -448,13 +459,14 @@ theorem disjointTypeConditionsAcrossBooleanEdgeDoNotCombineSmoke
 -- `Dog`, so the compatible contributions are combined.
 theorem overlappingTypeConditionsAcrossBooleanEdgeCombineSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [
               .inlineFragment (some "I") [] [nameSelection],
               .inlineFragment none [.include (.variable "x")]
                 [.inlineFragment (some "J") [] [idSelection]]
-            ]])
+            ]
+        ])
       = (3 : Nat) := by
   native_decide
 
@@ -462,13 +474,11 @@ theorem overlappingTypeConditionsAcrossBooleanEdgeCombineSmoke
 -- complementary edge is therefore unreachable and cannot be combined with `name`.
 theorem nestedBooleanCaseInheritsParentAssignmentSmoke
     : MaxResponseSize.ExactCases.estimateOperation conditionSchema 1
-        (operationWithSelections
-          [animalsField
+        (operationWithSelections [
+          animalsField
             [.inlineFragment none [.include (.variable "x")]
-              [
-                nameSelection,
-                .inlineFragment none [.skip (.variable "x")] [idSelection]
-              ]]])
+              [nameSelection, .inlineFragment none [.skip (.variable "x")] [idSelection]]]
+        ])
       = (2 : Nat) := by
   native_decide
 

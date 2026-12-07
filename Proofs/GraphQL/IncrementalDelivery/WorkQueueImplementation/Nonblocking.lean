@@ -33,11 +33,15 @@ theorem admittedInputs_canFinish {work : Execution.Work}
   let budget := 2 * (observationTokens [] work).length
   have bounded : ∀ history, schedule.admissible history → history.flatten.length ≤ budget :=
     fun history accepted => (valid.2.2.2 history accepted).1.length_le_budget
-  have finish (remaining : Nat) : ∀ history, schedule.admissible history →
-      budget - history.flatten.length = remaining →
-      ∃ suffix, schedule.admissible (history ++ suffix) ∧
-        ((State.initialize (Work.fromExecution work)).runNormalized
-          (history ++ suffix)).1.terminated = true := by
+  have finish (remaining : Nat)
+      : ∀ history,
+          schedule.admissible history
+          → budget - history.flatten.length = remaining
+          → ∃ suffix,
+              schedule.admissible (history ++ suffix)
+              ∧ ((State.initialize (Work.fromExecution work)).runNormalized
+                  (history ++ suffix)).1.terminated
+                = true := by
     induction remaining using Nat.strongRecOn with
     | ind remaining ih =>
         intro history accepted same

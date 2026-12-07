@@ -99,10 +99,12 @@ mutual
           (.stream node items)).map SourceTask.entries) = slices at attached
         cases attached with
         | @stream _ _ _ other _ parent itemAttached =>
-            have same : ItemsAttached ambient node.path
-                ((ResponsePositions.cursorAt cursors node.path).getD 0) items
-                (entryPaths ((sourceTasks address producer cursors (.stream node items)).map
-                  SourceTask.entries)) := by
+            have same
+                : ItemsAttached ambient node.path
+                    ((ResponsePositions.cursorAt cursors node.path).getD 0) items
+                    (entryPaths
+                      ((sourceTasks address producer cursors (.stream node items)).map
+                        SourceTask.entries)) := by
               cases items with
               | nil => exact .nil
               | cons head rest =>

@@ -142,12 +142,14 @@ theorem State.successGroupFold_groupNoticesRegistered {queue : State}
       ∧ result.1.TaskGroupsRegistered
       ∧ result.1.registeredGroups = queue.registeredGroups
       ∧ ∀ event ∈ result.2.1, event.GroupNoticesRegistered queue.registeredGroups := by
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      (covered : acc.1.LiveGroupsRegistered) (taskCoverage : acc.1.TaskGroupsRegistered)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork) (covered : acc.1.LiveGroupsRegistered)
+      (taskCoverage : acc.1.TaskGroupsRegistered)
       (same : acc.1.registeredGroups = queue.registeredGroups)
       (notices : ∀ event ∈ acc.2.1, event.GroupNoticesRegistered queue.registeredGroups)
       : let result := more.foldl successGroupStep acc
-        result.1.LiveGroupsRegistered ∧ result.1.TaskGroupsRegistered
+        result.1.LiveGroupsRegistered
+        ∧ result.1.TaskGroupsRegistered
         ∧ result.1.registeredGroups = queue.registeredGroups
         ∧ ∀ event ∈ result.2.1, event.GroupNoticesRegistered queue.registeredGroups := by
     induction more generalizing acc with

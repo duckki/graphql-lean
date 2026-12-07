@@ -380,12 +380,18 @@ theorem schemaWellFormed_schemaInputDefaultsCoercible
   have htotalScan := remainingDefaultFuel_nil_lt_expansion schema
   have htotalFuel : remainingDefaultFuel schema [] ≤ schemaInputCoercionFuel schema := by
     unfold schemaInputCoercionFuel; omega
-  have hready : ∃ visited scanFuel,
-      defaultReserve schema visited definition.inputType + constInputValueSize defaultValue
-        ≤ schemaInputCoercionFuel schema ∧
-      ∀ childObject, schema.lookupInputObject definition.inputType.namedType = some childObject ->
-        remainingDefaultFuel schema visited + constInputValueSize defaultValue ≤ scanFuel ∧
-        inputObjectDefaultValueHasCycleWithFuel schema scanFuel childObject defaultValue visited = false := by
+  have hready
+      : ∃ visited scanFuel,
+          defaultReserve schema visited definition.inputType
+              + constInputValueSize defaultValue
+            ≤ schemaInputCoercionFuel schema
+          ∧ ∀ childObject,
+              schema.lookupInputObject definition.inputType.namedType = some childObject
+              -> remainingDefaultFuel schema visited + constInputValueSize defaultValue
+                    ≤ scanFuel
+                  ∧ inputObjectDefaultValueHasCycleWithFuel schema scanFuel childObject
+                      defaultValue visited
+                    = false := by
     cases hchild : schema.lookupInputObject definition.inputType.namedType with
     | none =>
         have hleaf := remainingDefaultFuel_leaf (visited := []) hentry hchild

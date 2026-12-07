@@ -19,10 +19,14 @@ theorem State.streamItemFold_streamRoots_cover (queue : State) (items : List Str
       (queue.rootStreams ++ prepared.2.2.1.map Execution.DeliveryNode.ref).Subset
         prepared.1.rootStreams := by
   have loop (remaining : List StreamItem)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
-      (prior : (queue.rootStreams ++ acc.2.2.1.map Execution.DeliveryNode.ref).Subset
-        acc.1.rootStreams)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior
+        : (queue.rootStreams ++ acc.2.2.1.map Execution.DeliveryNode.ref).Subset
+            acc.1.rootStreams)
       : let final := remaining.foldl streamItemStep acc
         (queue.rootStreams ++ final.2.2.1.map Execution.DeliveryNode.ref).Subset
           final.1.rootStreams := by

@@ -26,11 +26,10 @@ private def inherited : DeferUsage :=
 private def selected : List Selection :=
   [
     Tests.field "name",
-    Tests.defer
-      [
-        Tests.field "values" [] [.stream],
-        Tests.defer [Tests.field "name" [] [] (some "nested")]
-      ],
+    Tests.defer [
+      Tests.field "values" [] [.stream],
+      Tests.defer [Tests.field "name" [] [] (some "nested")]
+    ],
     Tests.defer [Tests.field "values" [] [] (some "other")]
   ]
 

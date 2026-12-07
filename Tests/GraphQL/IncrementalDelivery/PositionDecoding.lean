@@ -77,8 +77,11 @@ example
 /-- Container mode additionally includes the initial root and the introduced list root. -/
 example
     : deferredList.decodeSlices true
-      = some
-          [[[]], [path, path ++ [.index 0]], [path ++ [.index 1], path ++ [.index 2]]] :=
+      = some [
+        [[]],
+        [path, path ++ [.index 0]],
+        [path ++ [.index 1], path ++ [.index 2]]
+      ] :=
   rfl
 
 /-- Within one update, an object can seed a list before a subsequent stream payload. -/

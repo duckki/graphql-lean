@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.GroupMetadata
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 /-- Replacing mutable group metadata preserves work provenance when the
@@ -62,10 +63,10 @@ theorem State.GroupNodesMatchWork.addGroups
                 node.childGroups
               else node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registerFold (more : List Group)
-      (subset : ∀ group ∈ more, group ∈ groups) :
-      ∀ current, current.GroupNodesMatchWork work
-        → (more.foldl State.addGroup current).GroupNodesMatchWork work := by
+  have registerFold (more : List Group) (subset : ∀ group ∈ more, group ∈ groups)
+      : ∀ current,
+          current.GroupNodesMatchWork work
+          → (more.foldl State.addGroup current).GroupNodesMatchWork work := by
     induction more with
     | nil => intro current currentMatch; exact currentMatch
     | cons group rest ih =>
@@ -75,9 +76,10 @@ theorem State.GroupNodesMatchWork.addGroups
           exact subset next (by simp [member])
         exact ih restSubset (current.addGroup group)
           (currentMatch.addGroup group (all group (subset group (by simp))))
-  have linkFold (more : List Group) :
-      ∀ current, current.GroupNodesMatchWork work
-        → (more.foldl linkStep current).GroupNodesMatchWork work := by
+  have linkFold (more : List Group)
+      : ∀ current,
+          current.GroupNodesMatchWork work
+          → (more.foldl linkStep current).GroupNodesMatchWork work := by
     induction more with
     | nil => intro current currentMatch; exact currentMatch
     | cons group rest ih =>
@@ -123,9 +125,10 @@ theorem State.GroupNodesMatchWork.addTask
       · exact currentMatch
       · exact currentMatch.putGroupNode _
           (currentMatch node (List.mem_of_find?_eq_some found))
-  have foldMatch (more : List Execution.DeliveryNode) :
-      ∀ current, current.GroupNodesMatchWork work
-        → (more.foldl step current).GroupNodesMatchWork work := by
+  have foldMatch (more : List Execution.DeliveryNode)
+      : ∀ current,
+          current.GroupNodesMatchWork work
+          → (more.foldl step current).GroupNodesMatchWork work := by
     induction more with
     | nil => intro current currentMatch; exact currentMatch
     | cons group rest ih =>
@@ -166,9 +169,10 @@ theorem State.GroupNodesMatchWork.maybeIntegrateWork
   let withTasks := newWork.tasks.foldl State.addTask withGroups
   have groupMatch : withGroups.GroupNodesMatchWork specWork :=
     matching.addGroups newWork.groups all
-  have taskFold (more : List Task) :
-      ∀ current, current.GroupNodesMatchWork specWork
-        → (more.foldl State.addTask current).GroupNodesMatchWork specWork := by
+  have taskFold (more : List Task)
+      : ∀ current,
+          current.GroupNodesMatchWork specWork
+          → (more.foldl State.addTask current).GroupNodesMatchWork specWork := by
     induction more with
     | nil => intro current currentMatch; exact currentMatch
     | cons task rest ih =>
@@ -291,9 +295,9 @@ theorem State.GroupNodesMatchWork.finishGroupSuccess
     split
     · exact currentMatch
     · exact currentMatch.removeTask occurrence
-  have foldMatch (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.GroupNodesMatchWork work
+  have foldMatch (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.GroupNodesMatchWork work
           → (tasks.foldl step acc).1.GroupNodesMatchWork work := by
     induction tasks with
     | nil => intro acc currentMatch; exact currentMatch
@@ -369,9 +373,9 @@ theorem State.GroupNodesMatchWork.taskFailure
       · exact currentMatch.finishGroupFailure _ errors
       · exact currentMatch.putGroupNode _
           (currentMatch node (List.mem_of_find?_eq_some found))
-  have foldMatch (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.GroupNodesMatchWork work
+  have foldMatch (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.GroupNodesMatchWork work
           → (groups.foldl step acc).1.GroupNodesMatchWork work := by
     induction groups with
     | nil => intro acc currentMatch; exact currentMatch
@@ -442,9 +446,9 @@ theorem State.GroupNodesMatchWork.taskSuccess
       split
       · exact decremented.finishGroupSuccess _
       · exact decremented
-  have releaseFold (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.GroupNodesMatchWork work
+  have releaseFold (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.GroupNodesMatchWork work
           → (groups.foldl releaseStep acc).1.GroupNodesMatchWork work := by
     induction groups with
     | nil => intro acc currentMatch; exact currentMatch
@@ -504,11 +508,13 @@ theorem State.GroupNodesMatchWork.streamItems
       integratedMatch.pruneEmptyGroups integrated.2.newGroups
     exact prunedMatch.startNewWork
       { integrated.2 with newGroups := pruned.2 }
-  have foldMatch (more : List StreamItem)
-      (subset : ∀ item ∈ more, item ∈ items) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.GroupNodesMatchWork work
+  have foldMatch (more : List StreamItem) (subset : ∀ item ∈ more, item ∈ items)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.GroupNodesMatchWork work
           → (more.foldl step acc).1.GroupNodesMatchWork work := by
     induction more with
     | nil => intro acc currentMatch; exact currentMatch
@@ -574,10 +580,9 @@ theorem State.GroupNodesMatchWork.handleGraphEvents
     let (current, outputs) := acc
     let (next, produced) := current.handleGraphEvent event
     (next, outputs ++ produced)
-  have foldMatch (events : List GraphEvent)
-      (subset : ∀ event ∈ events, event ∈ batch) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.GroupNodesMatchWork work
+  have foldMatch (events : List GraphEvent) (subset : ∀ event ∈ events, event ∈ batch)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.GroupNodesMatchWork work
           → (events.foldl step acc).1.GroupNodesMatchWork work := by
     induction events with
     | nil => intro acc currentMatch; exact currentMatch
@@ -628,9 +633,9 @@ theorem State.GroupNodesMatchWork.runNormalized
         simp only [outcome]
         split <;> exact nextMatch
   have foldMatch (more : List (List GraphEvent))
-      (subset : ∀ batch ∈ more, batch ∈ batches) :
-      ∀ acc : NormalizedAcc,
-        acc.1.GroupNodesMatchWork work
+      (subset : ∀ batch ∈ more, batch ∈ batches)
+      : ∀ acc : NormalizedAcc,
+          acc.1.GroupNodesMatchWork work
           → (more.foldl normalizedStep acc).1.GroupNodesMatchWork work := by
     induction more with
     | nil => intro acc currentMatch; exact currentMatch

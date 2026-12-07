@@ -97,12 +97,13 @@ theorem State.addTask_links (queue : State) (unique : queue.GroupRefsUnique) (ta
               have equal : old.group.node.ref = node.group.node.ref :=
                 newRef.trans (State.groupNode?_ref found).symm
               exact False.elim (equalRef (beq_iff_eq.mpr equal))
-  have foldLink (more : List Execution.DeliveryNode) :
-      ∀ current processed, current.GroupRefsUnique
-        → current.TaskLinkedOn task.occurrence processed
-        → (more.foldl step current).GroupRefsUnique
-          ∧ (more.foldl step current).TaskLinkedOn task.occurrence
-              (processed ++ more.map Execution.DeliveryNode.ref) := by
+  have foldLink (more : List Execution.DeliveryNode)
+      : ∀ current processed,
+          current.GroupRefsUnique
+          → current.TaskLinkedOn task.occurrence processed
+          → (more.foldl step current).GroupRefsUnique
+            ∧ (more.foldl step current).TaskLinkedOn task.occurrence
+                (processed ++ more.map Execution.DeliveryNode.ref) := by
     induction more with
     | nil =>
         intro current processed currentUnique linked
@@ -188,11 +189,12 @@ theorem State.TaskLinkedOn.addTask
           · simp only [updated, equalRef] at same
             subst target
             exact currentLinked old oldMember refMember
-  have foldPreserve (more : List Execution.DeliveryNode) :
-      ∀ current, current.GroupRefsUnique
-        → current.TaskLinkedOn occurrence refs
-        → (more.foldl step current).GroupRefsUnique
-          ∧ (more.foldl step current).TaskLinkedOn occurrence refs := by
+  have foldPreserve (more : List Execution.DeliveryNode)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.TaskLinkedOn occurrence refs
+          → (more.foldl step current).GroupRefsUnique
+            ∧ (more.foldl step current).TaskLinkedOn occurrence refs := by
     induction more with
     | nil =>
         intro current currentUnique currentLinked
@@ -306,14 +308,13 @@ theorem State.TaskLinkedOn.addGroups
               else
                 node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registrationFold (more : List Group)
-      (subset : ∀ group ∈ more, group ∈ groups) :
-      ∀ current,
-        current.GroupRefsUnique
-        → current.TaskLinkedOn occurrence refs
-        → (∀ node ∈ queue.groupNodes, node ∈ current.groupNodes)
-        → (more.foldl State.addGroup current).GroupRefsUnique
-          ∧ (more.foldl State.addGroup current).TaskLinkedOn occurrence refs := by
+  have registrationFold (more : List Group) (subset : ∀ group ∈ more, group ∈ groups)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.TaskLinkedOn occurrence refs
+          → (∀ node ∈ queue.groupNodes, node ∈ current.groupNodes)
+          → (more.foldl State.addGroup current).GroupRefsUnique
+            ∧ (more.foldl State.addGroup current).TaskLinkedOn occurrence refs := by
     induction more with
     | nil =>
         intro current currentUnique currentLinked _
@@ -370,10 +371,11 @@ theorem State.TaskLinkedOn.addGroups
             have member : node ∈ current.groupNodes := List.mem_of_find?_eq_some found
             exact ⟨currentUnique.putGroupNode _,
               currentLinked.putGroupNodeSameTasks currentUnique node member _ rfl rfl⟩
-  have linkFold (more : List Group) :
-      ∀ current, current.GroupRefsUnique
-        → current.TaskLinkedOn occurrence refs
-        → (more.foldl linkStep current).TaskLinkedOn occurrence refs := by
+  have linkFold (more : List Group)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.TaskLinkedOn occurrence refs
+          → (more.foldl linkStep current).TaskLinkedOn occurrence refs := by
     induction more with
     | nil => intro current _ currentLinked; exact currentLinked
     | cons group rest ih =>
@@ -428,10 +430,11 @@ theorem State.TaskLinkedOn.maybeIntegrateWork
     linked.addGroups unique newWork.groups relevantExisting
   have groupUnique : withGroups.GroupRefsUnique :=
     unique.addGroups newWork.groups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.GroupRefsUnique
-        → current.TaskLinkedOn occurrence refs
-        → (tasks.foldl State.addTask current).TaskLinkedOn occurrence refs := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.TaskLinkedOn occurrence refs
+          → (tasks.foldl State.addTask current).TaskLinkedOn occurrence refs := by
     induction tasks with
     | nil => intro current _ currentLinked; exact currentLinked
     | cons task rest ih =>
@@ -530,9 +533,10 @@ theorem State.TaskLinkedOn.startGroup
   split
   · exact linked
   · rename_i node found
-    have foldStart (tasks : List Occurrence) :
-        ∀ current, current.TaskLinkedOn occurrence refs
-          → (tasks.foldl State.startTask current).TaskLinkedOn occurrence refs := by
+    have foldStart (tasks : List Occurrence)
+        : ∀ current,
+            current.TaskLinkedOn occurrence refs
+            → (tasks.foldl State.startTask current).TaskLinkedOn occurrence refs := by
       induction tasks with
       | nil => intro current currentLinked; exact currentLinked
       | cons task rest ih =>
@@ -558,17 +562,19 @@ theorem State.TaskLinkedOn.startNewWork
   let streams := newWork.newStreams.map Execution.DeliveryNode.ref
   let current : State := { queue with rootGroups := queue.rootGroups ++ groups }
   have currentLinked : current.TaskLinkedOn occurrence refs := linked
-  have groupFold (more : NodeRefs) :
-      ∀ state, state.TaskLinkedOn occurrence refs
-        → (more.foldl State.startGroup state).TaskLinkedOn occurrence refs := by
+  have groupFold (more : NodeRefs)
+      : ∀ state,
+          state.TaskLinkedOn occurrence refs
+          → (more.foldl State.startGroup state).TaskLinkedOn occurrence refs := by
     induction more with
     | nil => intro state stateLinked; exact stateLinked
     | cons ref rest ih =>
         intro state stateLinked
         exact ih (state.startGroup ref) (stateLinked.startGroup ref)
-  have streamFold (more : NodeRefs) :
-      ∀ state, state.TaskLinkedOn occurrence refs
-        → (more.foldl State.startStream state).TaskLinkedOn occurrence refs := by
+  have streamFold (more : NodeRefs)
+      : ∀ state,
+          state.TaskLinkedOn occurrence refs
+          → (more.foldl State.startStream state).TaskLinkedOn occurrence refs := by
     induction more with
     | nil => intro state stateLinked; exact stateLinked
     | cons ref rest ih =>
@@ -607,9 +613,9 @@ theorem State.TaskLinkedOn.finishOtherGroupSuccess
     · exact currentLinked
     · exact currentLinked.removeOtherTask task different
   have foldLinked (remaining : List Occurrence)
-      (subset : ∀ task ∈ remaining, task ∈ group.tasks) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.TaskLinkedOn occurrence refs
+      (subset : ∀ task ∈ remaining, task ∈ group.tasks)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.TaskLinkedOn occurrence refs
           → (remaining.foldl step acc).1.TaskLinkedOn occurrence refs := by
     induction remaining with
     | nil => intro acc currentLinked; exact currentLinked
@@ -697,9 +703,9 @@ theorem State.TaskLinkedOn.taskFailure
       · rw [State.finishGroupFailure, State.groupNode?_ref found]
         exact currentLinked.removeGroup group.ref
       · exact currentLinked.retainFailure node (List.mem_of_find?_eq_some found) errors
-  have foldLinked (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.TaskLinkedOn occurrence refs
+  have foldLinked (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.TaskLinkedOn occurrence refs
           → (groups.foldl step acc).1.TaskLinkedOn occurrence refs := by
     induction groups with
     | nil => intro acc currentLinked; exact currentLinked

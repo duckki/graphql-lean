@@ -559,15 +559,17 @@ private theorem fieldGroupToExecutableGroup_collectFieldGroups (fields : List Na
             fun field =>
               (field.responseName, namedFieldToExecutable field)) := by
   unfold ConditionTree.collectFieldGroups groupExecutableFields
-  have hfold : ∀ (rest : List NamedField) (groups : List FieldGroup),
-      (rest.foldl
-          (fun current field => ConditionTree.addFieldToGroups field current)
-          groups).map fieldGroupToExecutableGroup
-        = rest.foldl
-            (fun current field =>
-              addExecutableGroup
-                (field.responseName, [namedFieldToExecutable field]) current)
-            (groups.map fieldGroupToExecutableGroup) := by
+  have hfold
+      : ∀ (rest : List NamedField) (groups : List FieldGroup),
+          (rest.foldl
+            (fun current field => ConditionTree.addFieldToGroups field current)
+            groups).map
+            fieldGroupToExecutableGroup
+          = rest.foldl
+              (fun current field =>
+                addExecutableGroup
+                  (field.responseName, [namedFieldToExecutable field]) current)
+              (groups.map fieldGroupToExecutableGroup) := by
     intro rest groups
     induction rest generalizing groups with
     | nil => rfl

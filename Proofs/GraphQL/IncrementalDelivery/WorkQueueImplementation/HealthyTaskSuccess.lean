@@ -72,10 +72,11 @@ theorem State.HealthyTaskLinks.settleTaskGroups
       exact ⟨currentUnique.putGroupNode _,
         currentLinks.putGroupNodeSameTasks currentUnique node member
           { node with pending := node.pending - 1 } rfl rfl⟩
-  have foldFacts (more : List Execution.DeliveryNode) :
-      ∀ current, current.GroupRefsUnique
-        → current.HealthyTaskLinks work settled failed
-        → (more.foldl step current).HealthyTaskLinks work settled failed := by
+  have foldFacts (more : List Execution.DeliveryNode)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.HealthyTaskLinks work settled failed
+          → (more.foldl step current).HealthyTaskLinks work settled failed := by
     induction more with
     | nil => intro current _ currentLinks; exact currentLinks
     | cons group rest ih =>
@@ -137,11 +138,11 @@ theorem State.HealthyTaskLinks.maybeIntegrateWork
     links.addGroups unique newWork.groups relevantExisting
   have groupUnique : withGroups.GroupRefsUnique :=
     unique.addGroups newWork.groups
-  have taskFold (more : List Task) :
-      ∀ current, current.GroupRefsUnique
-        → current.HealthyTaskLinks work settled failed
-        → (more.foldl State.addTask current).HealthyTaskLinks
-            work settled failed := by
+  have taskFold (more : List Task)
+      : ∀ current,
+          current.GroupRefsUnique
+          → current.HealthyTaskLinks work settled failed
+          → (more.foldl State.addTask current).HealthyTaskLinks work settled failed := by
     induction more with
     | nil => intro current _ currentLinks; exact currentLinks
     | cons task rest ih =>

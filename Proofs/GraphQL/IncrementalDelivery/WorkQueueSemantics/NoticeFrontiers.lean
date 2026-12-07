@@ -73,13 +73,15 @@ theorem announcements_covering_exists (work : Work) (initial : NodeRefs)
             → CanAnnounce work initial matching events failed node kind dependencies birth
             → node.ref ∈ (groups ++ streams).map DeliveryNode.ref := by
   classical
-  have cover (tokens : List ObservationToken) : ∃ groups streams,
-      Announcements work initial matching events failed groups streams
-      ∧ ∀ node kind dependencies birth,
-          NodeAt work node kind dependencies birth
-          → CanAnnounce work initial matching events failed node kind dependencies birth
-          → .inr node.ref ∈ tokens
-          → node.ref ∈ (groups ++ streams).map DeliveryNode.ref := by
+  have cover (tokens : List ObservationToken)
+      : ∃ groups streams,
+          Announcements work initial matching events failed groups streams
+          ∧ ∀ node kind dependencies birth,
+              NodeAt work node kind dependencies birth
+              → CanAnnounce work initial matching events failed node kind dependencies
+                  birth
+              → .inr node.ref ∈ tokens
+              → node.ref ∈ (groups ++ streams).map DeliveryNode.ref := by
     induction tokens with
     | nil => exact ⟨[], [], by simp [Announcements], by simp⟩
     | cons token tokens ih =>

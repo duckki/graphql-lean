@@ -404,9 +404,9 @@ theorem Tree.insertField_branchesCoherent
             | some path =>
                 if pathEnd sourcePrefix.1 path = target then path else sourcePrefix.2
             | none => sourcePrefix.2
-          have hretained :
-              PathCoherent schema inheritedBooleanCondition sourcePrefix.1
-                retainedPath := by
+          have hretained
+              : PathCoherent schema inheritedBooleanCondition sourcePrefix.1
+                  retainedPath := by
             cases hshrunk
                   : pathForBranches? schema inheritedBooleanCondition
                       sourcePrefix.1 shrunk with

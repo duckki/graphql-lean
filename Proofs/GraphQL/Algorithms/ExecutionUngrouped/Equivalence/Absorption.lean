@@ -449,8 +449,8 @@ mutual
                       (responseObjectField? responseName (.object fields))
                       (executableField fieldName arguments selectionSet)))
                   fields hnodup
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -472,8 +472,8 @@ mutual
                   using visitSubfields_pairKeysNodup schema resolvers variableValues
                     depth parentType source selectionSet fields hnodup
               · simpa [visitSelection, hallowed, happly] using hnodup
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -646,8 +646,8 @@ mutual
                   variableValues depth' parentType source responseName fieldName
                   arguments directives selectionSet fields hallowed
                   hfieldsReady hfieldReady
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -671,8 +671,8 @@ mutual
                   using visitSubfields_response_ready schema resolvers variableValues
                     depth parentType source selectionSet fields hfieldsReady
               · simpa [visitSelection, hallowed, happly] using hfieldsReady
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -1189,9 +1189,8 @@ mutual
         let tail : Result (List ResponseValue) :=
           completeValueList schema resolvers variableValues depth itemType
             selectionSet restValues remainingPrevious
-        have hprevious? :
-            ∀ previous, previous? = some previous ->
-              ResponseMergeReady previous := by
+        have hprevious?
+            : ∀ previous, previous? = some previous -> ResponseMergeReady previous := by
           cases previousValues with
           | nil =>
               intro previous hsome
@@ -1202,9 +1201,9 @@ mutual
                 simpa [previous?] using Option.some.inj hsome
               subst previousValue
               exact hpreviousValues previous (by simp)
-        have hremainingPrevious :
-            ∀ previous, previous ∈ remainingPrevious ->
-              ResponseMergeReady previous := by
+        have hremainingPrevious
+            : ∀ previous,
+                previous ∈ remainingPrevious -> ResponseMergeReady previous := by
           cases previousValues with
           | nil =>
               intro previous hmem
@@ -1215,8 +1214,7 @@ mutual
                 (by
                   right
                   exact hmem)
-        have hheadReady :
-            ResponseMergeReady (resultValueOrNull head) := by
+        have hheadReady : ResponseMergeReady (resultValueOrNull head) := by
           dsimp [head]
           cases hprev : previous? with
           | none =>
@@ -1522,8 +1520,8 @@ mutual
                       (ResponseMergeReady_object_field fields responseName
                         existing hfieldsReady hmem)
                       hfieldReady)
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -1573,8 +1571,8 @@ mutual
                 simpa [visitSelection, hallowed, happly] using habsorbs
               · simpa [visitSelection, hallowed, happly]
                   using ResponseAbsorbs_refl_of_ready (.object fields) hfieldsReady
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)

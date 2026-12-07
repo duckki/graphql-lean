@@ -76,10 +76,10 @@ theorem account_released_streams
       cuts
   obtain ⟨tail, next, cuts, admitted, retained, maximal⟩ :=
     explained.maximal_extension_preserving property ⟨deferred, notified⟩
-  have accounted : ∀ occurrence owners producer payload,
-      TaskAt work occurrence owners producer payload
-      → TaskAccounted work next (events ++ tail) cuts
-          occurrence := by
+  have accounted
+      : ∀ occurrence owners producer payload,
+          TaskAt work occurrence owners producer payload
+          → TaskAccounted work next (events ++ tail) cuts occurrence := by
     intro occurrence owners producer payload known
     apply Classical.byContradiction
     intro outstanding

@@ -92,9 +92,11 @@ theorem terminal_generatedTasks_accounted {work inputs w} (generated : ExecutedW
           (failedBefore w.failures w.events.length))
     (ended : ((initialQueue work).runNormalized inputs).1.terminated = true)
     : TaskAccounting work w := by
-  have all : ∀ rank occurrence owners producer payload,
-      occurrence.dependencyRank = rank → TaskAt work occurrence owners producer payload
-      → TaskAccounted work w.matching w.events w.failures occurrence := by
+  have all
+      : ∀ rank occurrence owners producer payload,
+          occurrence.dependencyRank = rank
+          → TaskAt work occurrence owners producer payload
+          → TaskAccounted work w.matching w.events w.failures occurrence := by
     intro rank
     induction rank using Nat.strongRecOn with
     | ind rank ih =>

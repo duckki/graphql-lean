@@ -316,30 +316,32 @@ theorem State.addGroups_registersRefs (queue : State) (groups : List Group)
     · split
       · rfl
       · exact current.putGroupNode_refs _
-  have linkFold (more : List Group) :
-      ∀ current : State,
-        (more.foldl linkStep current).groupNodes.map (fun node => node.group.node.ref)
+  have linkFold (more : List Group)
+      : ∀ current : State,
+          (more.foldl linkStep current).groupNodes.map (fun node => node.group.node.ref)
           = current.groupNodes.map (fun node => node.group.node.ref) := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
         intro current
         rw [List.foldl_cons, ih, linkStepRefs]
-  have registerIncluded (more : List Group) :
-      ∀ current : State,
-        current.GroupRefsIncluded (more.foldl State.addGroup current) := by
+  have registerIncluded (more : List Group)
+      : ∀ current : State,
+          current.GroupRefsIncluded (more.foldl State.addGroup current) := by
     induction more with
     | nil => intro current ref member; exact member
     | cons group rest ih =>
         intro current
         exact (current.addGroup_includesRefs group).trans
           (ih (current.addGroup group))
-  have registerRefs (more : List Group) :
-      ∀ current : State, ∀ group ∈ more,
-        current.GroupAvailable group.node.ref →
-        group.node.ref ∉ (more.foldl State.addGroup current).cancelledGroups →
-        group.node.ref ∈ (more.foldl State.addGroup current).groupNodes.map
-          (fun node => node.group.node.ref) := by
+  have registerRefs (more : List Group)
+      : ∀ current : State,
+          ∀ group ∈ more,
+            current.GroupAvailable group.node.ref
+            → group.node.ref ∉ (more.foldl State.addGroup current).cancelledGroups
+            → group.node.ref
+              ∈ (more.foldl State.addGroup current).groupNodes.map
+                  (fun node => node.group.node.ref) := by
     induction more with
     | nil => intro current group member; cases member
     | cons first rest ih =>
@@ -387,9 +389,9 @@ theorem State.maybeIntegrateWork_registersRefs
               (fun node => node.group.node.ref) := by
   let withGroups := (queue.addGroups newWork.groups).1
   let withTasks := newWork.tasks.foldl State.addTask withGroups
-  have taskFold (more : List Task) :
-      ∀ current : State,
-        current.GroupRefsIncluded (more.foldl State.addTask current) := by
+  have taskFold (more : List Task)
+      : ∀ current : State,
+          current.GroupRefsIncluded (more.foldl State.addTask current) := by
     induction more with
     | nil => intro current ref member; exact member
     | cons task rest ih =>
@@ -418,9 +420,9 @@ theorem State.maybeIntegrateWork_tasks_append
     (queue : State) (newWork : Work) (parentTask : Option Occurrence)
     : (queue.maybeIntegrateWork newWork parentTask).1.tasks
       = queue.tasks ++ newWork.tasks := by
-  have taskFold (more : List Task) :
-      ∀ current : State,
-        (more.foldl State.addTask current).tasks = current.tasks ++ more := by
+  have taskFold (more : List Task)
+      : ∀ current : State,
+          (more.foldl State.addTask current).tasks = current.tasks ++ more := by
     induction more with
     | nil => intro current; simp
     | cons task rest ih =>
@@ -597,13 +599,12 @@ theorem State.HealthyContributorGroupsPresent.maybeIntegrateWork
   let withTasks := newWork.tasks.foldl State.addTask withGroups
   have groupedPresent : withGroups.HealthyContributorGroupsPresent
       work settled failed := present.addGroups newWork.groups
-  have taskFold (more : List Task)
-      (subset : ∀ task ∈ more, task ∈ newWork.tasks) :
-      ∀ current : State,
-        current.HealthyContributorGroupsPresent work settled failed
-        → withGroups.GroupRefsIncluded current
-        → (more.foldl State.addTask current).HealthyContributorGroupsPresent
-            work settled failed := by
+  have taskFold (more : List Task) (subset : ∀ task ∈ more, task ∈ newWork.tasks)
+      : ∀ current : State,
+          current.HealthyContributorGroupsPresent work settled failed
+          → withGroups.GroupRefsIncluded current
+          → (more.foldl State.addTask current).HealthyContributorGroupsPresent
+              work settled failed := by
     induction more with
     | nil => intro current currentPresent _; exact currentPresent
     | cons task rest ih =>
@@ -682,11 +683,11 @@ theorem State.HealthyContributorGroupsPresent.settleTaskGroups
     split
     · exact currentPresent
     · exact currentPresent.putGroupNode _
-  have foldPresent (more : List Execution.DeliveryNode) :
-      ∀ current : State,
-        current.HealthyContributorGroupsPresent work settled failed
-        → (more.foldl step current).HealthyContributorGroupsPresent
-            work settled failed := by
+  have foldPresent (more : List Execution.DeliveryNode)
+      : ∀ current : State,
+          current.HealthyContributorGroupsPresent work settled failed
+          → (more.foldl step current).HealthyContributorGroupsPresent
+              work settled failed := by
     induction more with
     | nil => intro current currentPresent; exact currentPresent
     | cons group rest ih =>
@@ -808,8 +809,8 @@ theorem State.pruneEmptyGroups_preservesNonempty
   have loop (fuel : Nat) (current : State)
       (remaining kept : List Execution.DeliveryNode)
       (currentUnique : current.GroupRefsUnique)
-      (currentPresent : ∃ node ∈ current.groupNodes,
-        node.group.node.ref = ref ∧ node.tasks ≠ [])
+      (currentPresent
+        : ∃ node ∈ current.groupNodes, node.group.node.ref = ref ∧ node.tasks ≠ [])
       : ∃ node ∈ (State.pruneEmptyGroups.go fuel current remaining kept).1.groupNodes,
           node.group.node.ref = ref ∧ node.tasks ≠ [] := by
     induction fuel generalizing current remaining kept with
@@ -985,10 +986,9 @@ theorem State.HealthyTaskLinks.weakenSettled
 private theorem State.pruneEmptyGroups_taskNodes
     (queue : State) (groups : List Execution.DeliveryNode)
     : (queue.pruneEmptyGroups groups).1.taskNodes = queue.taskNodes := by
-  have loop (fuel : Nat) (current : State)
-      (remaining kept : List Execution.DeliveryNode)
+  have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
       : (State.pruneEmptyGroups.go fuel current remaining kept).1.taskNodes
-          = current.taskNodes := by
+        = current.taskNodes := by
     induction fuel generalizing current remaining kept with
     | zero => rfl
     | succ fuel ih =>
@@ -1076,11 +1076,10 @@ private theorem State.finishGroupSuccess_startedSubset
     split at nodeMember
     · exact nodeMember
     · exact (List.mem_filter.mp nodeMember).1
-  have foldSubset (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+  have foldSubset (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
         ∀ {node : TaskNode},
-          node ∈ (tasks.foldl step acc).1.taskNodes
-          → node ∈ acc.1.taskNodes := by
+          node ∈ (tasks.foldl step acc).1.taskNodes → node ∈ acc.1.taskNodes := by
     induction tasks with
     | nil => intro acc node nodeMember; exact nodeMember
     | cons occurrence rest ih =>
@@ -1164,18 +1163,17 @@ theorem State.HealthyContributorGroupsPresent.finishGroupSuccess_ofPendingBound
         currentUnique.removeTask occurrence,
         fun _ member => (List.mem_filter.mp member).1⟩
   have foldFacts (more : List Occurrence)
-      (all : ∀ occurrence ∈ more, occurrence ∈ settled) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.HealthyContributorGroupsPresent work settled failed
-        → acc.1.HealthyTaskLinks work settled failed
-        → acc.1.HealthyPendingBound work settled failed
-        → acc.1.GroupRefsUnique
-        → (more.foldl step acc).1.HealthyContributorGroupsPresent
-            work settled failed
-          ∧ (more.foldl step acc).1.HealthyTaskLinks work settled failed
-          ∧ (more.foldl step acc).1.HealthyPendingBound work settled failed
-          ∧ (more.foldl step acc).1.GroupRefsUnique
-          ∧ (more.foldl step acc).1.taskNodes ⊆ acc.1.taskNodes := by
+      (all : ∀ occurrence ∈ more, occurrence ∈ settled)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.HealthyContributorGroupsPresent work settled failed
+          → acc.1.HealthyTaskLinks work settled failed
+          → acc.1.HealthyPendingBound work settled failed
+          → acc.1.GroupRefsUnique
+          → (more.foldl step acc).1.HealthyContributorGroupsPresent work settled failed
+            ∧ (more.foldl step acc).1.HealthyTaskLinks work settled failed
+            ∧ (more.foldl step acc).1.HealthyPendingBound work settled failed
+            ∧ (more.foldl step acc).1.GroupRefsUnique
+            ∧ (more.foldl step acc).1.taskNodes ⊆ acc.1.taskNodes := by
     induction more with
     | nil =>
         intro acc currentPresent currentLinks currentTracks currentUnique
@@ -1315,14 +1313,14 @@ theorem State.HealthyTaskLinks.releaseTaskGroups
           currentTracks.finishGroupSuccess node all,
           currentRoots.finishGroupSuccess node⟩
       · exact ⟨currentLinks, currentTracks, currentRoots⟩
-  have foldFacts (more : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.HealthyTaskLinks work settled failed
-        → acc.1.HealthyPendingTracks work settled failed
-        → acc.1.RootGroupsHealthy work failed
-        → (more.foldl step acc).1.HealthyTaskLinks work settled failed
-          ∧ (more.foldl step acc).1.HealthyPendingTracks work settled failed
-          ∧ (more.foldl step acc).1.RootGroupsHealthy work failed := by
+  have foldFacts (more : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.HealthyTaskLinks work settled failed
+          → acc.1.HealthyPendingTracks work settled failed
+          → acc.1.RootGroupsHealthy work failed
+          → (more.foldl step acc).1.HealthyTaskLinks work settled failed
+            ∧ (more.foldl step acc).1.HealthyPendingTracks work settled failed
+            ∧ (more.foldl step acc).1.RootGroupsHealthy work failed := by
     induction more with
     | nil =>
         intro acc currentLinks currentTracks currentRoots
@@ -1417,19 +1415,18 @@ theorem State.HealthyContributorGroupsPresent.releaseTaskGroups
           currentUnique.finishGroupSuccess node⟩
       · exact ⟨currentPresent, currentLinks, currentTracks,
           currentRoots, currentUnique⟩
-  have foldFacts (more : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.HealthyContributorGroupsPresent work settled failed
-        → acc.1.HealthyTaskLinks work settled failed
-        → acc.1.HealthyPendingTracks work settled failed
-        → acc.1.RootGroupsHealthy work failed
-        → acc.1.GroupRefsUnique
-        → (more.foldl step acc).1.HealthyContributorGroupsPresent
-            work settled failed
-          ∧ (more.foldl step acc).1.HealthyTaskLinks work settled failed
-          ∧ (more.foldl step acc).1.HealthyPendingTracks work settled failed
-          ∧ (more.foldl step acc).1.RootGroupsHealthy work failed
-          ∧ (more.foldl step acc).1.GroupRefsUnique := by
+  have foldFacts (more : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.HealthyContributorGroupsPresent work settled failed
+          → acc.1.HealthyTaskLinks work settled failed
+          → acc.1.HealthyPendingTracks work settled failed
+          → acc.1.RootGroupsHealthy work failed
+          → acc.1.GroupRefsUnique
+          → (more.foldl step acc).1.HealthyContributorGroupsPresent work settled failed
+            ∧ (more.foldl step acc).1.HealthyTaskLinks work settled failed
+            ∧ (more.foldl step acc).1.HealthyPendingTracks work settled failed
+            ∧ (more.foldl step acc).1.RootGroupsHealthy work failed
+            ∧ (more.foldl step acc).1.GroupRefsUnique := by
     induction more with
     | nil =>
         intro acc currentPresent currentLinks currentTracks currentRoots

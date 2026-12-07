@@ -50,9 +50,9 @@ theorem successGroupFold_releaseEvidence {queue : Kernel} {work parents}
       (closures : ReferenceWorkQueue.GroupClosureAccounting queue (acc.1, acc.2.1))
       : let folded := more.foldl ReferenceWorkQueue.successGroupStep acc
         SnapshotTaskEvidence folded.1 work
-          ∧ folded.1.RemovalForest parents
-          ∧ folded.1.GroupEdgesFrom queue
-          ∧ ReferenceWorkQueue.GroupClosureAccounting queue (folded.1, folded.2.1) := by
+        ∧ folded.1.RemovalForest parents
+        ∧ folded.1.GroupEdgesFrom queue
+        ∧ ReferenceWorkQueue.GroupClosureAccounting queue (folded.1, folded.2.1) := by
     induction more generalizing acc with
     | nil => exact ⟨frame, forest, edges, closures⟩
     | cons group rest ih =>
@@ -129,15 +129,17 @@ theorem successGroupFold_pendingBuffer_retained {queue : Kernel} {work occurrenc
           key ∈ queue.groupNodes.map (fun group => group.group.node.ref)
           → key ∈ folded.1.groupNodes.map (fun group => group.group.node.ref) := by
   have loop (more : List DeliveryNode) (acc : Accumulator)
-      (frame : SnapshotTaskEvidence acc.1 work) (found : acc.1.taskNode? occurrence = some node)
+      (frame : SnapshotTaskEvidence acc.1 work)
+      (found : acc.1.taskNode? occurrence = some node)
       (unpublished
         : ∀ key ∈ node.task.groups.map DeliveryNode.ref,
-            key ∉ publicationRoots (more.foldl ReferenceWorkQueue.successGroupStep acc).2.1)
+            key
+            ∉ publicationRoots (more.foldl ReferenceWorkQueue.successGroupStep acc).2.1)
       : let folded := more.foldl ReferenceWorkQueue.successGroupStep acc
         folded.1.taskNode? occurrence = some node
-          ∧ ∀ key ∈ node.task.groups.map DeliveryNode.ref,
-              key ∈ acc.1.groupNodes.map (fun group => group.group.node.ref)
-              → key ∈ folded.1.groupNodes.map (fun group => group.group.node.ref) := by
+        ∧ ∀ key ∈ node.task.groups.map DeliveryNode.ref,
+            key ∈ acc.1.groupNodes.map (fun group => group.group.node.ref)
+            → key ∈ folded.1.groupNodes.map (fun group => group.group.node.ref) := by
     induction more generalizing acc with
     | nil => exact ⟨found, fun _ _ present => present⟩
     | cons group rest ih =>

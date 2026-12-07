@@ -52,8 +52,9 @@ private theorem classifyOwners_active (task : ReferenceWorkQueue.Task)
         exact registerOwner_rootsPresent task acc.1 present group
       have roots : (classifyOwner task acc group).1.rootGroups = acc.1.rootGroups := by
         rw [classifyOwner_core, registerOwner_rootGroups]
-      have next : (classifyOwner task acc group).2.2
-          = (acc.2.2 || acc.1.rootGroups.contains group.ref) := by
+      have next
+          : (classifyOwner task acc group).2.2
+            = (acc.2.2 || acc.1.rootGroups.contains group.ref) := by
         cases found : acc.1.groupNode? group.ref with
         | none =>
             have inactive := missing_root_inactive acc.1 present group.ref found

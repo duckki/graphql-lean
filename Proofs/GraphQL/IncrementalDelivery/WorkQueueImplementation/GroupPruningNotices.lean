@@ -207,12 +207,14 @@ theorem State.finishGroupSuccess_noticeContents {queue : State} {work}
           ∧ (node.tasks ≠ [] ∨ node.failure.isSome = true) := by
   have loop (tasks : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
       (refs : acc.1.GroupRefsUnique) (records : acc.1.GroupNodesMatchWork work)
-      (contents : acc.1.GroupRefSupport
-        (fun ref => ∃ dependencies, NodeHasDependencies work ref .group dependencies))
+      (contents
+        : acc.1.GroupRefSupport
+            (fun ref => ∃ dependencies, NodeHasDependencies work ref .group dependencies))
       : (tasks.foldl flushGroupTask acc).1.GroupRefsUnique
         ∧ (tasks.foldl flushGroupTask acc).1.GroupNodesMatchWork work
         ∧ (tasks.foldl flushGroupTask acc).1.GroupRefSupport
-          (fun ref => ∃ dependencies, NodeHasDependencies work ref .group dependencies) := by
+            (fun ref =>
+              ∃ dependencies, NodeHasDependencies work ref .group dependencies) := by
     induction tasks generalizing acc with
     | nil => exact ⟨refs, records, contents⟩
     | cons occurrence rest ih =>
@@ -243,8 +245,8 @@ theorem State.finishGroupSuccess_noticeContents {queue : State} {work}
       (fun ref => ∃ dependencies, NodeHasDependencies work ref .group dependencies) :=
     ⟨fun node member => flushedContents.contents node (List.mem_filter.mp member).1,
       fun ref member => flushedContents.roots ref (List.mem_filter.mp member).1⟩
-  have candidates : ∀ child ∈ children,
-      ∃ dependencies, GroupRecordAt work child dependencies := by
+  have candidates
+      : ∀ child ∈ children, ∃ dependencies, GroupRecordAt work child dependencies := by
     intro child member
     obtain ⟨ref, _, found⟩ := List.mem_filterMap.mp member
     cases lookup : current.groupNode? ref with

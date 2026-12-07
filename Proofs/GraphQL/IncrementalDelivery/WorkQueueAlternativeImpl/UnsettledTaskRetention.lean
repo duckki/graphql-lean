@@ -33,9 +33,11 @@ theorem finishGroupSuccess_linkedOwner_present {queue : Kernel} {occurrence keys
     intro same
     exact unlisted (links group live (same ▸ contributes))
   have loop (tasks : List Occurrence) (included : tasks.Subset group.tasks)
-      (acc : Kernel × List ExecutionGroupValue × NodeRefs) (linked : acc.1.TaskLinkedOn occurrence keys)
+      (acc : Kernel × List ExecutionGroupValue × NodeRefs)
+      (linked : acc.1.TaskLinkedOn occurrence keys)
       : (tasks.foldl ReferenceWorkQueue.flushGroupTask acc).1.TaskLinkedOn occurrence keys
-        ∧ (tasks.foldl ReferenceWorkQueue.flushGroupTask acc).1.groupNodes.map (fun node => node.group.node.ref)
+        ∧ (tasks.foldl ReferenceWorkQueue.flushGroupTask acc).1.groupNodes.map
+            (fun node => node.group.node.ref)
           = acc.1.groupNodes.map (fun node => node.group.node.ref) := by
     induction tasks generalizing acc with
     | nil => exact ⟨linked, rfl⟩

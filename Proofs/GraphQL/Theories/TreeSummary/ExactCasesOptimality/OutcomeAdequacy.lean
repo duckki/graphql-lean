@@ -293,11 +293,11 @@ private theorem contextFieldGroupsOutcome_runtimeGroupSemantics_exists
   | nil =>
       exact .nil assignment (BooleanEnvironment.concrete variableValues)
   | cons group rest ih =>
-      have hchildren :
-          ∃ children,
-            CaseCursor.ContextChildTypesOutcome runtimeGroupSemantics schema assignment
-              (BooleanEnvironment.concrete variableValues) group
-              (childParentTypes schema group) children := by
+      have hchildren
+          : ∃ children,
+              CaseCursor.ContextChildTypesOutcome runtimeGroupSemantics schema assignment
+                (BooleanEnvironment.concrete variableValues) group
+                (childParentTypes schema group) children := by
         cases hparentTypes : childParentTypes schema group with
         | nil =>
             exact ⟨[], .none assignment

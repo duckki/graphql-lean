@@ -157,8 +157,10 @@ theorem Witness.groupPublication_processed {work inputs w index owner payload}
     generated.successfulCarrier_registeredContributor_processed (valid.prefix prior)
       priorAccepted (List.mem_of_getElem? carrier) registered (ownersEq.symm ▸ contributes)
   rw [identity] at split found
-  have full : inputs.flatten = before ++ .taskSuccess (w.matching index) result
-      :: (after ++ boundary.after) := by
+  have full
+      : inputs.flatten
+        = before
+          ++ .taskSuccess (w.matching index) result :: (after ++ boundary.after) := by
     calc
       inputs.flatten = (boundary.before ++ [boundary.event]) ++ boundary.after := by
         simp only [boundary.sourceEq, List.append_assoc, List.singleton_append]

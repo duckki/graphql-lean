@@ -122,13 +122,15 @@ private theorem selection_mem_collectFieldGroups
             ConditionTree.FieldGroup.selections
       ↔ selection ∈ fields.map ConditionTree.NamedField.toSelection := by
   unfold ConditionTree.collectFieldGroups
-  have aux : ∀ (rest : List ConditionTree.NamedField)
-      (groups : List ConditionTree.FieldGroup),
-      selection ∈ (rest.foldl
-          (fun groups field => ConditionTree.addFieldToGroups field groups)
-          groups).flatMap ConditionTree.FieldGroup.selections
-        ↔ selection ∈ rest.map ConditionTree.NamedField.toSelection
-          ∨ selection ∈ groups.flatMap ConditionTree.FieldGroup.selections := by
+  have aux
+      : ∀ (rest : List ConditionTree.NamedField) (groups : List ConditionTree.FieldGroup),
+          selection
+            ∈ (rest.foldl
+                (fun groups field => ConditionTree.addFieldToGroups field groups)
+                groups).flatMap
+                ConditionTree.FieldGroup.selections
+          ↔ selection ∈ rest.map ConditionTree.NamedField.toSelection
+            ∨ selection ∈ groups.flatMap ConditionTree.FieldGroup.selections := by
     intro rest groups
     induction rest generalizing groups with
     | nil => simp
@@ -546,10 +548,11 @@ mutual
                 | some nextCondition =>
                     simp only [hbranches, hnext, List.mem_append] at hentry
                     rcases hentry with hentry | hentry
-                    · have hchildren : SelectionSetSourceValid schema
-                          variableDefinitions
-                          (parentTypeForBranches validationParent nextBranches)
-                          childSelectionSet := by
+                    · have hchildren
+                          : SelectionSetSourceValid schema
+                              variableDefinitions
+                              (parentTypeForBranches validationParent nextBranches)
+                              childSelectionSet := by
                         cases typeCondition with
                         | none =>
                             simp only [SelectionSourceValid] at hselection
@@ -670,9 +673,10 @@ mutual
                 | some nextCondition =>
                     simp only [hbranches, hnext, List.mem_append] at hentry
                     rcases hentry with hentry | hentry
-                    · have hchildLookup : NormalForm.selectionSetLookupValid schema
-                          (parentTypeForBranches currentParentType nextBranches)
-                          childSelectionSet := by
+                    · have hchildLookup
+                          : NormalForm.selectionSetLookupValid schema
+                              (parentTypeForBranches currentParentType nextBranches)
+                              childSelectionSet := by
                         cases typeCondition with
                         | none =>
                             rw [parentTypeForInlineBranches_none currentParentType

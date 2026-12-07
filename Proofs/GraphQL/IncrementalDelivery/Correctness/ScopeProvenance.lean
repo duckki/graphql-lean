@@ -129,17 +129,18 @@ theorem producer_scope_context
                 ∧ ScopesUnder node.path current := by
   have context {address current birth enclosing}
       (navigation : StructuralEquivalence.Located work address current birth enclosing)
-      {producer} (generated : birth = some producer) :
-      ∃ owners ancestor payload,
-        TaskAt work producer owners ancestor payload
-        ∧ match (generalizing := false) producer with
-          | .executionGroup _ =>
-              DeferUnder parents owners current ∧ OwnersBefore owners current
-          | .item _ _ =>
-              ∃ node result,
-                owners = [node.ref] ∧ payload = .item node result
-                ∧ MixedRefs.WorkAt parents (node.ref + 1) bound current
-                ∧ ScopesUnder node.path current := by
+      {producer} (generated : birth = some producer)
+      : ∃ owners ancestor payload,
+          TaskAt work producer owners ancestor payload
+          ∧ match (generalizing := false) producer with
+            | .executionGroup _ =>
+                DeferUnder parents owners current ∧ OwnersBefore owners current
+            | .item _ _ =>
+                ∃ node result,
+                  owners = [node.ref]
+                  ∧ payload = .item node result
+                  ∧ MixedRefs.WorkAt parents (node.ref + 1) bound current
+                  ∧ ScopesUnder node.path current := by
     induction navigation with
     | root => contradiction
     | left _ ih =>

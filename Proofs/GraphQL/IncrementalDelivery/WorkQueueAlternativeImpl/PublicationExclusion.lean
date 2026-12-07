@@ -112,11 +112,14 @@ private theorem fold_publicationRoots_live (queue : Kernel)
       folded.1.GroupRefsIncluded queue
       ∧ (publicationRoots folded.2.1).Subset
           (queue.groupNodes.map (fun node => node.group.node.ref)) := by
-  have loop (more : List Execution.DeliveryNode)
-      (current : Kernel) (events : List WorkQueueEvent) (released : ReferenceWorkQueue.NewWork)
+  have loop (more : List Execution.DeliveryNode) (current : Kernel)
+      (events : List WorkQueueEvent) (released : ReferenceWorkQueue.NewWork)
       (keys : current.GroupRefsIncluded queue)
-      (known : (publicationRoots events).Subset (queue.groupNodes.map (fun node => node.group.node.ref)))
-      : let folded := more.foldl ReferenceWorkQueue.successGroupStep (current, events, released)
+      (known
+        : (publicationRoots events).Subset
+            (queue.groupNodes.map (fun node => node.group.node.ref)))
+      : let folded :=
+          more.foldl ReferenceWorkQueue.successGroupStep (current, events, released)
         folded.1.GroupRefsIncluded queue
         ∧ (publicationRoots folded.2.1).Subset
             (queue.groupNodes.map (fun node => node.group.node.ref)) := by
@@ -331,10 +334,14 @@ theorem GeneratedPublicationExclusionTransfer_holds
   obtain ⟨_, earlierStarted, _⟩ := generatedReplay_beforeNext generated valid started
   obtain ⟨task, catalogue, sameGroups⟩ := generatedSnapshot_taskCatalogue generated valid
     earlierStarted found
-  have published : task.groups.any
-      (fun owner => (publicationRoots
-        ((((State.initialize work).runNormalized inputs).1.queue).handleGraphEvent event).2).contains
-        owner.ref) = true := by
+  have published
+      : task.groups.any
+          (fun owner =>
+            (publicationRoots
+              ((((State.initialize work).runNormalized inputs).1.queue).handleGraphEvent
+                event).2).contains
+              owner.ref)
+        = true := by
     cases event with
     | taskSuccess | streamItems =>
         simpa only [pruningPending, catalogue, Bool.not_false, Bool.true_and,

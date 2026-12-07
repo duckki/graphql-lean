@@ -38,8 +38,10 @@ theorem ExecutedWork.replayGraphEvents_ownerAccounting_of_eachAccepted
       have retirement := (generated.replayGraphEvents_healthyRetiredAncestors before valid
         ).mono_failures
           ((State.initialize (Work.fromExecution work)).objectFailureContributions_sublist before).subset
-      have available : ((State.initialize (Work.fromExecution work)).replayGraphEvents
-          before).RegistrationsAvailable work (GraphEvent.failureSettlements before) event := by
+      have available
+          : ((State.initialize (Work.fromExecution work)).replayGraphEvents
+              before).RegistrationsAvailable
+              work (GraphEvent.failureSettlements before) event := by
         cases event with
         | taskSuccess occurrence result =>
             exact earlier.taskSuccess_available generated retirement matching fresh accepted

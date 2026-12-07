@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.GroupClosureAc
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -86,9 +87,11 @@ theorem State.RetiredGroup.pruneEmptyGroups_not_announced {queue : State} {ref}
     (retired : queue.RetiredGroup ref) (groups : List Execution.DeliveryNode)
     : ref ∉ (queue.pruneEmptyGroups groups).2.map Execution.DeliveryNode.ref := by
   have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
-      (old : current.RetiredGroup ref) (absent : ref ∉ kept.map Execution.DeliveryNode.ref)
-      : ref ∉ (State.pruneEmptyGroups.go fuel current remaining kept).2.map
-          Execution.DeliveryNode.ref := by
+      (old : current.RetiredGroup ref)
+      (absent : ref ∉ kept.map Execution.DeliveryNode.ref)
+      : ref
+        ∉ (State.pruneEmptyGroups.go fuel current remaining kept).2.map
+            Execution.DeliveryNode.ref := by
     induction fuel generalizing current remaining kept with
     | zero => exact absent
     | succ fuel ih =>
@@ -181,7 +184,8 @@ theorem State.drainReadyGroups_groupNoticesFresh {queue : State}
     : GroupNoticesFresh queue.RetiredGroup queue.drainReadyGroups.2 := by
   have loop (fuel : Nat) (current : State)
       (live : current.LiveGroupsRegistered) (tasks : current.TaskGroupsRegistered)
-      : GroupNoticesFresh current.RetiredGroup (State.drainReadyGroups.go fuel current).2 := by
+      : GroupNoticesFresh current.RetiredGroup
+          (State.drainReadyGroups.go fuel current).2 := by
     induction fuel generalizing current with
     | zero => trivial
     | succ fuel ih =>
@@ -234,7 +238,8 @@ theorem State.taskSuccess_groupNoticesFresh {queue : State} {work : Execution.Wo
       (prior : GroupClosureAccounting queue (acc.1, acc.2.1))
       (fresh : GroupNoticesFresh queue.RetiredGroup acc.2.1)
       : let final := groups.foldl successGroupStep acc
-        final.1.LiveGroupsRegistered ∧ final.1.TaskGroupsRegistered
+        final.1.LiveGroupsRegistered
+        ∧ final.1.TaskGroupsRegistered
         ∧ GroupClosureAccounting queue (final.1, final.2.1)
         ∧ GroupNoticesFresh queue.RetiredGroup final.2.1 := by
     induction groups generalizing acc with
@@ -297,13 +302,17 @@ theorem State.streamItems_groupNoticesFresh {queue : State} {work : Execution.Wo
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams,
       acc.2.2.2 ++ [item.value])
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (live : acc.1.LiveGroupsRegistered) (tasks : acc.1.TaskGroupsRegistered)
       (retains : ∀ ref, queue.RetiredGroup ref → acc.1.RetiredGroup ref)
       (fresh : ∀ ref ∈ acc.2.1.map Execution.DeliveryNode.ref, ¬queue.RetiredGroup ref)
       : let final := more.foldl step acc
-        final.1.LiveGroupsRegistered ∧ final.1.TaskGroupsRegistered
+        final.1.LiveGroupsRegistered
+        ∧ final.1.TaskGroupsRegistered
         ∧ (∀ ref, queue.RetiredGroup ref → final.1.RetiredGroup ref)
         ∧ ∀ ref ∈ final.2.1.map Execution.DeliveryNode.ref, ¬queue.RetiredGroup ref := by
     induction more generalizing acc with

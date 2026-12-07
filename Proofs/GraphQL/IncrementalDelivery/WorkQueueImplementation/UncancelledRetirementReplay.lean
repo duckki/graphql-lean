@@ -349,13 +349,16 @@ private theorem RetirementFrame.streamItemFold_with_notices {queue : State} {wor
       RetirementFrame prepared.1 work parents
       ∧ ∀ child ∈ prepared.2.1, prepared.1.AncestorsRetired work child.ref := by
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (invariant : RetirementFrame acc.1 work parents)
       (protectedRoots : ∀ child ∈ acc.2.1, acc.1.AncestorsRetired work child.ref)
       : RetirementFrame (more.foldl streamItemStep acc).1 work parents
         ∧ ∀ child ∈ (more.foldl streamItemStep acc).2.1,
-          (more.foldl streamItemStep acc).1.AncestorsRetired work child.ref := by
+            (more.foldl streamItemStep acc).1.AncestorsRetired work child.ref := by
     induction more generalizing acc with
     | nil => exact ⟨invariant, protectedRoots⟩
     | cons item rest ih =>

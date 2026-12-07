@@ -55,12 +55,14 @@ theorem group_scope_origin_at_task
     (known : TaskAt work (.executionGroup address) owners producer payload)
     (descriptor : NodeAt work node .group dependencies birth) (member : node.ref ∈ owners)
     : GroupScopeOrigin work node.ref := by
-  have find : ∀ rank, ∀ address owners producer payload node dependencies birth,
-      (.executionGroup address : Occurrence).dependencyRank = rank
-      → TaskAt work (.executionGroup address) owners producer payload
-      → NodeAt work node .group dependencies birth
-      → node.ref ∈ owners
-      → GroupScopeOrigin work node.ref := by
+  have find
+      : ∀ rank,
+        ∀ address owners producer payload node dependencies birth,
+          (.executionGroup address : Occurrence).dependencyRank = rank
+          → TaskAt work (.executionGroup address) owners producer payload
+          → NodeAt work node .group dependencies birth
+          → node.ref ∈ owners
+          → GroupScopeOrigin work node.ref := by
     intro rank
     induction rank using Nat.strongRecOn with
     | ind rank ih =>

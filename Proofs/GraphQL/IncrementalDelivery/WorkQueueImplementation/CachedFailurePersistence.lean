@@ -238,7 +238,8 @@ theorem State.FailureRetained.pruneEmptyGroups {queue : State} {ref}
     : (queue.pruneEmptyGroups groups).1.FailureRetained ref := by
   have loop (fuel : Nat) (current : State) (remaining kept)
       (prior : current.FailureRetained ref) (refs : current.GroupRefsUnique)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.FailureRetained ref := by
+      : (State.pruneEmptyGroups.go fuel current remaining kept).1.FailureRetained
+          ref := by
     induction fuel generalizing current remaining kept with
     | zero => exact prior
     | succ fuel ih =>

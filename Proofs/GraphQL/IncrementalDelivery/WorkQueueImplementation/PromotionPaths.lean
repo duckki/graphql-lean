@@ -128,8 +128,9 @@ theorem State.pruneEmptyGroups_descendants (queue : State)
   let reachable (ref : NodeRef) := ∃ root ∈ groups, queue.LiveDescendant root.ref ref
   have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
       (edges : current.GroupEdgesFrom queue)
-      (pending : ∀ group ∈ remaining, ∀ node,
-        current.groupNode? group.ref = some node → reachable group.ref)
+      (pending
+        : ∀ group ∈ remaining,
+            ∀ node, current.groupNode? group.ref = some node → reachable group.ref)
       (done : ∀ group ∈ kept, reachable group.ref)
       : (State.pruneEmptyGroups.go fuel current remaining kept).1.GroupEdgesFrom queue
         ∧ ∀ node ∈ (State.pruneEmptyGroups.go fuel current remaining kept).2,

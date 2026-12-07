@@ -15,8 +15,9 @@ open GraphQL.Execution
 theorem fields_perm_of_perm (path : ResponsePath)
     {left right : List (Name × ResponseValue)} (hp : left.Perm right)
     : (fields path left).Perm (fields path right) := by
-  have hf (data : List (Name × ResponseValue)) : fields path data
-      = data.flatMap (fun field => value (path ++ [.field field.1]) field.2) := by
+  have hf (data : List (Name × ResponseValue))
+      : fields path data
+        = data.flatMap (fun field => value (path ++ [.field field.1]) field.2) := by
     induction data with
     | nil => rfl
     | cons field rest ih => simp [fields, ih]
@@ -28,8 +29,9 @@ theorem canonicalFields_perm_of_perm {left right : List (Name × ResponseValue)}
     (hp : left.Perm right)
     : (ResponseValue.canonicalObjectFields left).Perm
         (ResponseValue.canonicalObjectFields right) := by
-  have hf (data : List (Name × ResponseValue)) : ResponseValue.canonicalObjectFields data
-      = data.map (fun field => (field.1, ResponseValue.canonical field.2)) := by
+  have hf (data : List (Name × ResponseValue))
+      : ResponseValue.canonicalObjectFields data
+        = data.map (fun field => (field.1, ResponseValue.canonical field.2)) := by
     induction data with
     | nil => rfl
     | cons field rest ih => simp [ResponseValue.canonicalObjectFields, ih]

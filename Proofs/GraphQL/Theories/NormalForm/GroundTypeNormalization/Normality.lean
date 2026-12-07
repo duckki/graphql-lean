@@ -722,10 +722,10 @@ theorem possibleTypeNormalizations_responseNamesNodup
     (selectionSet : List Selection)
     : responseNamesNodup
         (possibleTypeNormalizations schema possibleTypes selectionSet) := by
-  have hfilterNone :
-      ∀ names : List Name,
-        ((possibleTypeNormalizations schema names selectionSet).filterMap
-          Selection.responseName?).Nodup := by
+  have hfilterNone
+      : ∀ names : List Name,
+          ((possibleTypeNormalizations schema names selectionSet).filterMap
+            Selection.responseName?).Nodup := by
     intro names
     induction names with
     | nil => simp [possibleTypeNormalizations]
@@ -758,21 +758,22 @@ theorem possibleTypeNormalizations_inlineFragmentTypeConditionsNodup
           simpa [inlineFragmentTypeConditionsNodup,
             possibleTypeNormalizations, hnormalized] using ih hrestNodup
       | cons head tail =>
-          have hobjectNotInRestConditions :
-              ∀ selection restObjectType,
-                restObjectType ∈ rest ->
-                  (match normalizeSelectionSet schema restObjectType
-                      selectionSet with
-                  | [] => none
-                  | head :: tail =>
-                      some (Selection.inlineFragment (some restObjectType)
-                        [] (head :: tail))) =
-                    some selection ->
-                  (match selection with
-                  | Selection.inlineFragment (some typeCondition)
-                      _directives _selectionSet =>
-                      some typeCondition
-                  | _ => none) ≠ some objectType := by
+          have hobjectNotInRestConditions
+              : ∀ selection restObjectType,
+                  restObjectType ∈ rest
+                  -> (match normalizeSelectionSet schema restObjectType selectionSet with
+                      | [] => none
+                      | head :: tail =>
+                          some
+                            (Selection.inlineFragment (some restObjectType)
+                              [] (head :: tail)))
+                      = some selection
+                  -> (match selection with
+                      | Selection.inlineFragment (some typeCondition)
+                          _directives _selectionSet =>
+                          some typeCondition
+                      | _ => none)
+                      ≠ some objectType := by
             intro selection restObjectType hrestObjectType hbranch
               hcondition
             cases hrestNormalized

@@ -72,8 +72,9 @@ theorem build_plan_below {bound : Nat} (fields : CollectedFieldsMap) (parent : L
           (buildExecutionPlan fields parent).newCollectedFieldsMaps := by
   have fieldBounds := buildExecutionPlan_preserves_property
     (fun details => ∀ key ∈ fieldKeys details, key < bound) fields parent known
-  have usageBounds : ∀ partition ∈ (buildExecutionPlan fields parent).newCollectedFieldsMaps,
-      ∀ key ∈ partition.1, key < bound := by
+  have usageBounds
+      : ∀ partition ∈ (buildExecutionPlan fields parent).newCollectedFieldsMaps,
+        ∀ key ∈ partition.1, key < bound := by
     clear fieldBounds
     suffices ∀ initial : ExecutionPlan,
         (∀ partition ∈ initial.newCollectedFieldsMaps, ∀ key ∈ partition.1, key < bound)

@@ -269,7 +269,9 @@ theorem State.StartedTasksAnnounced.drainReadyGroups {queue : State}
       (currentRegistered : current.StartedTasksRegistered)
       (currentMatching : current.RegisteredTasksMatch work)
       : (State.drainReadyGroups.go fuel current).1.StartedTasksAnnounced
-          (seen ++ (State.drainReadyGroups.go fuel current).2.flatMap rawGroupNoticeRefs) := by
+          (seen
+            ++ (State.drainReadyGroups.go fuel current).2.flatMap
+                rawGroupNoticeRefs) := by
     induction fuel generalizing current seen with
     | zero => simpa [State.drainReadyGroups.go] using currentKnown
     | succ fuel ih =>

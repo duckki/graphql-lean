@@ -71,9 +71,10 @@ theorem State.TaskMembershipsUnique.addGroups {queue : State}
             simp only [found]
             apply currentUnique.putGroupNode
             exact currentUnique node (List.mem_of_find?_eq_some found)
-  have foldUnique (more : List Group) :
-      ∀ current, current.TaskMembershipsUnique
-        → (more.foldl linkStep current).TaskMembershipsUnique := by
+  have foldUnique (more : List Group)
+      : ∀ current,
+          current.TaskMembershipsUnique
+          → (more.foldl linkStep current).TaskMembershipsUnique := by
     induction more with
     | nil => intro current currentUnique; exact currentUnique
     | cons group rest ih =>
@@ -136,9 +137,10 @@ theorem State.TaskMembershipsUnique.addTask {queue : State}
               simp [BEq.rfl]
         exact absent ((List.contains_iff_exists_mem_beq).mpr
           ⟨task.occurrence, member, reflexive⟩)
-  have foldUnique (groups : List Execution.DeliveryNode) :
-      ∀ current, current.TaskMembershipsUnique
-        → (groups.foldl step current).TaskMembershipsUnique := by
+  have foldUnique (groups : List Execution.DeliveryNode)
+      : ∀ current,
+          current.TaskMembershipsUnique
+          → (groups.foldl step current).TaskMembershipsUnique := by
     induction groups with
     | nil => intro current currentUnique; exact currentUnique
     | cons group rest ih =>
@@ -182,9 +184,10 @@ theorem State.TaskMembershipsUnique.maybeIntegrateWork {queue : State}
     : (queue.maybeIntegrateWork work parentTask).1.TaskMembershipsUnique := by
   let withGroups := (queue.addGroups work.groups).1
   let withTasks := work.tasks.foldl State.addTask withGroups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.TaskMembershipsUnique
-        → (tasks.foldl State.addTask current).TaskMembershipsUnique := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.TaskMembershipsUnique
+          → (tasks.foldl State.addTask current).TaskMembershipsUnique := by
     induction tasks with
     | nil => intro current currentUnique; exact currentUnique
     | cons task rest ih =>
@@ -203,7 +206,8 @@ theorem State.TaskMembershipsUnique.pruneEmptyGroups {queue : State}
   have loop (fuel : Nat) (current : State)
       (remaining kept : List Execution.DeliveryNode)
       (currentUnique : current.TaskMembershipsUnique)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.TaskMembershipsUnique := by
+      : (State.pruneEmptyGroups.go fuel current remaining
+          kept).1.TaskMembershipsUnique := by
     induction fuel generalizing current remaining kept with
     | zero => exact currentUnique
     | succ fuel ih =>
@@ -234,9 +238,10 @@ theorem State.TaskMembershipsUnique.startNewWork {queue : State}
     split
     · exact currentUnique
     · split <;> exact currentUnique
-  have taskFold (tasks : List Occurrence) :
-      ∀ state, state.TaskMembershipsUnique
-        → (tasks.foldl State.startTask state).TaskMembershipsUnique := by
+  have taskFold (tasks : List Occurrence)
+      : ∀ state,
+          state.TaskMembershipsUnique
+          → (tasks.foldl State.startTask state).TaskMembershipsUnique := by
     induction tasks with
     | nil => intro state currentUnique; exact currentUnique
     | cons task rest ih =>
@@ -252,17 +257,19 @@ theorem State.TaskMembershipsUnique.startNewWork {queue : State}
       split
       · exact currentUnique
       · exact taskFold node.tasks state currentUnique
-  have groupFold (refs : NodeRefs) :
-      ∀ state, state.TaskMembershipsUnique
-        → (refs.foldl State.startGroup state).TaskMembershipsUnique := by
+  have groupFold (refs : NodeRefs)
+      : ∀ state,
+          state.TaskMembershipsUnique
+          → (refs.foldl State.startGroup state).TaskMembershipsUnique := by
     induction refs with
     | nil => intro state currentUnique; exact currentUnique
     | cons ref rest ih =>
         intro state currentUnique
         exact ih (state.startGroup ref) (groupStart state ref currentUnique)
-  have streamFold (refs : NodeRefs) :
-      ∀ state, state.TaskMembershipsUnique
-        → (refs.foldl State.startStream state).TaskMembershipsUnique := by
+  have streamFold (refs : NodeRefs)
+      : ∀ state,
+          state.TaskMembershipsUnique
+          → (refs.foldl State.startStream state).TaskMembershipsUnique := by
     induction refs with
     | nil => intro state currentUnique; exact currentUnique
     | cons ref rest ih =>

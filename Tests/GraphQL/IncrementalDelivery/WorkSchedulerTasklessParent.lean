@@ -645,8 +645,8 @@ private theorem c_known : NodeAt work c .group [e.ref, p.ref] (some uTask) :=
 -----------------------------------------------------------------------------------------
 
 private def beforeX : State :=
-  ((State.initialize (Work.fromExecution work)).runNormalized
-    [[killP], [expand], [killY], [killR]]).1
+  ((State.initialize
+      (Work.fromExecution work)).runNormalized [[killP], [expand], [killY], [killR]]).1
 
 /-- E is registered and cancelled before C, retaining the failed ancestor's effect.
 Witness: evaluate full-chain lowering and the actual queue before X settles.

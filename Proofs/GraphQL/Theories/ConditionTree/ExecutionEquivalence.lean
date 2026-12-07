@@ -252,9 +252,8 @@ theorem valueCompletionFuelBound_le_after_field
     : valueCompletionFuelBound schema depth fieldType ≤ completionFuel := by
   let schemaFuel := typeDefinitionsExecutionCompletionFuel schema.types
   have hdepthEq : depth = (depth - 1) + 1 := by omega
-  have hmul :
-      depth * (schemaFuel + 1)
-        = (depth - 1) * (schemaFuel + 1) + (schemaFuel + 1) := by
+  have hmul
+      : depth * (schemaFuel + 1) = (depth - 1) * (schemaFuel + 1) + (schemaFuel + 1) := by
     calc
       depth * (schemaFuel + 1) = ((depth - 1) + 1) * (schemaFuel + 1) :=
         congrArg (fun value => value * (schemaFuel + 1)) hdepthEq

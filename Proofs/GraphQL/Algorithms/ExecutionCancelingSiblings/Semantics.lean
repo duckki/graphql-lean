@@ -201,13 +201,13 @@ private theorem fuelImplementationsAligned
         cases fields <;>
           simp [executeField, GraphQL.Execution.executeField,
             StrongResultAligned, outOfFuel]
-      have hcollected :
-          ∀ parentType source groups,
-            StrongResultAligned
-              (executeCollectedFields schema resolvers variableValues 0 parentType source
-                groups)
-              (GraphQL.Execution.executeCollectedFields schema resolvers
-                variableValues 0 parentType source groups) := by
+      have hcollected
+          : ∀ parentType source groups,
+              StrongResultAligned
+                (executeCollectedFields schema resolvers variableValues 0 parentType
+                  source groups)
+                (GraphQL.Execution.executeCollectedFields schema resolvers
+                  variableValues 0 parentType source groups) := by
         intro parentType source groups
         induction groups with
         | nil =>
@@ -248,13 +248,13 @@ private theorem fuelImplementationsAligned
                 by simp [hheadValue, htailValue],
                 ErrorPresenceEquivalent.add hheadErrors htailErrors
               ⟩
-      have hlist :
-          ∀ itemType fields values,
-            StrongResultAligned
-              (completeValueList schema resolvers variableValues
-                0 itemType fields values)
-              (GraphQL.Execution.completeValueList schema resolvers variableValues
-                0 itemType fields values) := by
+      have hlist
+          : ∀ itemType fields values,
+              StrongResultAligned
+                (completeValueList schema resolvers variableValues
+                  0 itemType fields values)
+                (GraphQL.Execution.completeValueList schema resolvers variableValues
+                  0 itemType fields values) := by
         intro itemType fields values
         induction values with
         | nil =>
@@ -272,13 +272,13 @@ private theorem fuelImplementationsAligned
         executeCollectedFields := hcollected
       }
   | succ fuel ih =>
-      have hcomplete :
-          ∀ fieldType fields value,
-            StrongResultAligned
-              (completeValue schema resolvers variableValues (fuel + 1)
-                fieldType fields value)
-              (GraphQL.Execution.completeValue schema resolvers variableValues
-                (fuel + 1) fieldType fields value) := by
+      have hcomplete
+          : ∀ fieldType fields value,
+              StrongResultAligned
+                (completeValue schema resolvers variableValues (fuel + 1)
+                  fieldType fields value)
+                (GraphQL.Execution.completeValue schema resolvers variableValues
+                  (fuel + 1) fieldType fields value) := by
         intro fieldType
         induction fieldType with
         | named typeName =>
@@ -341,13 +341,13 @@ private theorem fuelImplementationsAligned
             intro fields value
             simpa [completeValue, GraphQL.Execution.completeValue]
               using StrongResultAligned.nonNullCompletion (innerIh fields value)
-      have hfield :
-          ∀ parentType source responseName fields,
-            StrongResultAligned
-              (executeField schema resolvers variableValues (fuel + 1) parentType source
-                responseName fields)
-              (GraphQL.Execution.executeField schema resolvers variableValues
-                (fuel + 1) parentType source responseName fields) := by
+      have hfield
+          : ∀ parentType source responseName fields,
+              StrongResultAligned
+                (executeField schema resolvers variableValues (fuel + 1) parentType source
+                  responseName fields)
+                (GraphQL.Execution.executeField schema resolvers variableValues
+                  (fuel + 1) parentType source responseName fields) := by
         intro parentType source responseName fields
         cases fields with
         | nil =>
@@ -393,13 +393,13 @@ private theorem fuelImplementationsAligned
                           using StrongResultAligned.singleFieldResult responseName
                             (ih.completeValue fieldDefinition.outputType
                               (field :: fields) resolved)
-      have hcollected :
-          ∀ parentType source groups,
-            StrongResultAligned
-              (executeCollectedFields schema resolvers variableValues
-                (fuel + 1) parentType source groups)
-              (GraphQL.Execution.executeCollectedFields schema resolvers
-                variableValues (fuel + 1) parentType source groups) := by
+      have hcollected
+          : ∀ parentType source groups,
+              StrongResultAligned
+                (executeCollectedFields schema resolvers variableValues
+                  (fuel + 1) parentType source groups)
+                (GraphQL.Execution.executeCollectedFields schema resolvers
+                  variableValues (fuel + 1) parentType source groups) := by
         intro parentType source groups
         induction groups with
         | nil =>
@@ -440,13 +440,13 @@ private theorem fuelImplementationsAligned
                 by simp [hheadValue, htailValue],
                 ErrorPresenceEquivalent.add hheadErrors htailErrors
               ⟩
-      have hlist :
-          ∀ itemType fields values,
-            StrongResultAligned
-              (completeValueList schema resolvers variableValues
-                (fuel + 1) itemType fields values)
-              (GraphQL.Execution.completeValueList schema resolvers variableValues
-                (fuel + 1) itemType fields values) := by
+      have hlist
+          : ∀ itemType fields values,
+              StrongResultAligned
+                (completeValueList schema resolvers variableValues
+                  (fuel + 1) itemType fields values)
+                (GraphQL.Execution.completeValueList schema resolvers variableValues
+                  (fuel + 1) itemType fields values) := by
         intro itemType fields values
         induction values with
         | nil =>

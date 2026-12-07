@@ -441,11 +441,11 @@ private theorem State.settleGroupRefs_tracks
           exact headAbsent member
         simpa [markGroupSettled, different] using fresh ref (by simp [member])
       let next := settleGroupRef queue head
-      have nextFacts :
-          next.PendingTracksByGroup (markGroupSettled settled head occurrence)
-          ∧ next.GroupRefsUnique
-          ∧ next.TaskMembershipsUnique
-          ∧ next.OwnedExactlyBy occurrence owners := by
+      have nextFacts
+          : next.PendingTracksByGroup (markGroupSettled settled head occurrence)
+            ∧ next.GroupRefsUnique
+            ∧ next.TaskMembershipsUnique
+            ∧ next.OwnedExactlyBy occurrence owners := by
         cases found : queue.groupNode? head with
         | none =>
             exact ⟨

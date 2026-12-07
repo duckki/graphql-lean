@@ -1520,10 +1520,11 @@ theorem abstractRuntimeForFieldDeep?_object_field_child_promote_some_of_valid_no
             = true := by
   intro hvalid hfree hnormal hsub hmem hlookup htargetLookup htargetComposite
     htargetNonObject hchildRuntime
-  have hsome :
-      ∃ runtimeType,
-        abstractRuntimeForFieldDeep? schema targetParent targetField
-          parentType selectionSet = some runtimeType := by
+  have hsome
+      : ∃ runtimeType,
+          abstractRuntimeForFieldDeep? schema targetParent targetField
+            parentType selectionSet
+          = some runtimeType := by
     induction selectionSet with
     | nil =>
         simp at hmem
@@ -1656,10 +1657,11 @@ theorem abstractRuntimeForFieldDeep?_inlineFragment_child_promote_some_of_valid_
             = true := by
   intro hvalid hfree hnormal hsub hmem htargetLookup htargetComposite
     htargetNonObject hchildRuntime
-  have hsome :
-      ∃ runtimeType,
-        abstractRuntimeForFieldDeep? schema targetParent targetField
-          parentType selectionSet = some runtimeType := by
+  have hsome
+      : ∃ runtimeType,
+          abstractRuntimeForFieldDeep? schema targetParent targetField
+            parentType selectionSet
+          = some runtimeType := by
     induction selectionSet with
     | nil =>
         simp at hmem

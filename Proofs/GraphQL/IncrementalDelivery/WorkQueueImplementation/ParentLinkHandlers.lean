@@ -5,7 +5,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.PublishedMembe
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -193,9 +194,13 @@ theorem State.ParentLinksComplete.streamItems {queue : State} {work parents}
     ∧ current.TaskGroupsRegistered ∧ current.ParentRegistryClosed parents
     ∧ current.ParentLinksComplete parents
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : property acc.1) : property (more.foldl step acc).1 := by
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior : property acc.1)
+      : property (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

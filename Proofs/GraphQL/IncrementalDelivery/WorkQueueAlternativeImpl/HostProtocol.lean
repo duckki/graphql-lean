@@ -147,7 +147,8 @@ theorem State.disposeRejectedTasks_nodup (state : State) (integrated : Integrate
 theorem uniqueCleanupTargets_eq_self (targets : List CleanupTarget)
     (unique : targets.Nodup)
     : uniqueCleanupTargets targets = targets := by
-  have fold (remaining initial : List CleanupTarget) (unique : (initial ++ remaining).Nodup)
+  have fold (remaining initial : List CleanupTarget)
+      (unique : (initial ++ remaining).Nodup)
       : remaining.foldl insertTarget initial = initial ++ remaining := by
     induction remaining generalizing initial with
     | nil => simp

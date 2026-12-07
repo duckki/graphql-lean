@@ -47,9 +47,9 @@ theorem State.addGroups_rootGroups (queue : State) (groups : List Group)
               else
                 node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registrationFold (more : List Group) :
-      ∀ current, (more.foldl State.addGroup current).rootGroups
-        = current.rootGroups := by
+  have registrationFold (more : List Group)
+      : ∀ current,
+          (more.foldl State.addGroup current).rootGroups = current.rootGroups := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -61,9 +61,8 @@ theorem State.addGroups_rootGroups (queue : State) (groups : List Group)
     split
     · rfl
     · split <;> rfl
-  have linkFold (more : List Group) :
-      ∀ current, (more.foldl linkStep current).rootGroups
-        = current.rootGroups := by
+  have linkFold (more : List Group)
+      : ∀ current, (more.foldl linkStep current).rootGroups = current.rootGroups := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -98,8 +97,8 @@ theorem State.addTask_rootGroups (queue : State) (task : Task)
     split
     · rfl
     · split <;> rfl
-  have foldRoots (more : List Execution.DeliveryNode) :
-      ∀ current, (more.foldl step current).rootGroups = current.rootGroups := by
+  have foldRoots (more : List Execution.DeliveryNode)
+      : ∀ current, (more.foldl step current).rootGroups = current.rootGroups := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>
@@ -129,9 +128,9 @@ theorem State.maybeIntegrateWork_rootGroups (queue : State) (newWork : Work)
     : (queue.maybeIntegrateWork newWork parentTask).1.rootGroups = queue.rootGroups := by
   let withGroups := (queue.addGroups newWork.groups).1
   let withTasks := newWork.tasks.foldl State.addTask withGroups
-  have taskFold (more : List Task) :
-      ∀ current, (more.foldl State.addTask current).rootGroups
-        = current.rootGroups := by
+  have taskFold (more : List Task)
+      : ∀ current,
+          (more.foldl State.addTask current).rootGroups = current.rootGroups := by
     induction more with
     | nil => intro current; rfl
     | cons task rest ih =>
@@ -177,9 +176,9 @@ theorem State.addGroups_includesRefs (queue : State) (groups : List Group)
               else
                 node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have registrationFold (more : List Group) :
-      ∀ current : State,
-        current.GroupRefsIncluded (more.foldl State.addGroup current) := by
+  have registrationFold (more : List Group)
+      : ∀ current : State,
+          current.GroupRefsIncluded (more.foldl State.addGroup current) := by
     induction more with
     | nil => intro current ref member; exact member
     | cons group rest ih =>
@@ -197,8 +196,8 @@ theorem State.addGroups_includesRefs (queue : State) (groups : List Group)
         intro ref member
         rw [State.putGroupNode_refs]
         exact member
-  have linkFold (more : List Group) :
-      ∀ current : State, current.GroupRefsIncluded (more.foldl linkStep current) := by
+  have linkFold (more : List Group)
+      : ∀ current : State, current.GroupRefsIncluded (more.foldl linkStep current) := by
     induction more with
     | nil => intro current ref member; exact member
     | cons group rest ih =>
@@ -235,8 +234,8 @@ theorem State.addTask_includesRefs (queue : State) (task : Task)
       · intro ref member
         rw [State.putGroupNode_refs]
         exact member
-  have foldRefs (more : List Execution.DeliveryNode) :
-      ∀ current : State, current.GroupRefsIncluded (more.foldl step current) := by
+  have foldRefs (more : List Execution.DeliveryNode)
+      : ∀ current : State, current.GroupRefsIncluded (more.foldl step current) := by
     induction more with
     | nil => intro current ref member; exact member
     | cons group rest ih =>
@@ -261,9 +260,9 @@ theorem State.maybeIntegrateWork_includesRefs (queue : State)
     : queue.GroupRefsIncluded (queue.maybeIntegrateWork newWork parentTask).1 := by
   let withGroups := (queue.addGroups newWork.groups).1
   let withTasks := newWork.tasks.foldl State.addTask withGroups
-  have taskFold (more : List Task) :
-      ∀ current : State,
-        current.GroupRefsIncluded (more.foldl State.addTask current) := by
+  have taskFold (more : List Task)
+      : ∀ current : State,
+          current.GroupRefsIncluded (more.foldl State.addTask current) := by
     induction more with
     | nil => intro current ref member; exact member
     | cons task rest ih =>
@@ -444,9 +443,9 @@ theorem State.RootTaskLinkedOn.taskFailure
           exact currentLinked node (List.mem_of_find?_eq_some found) rootMember refMember
         · subst target
           exact currentLinked old oldMember rootMember refMember
-  have foldLinked (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.RootTaskLinkedOn occurrence refs
+  have foldLinked (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.RootTaskLinkedOn occurrence refs
           → (groups.foldl step acc).1.RootTaskLinkedOn occurrence refs := by
     induction groups with
     | nil => intro acc currentLinked; exact currentLinked
@@ -499,10 +498,9 @@ theorem State.RootGroupsPresent.taskFailure
       · intro ref rootMember
         rw [State.putGroupNode_refs]
         exact currentPresent ref rootMember
-  have foldPresent (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.RootGroupsPresent
-          → (groups.foldl step acc).1.RootGroupsPresent := by
+  have foldPresent (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.RootGroupsPresent → (groups.foldl step acc).1.RootGroupsPresent := by
     induction groups with
     | nil => intro acc currentPresent; exact currentPresent
     | cons group rest ih =>
@@ -555,11 +553,10 @@ theorem State.taskFailure_startedSurvivor (queue : State)
       · unfold State.finishGroupFailure at nodeMember
         exact (List.mem_filter.mp nodeMember).1
       · exact nodeMember
-  have foldSubset (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
+  have foldSubset (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
         ∀ {node : TaskNode},
-          node ∈ (groups.foldl step acc).1.taskNodes
-            → node ∈ acc.1.taskNodes := by
+          node ∈ (groups.foldl step acc).1.taskNodes → node ∈ acc.1.taskNodes := by
     induction groups with
     | nil => intro acc node nodeMember; exact nodeMember
     | cons group rest ih =>
@@ -613,8 +610,8 @@ theorem State.addTask_startedOldOrNew (queue : State) (task : Task)
     split
     · rfl
     · split <;> rfl
-  have foldNodes (more : List Execution.DeliveryNode) :
-      ∀ current, (more.foldl step current).taskNodes = current.taskNodes := by
+  have foldNodes (more : List Execution.DeliveryNode)
+      : ∀ current, (more.foldl step current).taskNodes = current.taskNodes := by
     induction more with
     | nil => intro current; rfl
     | cons group rest ih =>

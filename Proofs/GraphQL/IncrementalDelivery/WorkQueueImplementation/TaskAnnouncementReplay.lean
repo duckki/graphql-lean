@@ -141,10 +141,12 @@ private theorem AnnouncementFacts.taskSuccess {work seen queue}
         have loop (groups : List Execution.DeliveryNode)
             (acc : State × List WorkQueueEvent × NewWork)
             (prior : AnnouncementFacts work seen acc.1)
-            (notices : acc.2.2.newGroups.map Execution.DeliveryNode.ref
-              = acc.2.1.flatMap rawGroupNoticeRefs)
+            (notices
+              : acc.2.2.newGroups.map Execution.DeliveryNode.ref
+                = acc.2.1.flatMap rawGroupNoticeRefs)
             : AnnouncementFacts work seen (groups.foldl successGroupStep acc).1
-              ∧ (groups.foldl successGroupStep acc).2.2.newGroups.map Execution.DeliveryNode.ref
+              ∧ (groups.foldl successGroupStep acc).2.2.newGroups.map
+                  Execution.DeliveryNode.ref
                 = (groups.foldl successGroupStep acc).2.1.flatMap rawGroupNoticeRefs := by
           induction groups generalizing acc with
           | nil => exact ⟨prior, notices⟩
@@ -190,9 +192,13 @@ private theorem AnnouncementFacts.streamItems {work seen queue}
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams,
       acc.2.2.2 ++ [item.value])
   have loop (more : List StreamItem) (subset : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : AnnouncementFacts work (seen ++ acc.2.1.map Execution.DeliveryNode.ref) acc.1)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior
+        : AnnouncementFacts work (seen ++ acc.2.1.map Execution.DeliveryNode.ref) acc.1)
       : AnnouncementFacts work
           (seen ++ (more.foldl step acc).2.1.map Execution.DeliveryNode.ref)
           (more.foldl step acc).1 := by

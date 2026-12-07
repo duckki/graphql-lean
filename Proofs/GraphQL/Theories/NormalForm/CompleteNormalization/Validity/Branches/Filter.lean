@@ -358,14 +358,14 @@ theorem selectionSetValidInCurrentScope_withoutFieldSelectionsWithResponseName
         -> selectionSetValidInCurrentScope schema variableDefinitions parentType
             (withoutFieldSelectionsWithResponseName schema responseName
               selectionSet) := by
-  have hmain :
-      ∀ n selectionSet parentType,
-        SelectionSet.size selectionSet = n ->
-        selectionSetValidInCurrentScope schema variableDefinitions parentType
-          selectionSet ->
-        selectionSetValidInCurrentScope schema variableDefinitions parentType
-          (withoutFieldSelectionsWithResponseName schema responseName
-            selectionSet) := by
+  have hmain
+      : ∀ n selectionSet parentType,
+          SelectionSet.size selectionSet = n
+          -> selectionSetValidInCurrentScope schema variableDefinitions parentType
+              selectionSet
+          -> selectionSetValidInCurrentScope schema variableDefinitions parentType
+              (withoutFieldSelectionsWithResponseName schema responseName
+                selectionSet) := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>
@@ -833,15 +833,15 @@ theorem selectionSetFilteredCurrentSourceValid_withoutFieldSelectionsWithRespons
             parentType
             (withoutFieldSelectionsWithResponseName schema responseName
               selectionSet) := by
-  have hmain :
-      ∀ n selectionSet parentType,
-        SelectionSet.size selectionSet = n ->
-        selectionSetFilteredCurrentSourceValid schema variableDefinitions
-          parentType selectionSet ->
-        selectionSetFilteredCurrentSourceValid schema variableDefinitions
-          parentType
-          (withoutFieldSelectionsWithResponseName schema responseName
-            selectionSet) := by
+  have hmain
+      : ∀ n selectionSet parentType,
+          SelectionSet.size selectionSet = n
+          -> selectionSetFilteredCurrentSourceValid schema variableDefinitions
+              parentType selectionSet
+          -> selectionSetFilteredCurrentSourceValid schema variableDefinitions
+              parentType
+              (withoutFieldSelectionsWithResponseName schema responseName
+                selectionSet) := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>
@@ -1304,13 +1304,13 @@ theorem selectionSetFilteredReturnLookupValid_withoutFieldSelectionsWithResponse
         -> selectionSetFilteredReturnLookupValid schema parentType
             (withoutFieldSelectionsWithResponseName schema responseName
               selectionSet) := by
-  have hmain :
-      ∀ n selectionSet parentType,
-        SelectionSet.size selectionSet = n ->
-        selectionSetFilteredReturnLookupValid schema parentType selectionSet ->
-        selectionSetFilteredReturnLookupValid schema parentType
-          (withoutFieldSelectionsWithResponseName schema responseName
-            selectionSet) := by
+  have hmain
+      : ∀ n selectionSet parentType,
+          SelectionSet.size selectionSet = n
+          -> selectionSetFilteredReturnLookupValid schema parentType selectionSet
+          -> selectionSetFilteredReturnLookupValid schema parentType
+              (withoutFieldSelectionsWithResponseName schema responseName
+                selectionSet) := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>
@@ -3197,15 +3197,15 @@ theorem selectionSetBoolTypeConditionFeasible_withoutFieldSelectionsWithResponse
             boolCase
             (withoutFieldSelectionsWithResponseName schema responseName
               selectionSet) := by
-  have hmain :
-      ∀ n selectionSet parentType typeConditions,
-        SelectionSet.size selectionSet = n ->
-        selectionSetBoolTypeConditionFeasibleInCase schema parentType
-          typeConditions boolCase selectionSet ->
-        selectionSetBoolTypeConditionFeasibleInCase schema parentType
-          typeConditions boolCase
-          (withoutFieldSelectionsWithResponseName schema responseName
-            selectionSet) := by
+  have hmain
+      : ∀ n selectionSet parentType typeConditions,
+          SelectionSet.size selectionSet = n
+          -> selectionSetBoolTypeConditionFeasibleInCase schema parentType
+              typeConditions boolCase selectionSet
+          -> selectionSetBoolTypeConditionFeasibleInCase schema parentType
+              typeConditions boolCase
+              (withoutFieldSelectionsWithResponseName schema responseName
+                selectionSet) := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>

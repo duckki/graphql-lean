@@ -84,18 +84,23 @@ theorem State.PublicationInventory.taskSuccess_memberships {queue : State}
         intro child childMember same
         exact childrenFresh child childMember
           (List.mem_map.mpr ⟨publication, member, same⟩)
-      have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-          (prior : ∃ added : List ObjectPublication,
-            added.map Prod.snd = acc.2.1.flatMap WorkQueueEvent.objectValues
-            ∧ acc.1.PublicationInventory property (published ++ added)
-            ∧ ∀ publication ∈ published ++ added, acc.1.TaskMembershipAbsent publication.1)
+      have loop (groups : List Execution.DeliveryNode)
+          (acc : State × List WorkQueueEvent × NewWork)
+          (prior
+            : ∃ added : List ObjectPublication,
+                added.map Prod.snd = acc.2.1.flatMap WorkQueueEvent.objectValues
+                ∧ acc.1.PublicationInventory property (published ++ added)
+                ∧ ∀ publication ∈ published ++ added,
+                    acc.1.TaskMembershipAbsent publication.1)
           : ∃ added : List ObjectPublication,
-            added.map Prod.snd = (groups.foldl successGroupStep acc).2.1.flatMap
-              WorkQueueEvent.objectValues
-            ∧ (groups.foldl successGroupStep acc).1.PublicationInventory property
-                (published ++ added)
-            ∧ ∀ publication ∈ published ++ added,
-                (groups.foldl successGroupStep acc).1.TaskMembershipAbsent publication.1 := by
+              added.map Prod.snd
+                = (groups.foldl successGroupStep acc).2.1.flatMap
+                    WorkQueueEvent.objectValues
+              ∧ (groups.foldl successGroupStep acc).1.PublicationInventory property
+                  (published ++ added)
+              ∧ ∀ publication ∈ published ++ added,
+                  (groups.foldl successGroupStep acc).1.TaskMembershipAbsent
+                    publication.1 := by
         induction groups generalizing acc with
         | nil => exact prior
         | cons group rest ih =>
@@ -194,8 +199,11 @@ theorem State.PublicationInventory.streamItems_memberships {queue : State}
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (rest : List StreamItem) (included : rest.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (prior : acc.1.PublicationInventory property published)
       (excluded : ∀ publication ∈ published, acc.1.TaskMembershipAbsent publication.1)
       : (rest.foldl step acc).1.PublicationInventory property published

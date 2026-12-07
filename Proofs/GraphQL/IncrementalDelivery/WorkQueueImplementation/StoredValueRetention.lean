@@ -35,9 +35,12 @@ theorem State.startNewWork_lookup_existing {queue : State} {occurrence node}
     (found : queue.taskNode? occurrence = some node) (released : NewWork)
     : (queue.startNewWork released).taskNode? occurrence = some node := by
   have foldLookup {α : Type} (step : State → α → State)
-      (preserves : ∀ current item, current.taskNode? occurrence = some node →
-        (step current item).taskNode? occurrence = some node)
-      (items : List α) (current : State) (prior : current.taskNode? occurrence = some node)
+      (preserves
+        : ∀ current item,
+            current.taskNode? occurrence = some node
+            → (step current item).taskNode? occurrence = some node)
+      (items : List α) (current : State)
+      (prior : current.taskNode? occurrence = some node)
       : (items.foldl step current).taskNode? occurrence = some node := by
     induction items generalizing current with
     | nil => exact prior

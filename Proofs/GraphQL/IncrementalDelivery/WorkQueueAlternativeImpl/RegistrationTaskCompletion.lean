@@ -99,8 +99,9 @@ theorem State.addTask_complete_eq_reference {state : State} {work : Work}
         ↓reduceIte, lookup]
     | some found => simp only [Option.isSome_some, Option.isNone_some, ↓reduceIte,
         Bool.false_eq_true]
-  · have unselected : task.groups.any (fun group => state.queue.rootGroups.contains group.ref)
-        = false := by
+  · have unselected
+        : task.groups.any (fun group => state.queue.rootGroups.contains group.ref)
+          = false := by
       cases selected
             : task.groups.any
                 (fun group => state.queue.rootGroups.contains group.ref) with

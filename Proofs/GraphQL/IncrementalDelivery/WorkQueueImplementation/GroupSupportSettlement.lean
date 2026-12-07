@@ -5,7 +5,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.GroupPublicati
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 /-- Successful and failed group closures name supported refs; other events are unchecked.
@@ -330,8 +331,11 @@ theorem State.GroupRefSupport.streamItems_support {queue : State} {supported}
     (pruned.startNewWork { newWork with newGroups := nonempty },
       acc.2.1 ++ nonempty, acc.2.2.1 ++ newWork.newStreams, acc.2.2.2 ++ [item.value])
   have loop (more : List StreamItem) (subset : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (known : acc.1.GroupRefSupport supported)
       : (more.foldl step acc).1.GroupRefSupport supported := by
     induction more generalizing acc with

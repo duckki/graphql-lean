@@ -203,13 +203,18 @@ theorem createWorkQueue_runNormalized_groupSupport {work : Execution.Work}
             event := by
   have loop (more : List (List GraphEvent)) (acc : NormalizedAcc)
       (known : ReplaySupport work acc.1)
-      (outputs : ∀ event ∈ acc.2.2.flatten, GroupClosureRefSupported
-        (fun ref => ∃ dependencies, NodeHasDependencies work ref .group dependencies) event)
+      (outputs
+        : ∀ event ∈ acc.2.2.flatten,
+            GroupClosureRefSupported
+              (fun ref =>
+                ∃ dependencies, NodeHasDependencies work ref .group dependencies) event)
       (matching : ∀ batch ∈ more, ∀ event ∈ batch, event.MatchesWork work)
       : ReplaySupport work (more.foldl normalizedStep acc).1
-        ∧ ∀ event ∈ (more.foldl normalizedStep acc).2.2.flatten, GroupClosureRefSupported
-          (fun ref => ∃ dependencies, NodeHasDependencies work ref .group dependencies)
-          event := by
+        ∧ ∀ event ∈ (more.foldl normalizedStep acc).2.2.flatten,
+            GroupClosureRefSupported
+              (fun ref =>
+                ∃ dependencies, NodeHasDependencies work ref .group dependencies)
+              event := by
     induction more generalizing acc with
     | nil => exact ⟨known, outputs⟩
     | cons batch rest ih =>

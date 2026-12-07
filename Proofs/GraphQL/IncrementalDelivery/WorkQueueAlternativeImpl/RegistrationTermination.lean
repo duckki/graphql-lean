@@ -102,7 +102,8 @@ theorem State.handleGraphEvents_flagsAligned (state : State) (batch : List Graph
   have loop (events : List GraphEvent) (acc : GraphBatchResult)
       (same : acc.state.stopped = acc.state.queue.terminated)
       : (events.foldl GraphBatchResult.handleGraphEvent acc).state.stopped
-        = (events.foldl GraphBatchResult.handleGraphEvent acc).state.queue.terminated := by
+        = (events.foldl GraphBatchResult.handleGraphEvent
+            acc).state.queue.terminated := by
     induction events generalizing acc with
     | nil => exact same
     | cons event rest ih =>

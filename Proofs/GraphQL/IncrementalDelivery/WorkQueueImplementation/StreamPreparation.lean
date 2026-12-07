@@ -45,9 +45,13 @@ theorem State.preparedStreamItems_preserves (property : State → Prop)
           item ∈ items → property current → property (current.integrateStreamItem item))
     : property (queue.preparedStreamItems items) := by
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : property acc.1) : property (more.foldl streamItemStep acc).1 := by
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior : property acc.1)
+      : property (more.foldl streamItemStep acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

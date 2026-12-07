@@ -45,9 +45,10 @@ theorem ownsCompletion_streamPrefix {containers : Bool} {path : ResponsePath}
             work :=
               .combine (initial.catchNull ResponseValue.list).work (.stream node items)
         } := by
-  have hprefix : OwnsCompletion containers (value containers path)
-      (fun p => p = path ∨ UnderItemRange path 0 finish p)
-      (initial.catchNull ResponseValue.list) := by
+  have hprefix
+      : OwnsCompletion containers (value containers path)
+          (fun p => p = path ∨ UnderItemRange path 0 finish p)
+          (initial.catchNull ResponseValue.list) := by
     obtain ⟨s, hs, ho⟩ := hi
     refine ⟨s, by simpa only [Completion.catchNull, he] using hs, ?_⟩
     simp only [he, result] at ho

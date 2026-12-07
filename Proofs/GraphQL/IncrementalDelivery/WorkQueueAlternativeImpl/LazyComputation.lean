@@ -188,11 +188,14 @@ theorem CachedComputation.run_invocationBounds (state : CachedComputation value 
     : (state.run actions).2.countP ComputationEffect.isEvaluation ≤ state.evaluationCredit
       ∧ (state.run actions).2.countP ComputationEffect.isAbortCallback
         ≤ state.abortCredit := by
-  have accounting : ∀ (state : CachedComputation value error),
-      (state.run actions).2.countP ComputationEffect.isEvaluation + (state.run actions).1.evaluationCredit
-        ≤ state.evaluationCredit
-      ∧ (state.run actions).2.countP ComputationEffect.isAbortCallback + (state.run actions).1.abortCredit
-        = state.abortCredit := by
+  have accounting
+      : ∀ (state : CachedComputation value error),
+          (state.run actions).2.countP ComputationEffect.isEvaluation
+              + (state.run actions).1.evaluationCredit
+            ≤ state.evaluationCredit
+          ∧ (state.run actions).2.countP ComputationEffect.isAbortCallback
+              + (state.run actions).1.abortCredit
+            = state.abortCredit := by
     intro state
     induction actions generalizing state with
     | nil => simp [CachedComputation.run]

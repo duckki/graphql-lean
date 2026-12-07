@@ -112,8 +112,10 @@ theorem State.startNewWork_lookup_existing {state : State} {occurrence node}
       apply ReferenceWorkQueue.State.startNewWork_lookup_existing _ roots
       have loop (tasks : List ReferenceWorkQueue.Task) (queue : Kernel)
           (prior : queue.taskNode? occurrence = some node)
-          : (tasks.foldl (fun current task => current.startTask task.occurrence) queue).taskNode?
-            occurrence = some node := by
+          : (tasks.foldl (fun current task => current.startTask task.occurrence)
+              queue).taskNode?
+              occurrence
+            = some node := by
         induction tasks generalizing queue with
         | nil => exact prior
         | cons task rest ih =>

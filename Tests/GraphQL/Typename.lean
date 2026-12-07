@@ -96,19 +96,18 @@ def operation : Operation :=
 def expected : Response :=
   {
     data :=
-      .object
-        [
-          ("kind", .scalar "Query"),
-          ("included", .scalar "Query"),
-          ("node", .object [("kind", .scalar "Person")]),
-          ("search", .object [("kind", .scalar "Dog")]),
-          (
-            "nodes",
-            .list
-              [.object [("kind", .scalar "Person")], .object [("kind", .scalar "Dog")]]
-          ),
-          ("__typename", .scalar "ordinary")
-        ]
+      .object [
+        ("kind", .scalar "Query"),
+        ("included", .scalar "Query"),
+        ("node", .object [("kind", .scalar "Person")]),
+        ("search", .object [("kind", .scalar "Dog")]),
+        ("nodes",
+          .list [
+            .object [("kind", .scalar "Person")],
+            .object [("kind", .scalar "Dog")]
+          ]),
+        ("__typename", .scalar "ordinary")
+      ]
   }
 
 theorem object_selection_valid

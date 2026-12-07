@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.RegisteredTask
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -79,17 +80,18 @@ theorem State.StartedTasksRegistered.addGroups
         | some node =>
             simp only [found]
             exact currentRegistered.putGroupNode _
-  have foldLink (more : List Group) :
-      ∀ current, current.StartedTasksRegistered
-        → (more.foldl linkStep current).StartedTasksRegistered := by
+  have foldLink (more : List Group)
+      : ∀ current,
+          current.StartedTasksRegistered
+          → (more.foldl linkStep current).StartedTasksRegistered := by
     induction more with
     | nil => intro current currentRegistered; exact currentRegistered
     | cons group rest ih =>
         intro current currentRegistered
         exact ih (linkStep current group)
           (linkRegistered current group currentRegistered)
-  have withGroups (more : List Group) :
-      (more.foldl State.addGroup queue).StartedTasksRegistered := by
+  have withGroups (more : List Group)
+      : (more.foldl State.addGroup queue).StartedTasksRegistered := by
     induction more generalizing queue with
     | nil => exact registered
     | cons group rest ih =>
@@ -129,10 +131,12 @@ theorem State.StartedTasksRegistered.addTask
     · split
       · exact ⟨currentRegistered, taskMember⟩
       · exact ⟨currentRegistered.putGroupNode _, taskMember⟩
-  have foldRegistered (groups : List Execution.DeliveryNode) :
-      ∀ current, current.StartedTasksRegistered → task ∈ current.tasks
-        → (groups.foldl step current).StartedTasksRegistered
-          ∧ task ∈ (groups.foldl step current).tasks := by
+  have foldRegistered (groups : List Execution.DeliveryNode)
+      : ∀ current,
+          current.StartedTasksRegistered
+          → task ∈ current.tasks
+          → (groups.foldl step current).StartedTasksRegistered
+            ∧ task ∈ (groups.foldl step current).tasks := by
     induction groups with
     | nil =>
         intro current currentRegistered taskMember
@@ -197,9 +201,10 @@ theorem State.StartedTasksRegistered.maybeIntegrateWork
     : (queue.maybeIntegrateWork newWork parentTask).1.StartedTasksRegistered := by
   let withGroups := (queue.addGroups newWork.groups).1
   let withTasks := newWork.tasks.foldl State.addTask withGroups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.StartedTasksRegistered
-        → (tasks.foldl State.addTask current).StartedTasksRegistered := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.StartedTasksRegistered
+          → (tasks.foldl State.addTask current).StartedTasksRegistered := by
     induction tasks with
     | nil => intro current currentRegistered; exact currentRegistered
     | cons task rest ih =>
@@ -218,7 +223,8 @@ theorem State.StartedTasksRegistered.pruneEmptyGroups
   have loop (fuel : Nat) (current : State)
       (remaining kept : List Execution.DeliveryNode)
       (currentRegistered : current.StartedTasksRegistered)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.StartedTasksRegistered := by
+      : (State.pruneEmptyGroups.go fuel current remaining
+          kept).1.StartedTasksRegistered := by
     induction fuel generalizing current remaining kept with
     | zero => exact currentRegistered
     | succ fuel ih =>
@@ -259,9 +265,10 @@ theorem State.StartedTasksRegistered.startGroup
   split
   · exact registered
   · rename_i node found
-    have foldStart (tasks : List Occurrence) :
-        ∀ current, current.StartedTasksRegistered
-          → (tasks.foldl State.startTask current).StartedTasksRegistered := by
+    have foldStart (tasks : List Occurrence)
+        : ∀ current,
+            current.StartedTasksRegistered
+            → (tasks.foldl State.startTask current).StartedTasksRegistered := by
       induction tasks with
       | nil => intro current currentRegistered; exact currentRegistered
       | cons task rest ih =>
@@ -288,17 +295,19 @@ theorem State.StartedTasksRegistered.startNewWork
   let streams := newWork.newStreams.map Execution.DeliveryNode.ref
   let current : State := { queue with rootGroups := queue.rootGroups ++ groups }
   have currentRegistered : current.StartedTasksRegistered := registered
-  have groupFold (refs : NodeRefs) :
-      ∀ state, state.StartedTasksRegistered
-        → (refs.foldl State.startGroup state).StartedTasksRegistered := by
+  have groupFold (refs : NodeRefs)
+      : ∀ state,
+          state.StartedTasksRegistered
+          → (refs.foldl State.startGroup state).StartedTasksRegistered := by
     induction refs with
     | nil => intro state stateRegistered; exact stateRegistered
     | cons ref rest ih =>
         intro state stateRegistered
         exact ih (state.startGroup ref) (stateRegistered.startGroup ref)
-  have streamFold (refs : NodeRefs) :
-      ∀ state, state.StartedTasksRegistered
-        → (refs.foldl State.startStream state).StartedTasksRegistered := by
+  have streamFold (refs : NodeRefs)
+      : ∀ state,
+          state.StartedTasksRegistered
+          → (refs.foldl State.startStream state).StartedTasksRegistered := by
     induction refs with
     | nil => intro state stateRegistered; exact stateRegistered
     | cons ref rest ih =>
@@ -385,9 +394,9 @@ theorem State.StartedTasksRegistered.finishGroupSuccess
     split
     · exact currentRegistered
     · exact currentRegistered.removeTask occurrence
-  have foldRegistered (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.StartedTasksRegistered
+  have foldRegistered (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.StartedTasksRegistered
           → (tasks.foldl step acc).1.StartedTasksRegistered := by
     induction tasks with
     | nil => intro acc currentRegistered; exact currentRegistered
@@ -504,9 +513,9 @@ theorem State.StartedTasksRegistered.taskSuccess
       split
       · exact decremented.finishGroupSuccess _
       · exact decremented
-  have releaseFold (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.StartedTasksRegistered
+  have releaseFold (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.StartedTasksRegistered
           → (groups.foldl releaseStep acc).1.StartedTasksRegistered := by
     induction groups with
     | nil => intro acc currentRegistered; exact currentRegistered
@@ -577,9 +586,9 @@ theorem State.StartedTasksRegistered.taskFailure
           exact currentRegistered.finishGroupFailure node errors
         · simp only [started]
           exact currentRegistered.putGroupNode _
-  have foldRegistered (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.StartedTasksRegistered
+  have foldRegistered (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.StartedTasksRegistered
           → (groups.foldl step acc).1.StartedTasksRegistered := by
     induction groups with
     | nil => intro acc currentRegistered; exact currentRegistered
@@ -627,10 +636,13 @@ theorem State.StartedTasksRegistered.streamItems
     have prunedRegistered : pruned.1.StartedTasksRegistered :=
       integratedRegistered.pruneEmptyGroups integrated.2.newGroups
     exact prunedRegistered.startNewWork { integrated.2 with newGroups := pruned.2 }
-  have foldRegistered (more : List StreamItem) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.StartedTasksRegistered
+  have foldRegistered (more : List StreamItem)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.StartedTasksRegistered
           → (more.foldl step acc).1.StartedTasksRegistered := by
     induction more with
     | nil => intro acc currentRegistered; exact currentRegistered
@@ -678,9 +690,9 @@ theorem State.StartedTasksRegistered.handleGraphEvents
     let (current, outputs) := acc
     let (next, produced) := current.handleGraphEvent event
     (next, outputs ++ produced)
-  have foldRegistered (events : List GraphEvent) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.StartedTasksRegistered
+  have foldRegistered (events : List GraphEvent)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.StartedTasksRegistered
           → (events.foldl step acc).1.StartedTasksRegistered := by
     induction events with
     | nil => intro acc currentRegistered; exact currentRegistered
@@ -723,9 +735,10 @@ theorem State.runNormalized_startedTasksRegistered
         dsimp only
         simp only [outcome]
         split <;> exact nextRegistered
-  have foldRegistered (more : List (List GraphEvent)) :
-      ∀ acc : NormalizedAcc, acc.1.StartedTasksRegistered
-        → (more.foldl normalizedStep acc).1.StartedTasksRegistered := by
+  have foldRegistered (more : List (List GraphEvent))
+      : ∀ acc : NormalizedAcc,
+          acc.1.StartedTasksRegistered
+          → (more.foldl normalizedStep acc).1.StartedTasksRegistered := by
     induction more with
     | nil => intro acc currentRegistered; exact currentRegistered
     | cons batch rest ih =>

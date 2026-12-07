@@ -102,12 +102,13 @@ mutual
           · rcases collectFields_entry_runtimeField schema values collectParent runtimeType
               identity hobject rest responseName field htail with ⟨directives, hmem⟩
             exact ⟨directives, List.mem_append_right _ hmem⟩
-        have hcons : NormalForm.fieldSelectionsWithResponseNameInScope schema runtimeType
-            responseName (selection :: rest)
-            = NormalForm.fieldSelectionsWithResponseNameInScope schema runtimeType
-                responseName [selection]
-              ++ NormalForm.fieldSelectionsWithResponseNameInScope schema runtimeType
-                responseName rest := by
+        have hcons
+            : NormalForm.fieldSelectionsWithResponseNameInScope schema runtimeType
+                responseName (selection :: rest)
+              = NormalForm.fieldSelectionsWithResponseNameInScope schema runtimeType
+                  responseName [selection]
+                ++ NormalForm.fieldSelectionsWithResponseNameInScope schema runtimeType
+                    responseName rest := by
           cases selection with
           | field name fieldName arguments directives children =>
               simp only [NormalForm.fieldSelectionsWithResponseNameInScope]
@@ -216,8 +217,9 @@ theorem runtimeMergeSource_mergedExecutableFields
       : schema.typeIncludesObjectBool definition.outputType.namedType childRuntime = true)
     : NormalForm.runtimeMergeSource schema childRuntime
         (GraphQL.Execution.mergedFieldSelectionSet (field :: fields)) := by
-  have hrest : NormalForm.fieldSelectionsWithResponseNameInScope schema parentType responseName
-      (executableFieldSelections responseName fields)
+  have hrest
+      : NormalForm.fieldSelectionsWithResponseNameInScope schema parentType responseName
+          (executableFieldSelections responseName fields)
         = executableFieldSelections responseName fields := by
     clear hsource
     induction fields with
@@ -227,8 +229,9 @@ theorem runtimeMergeSource_mergedExecutableFields
         simpa [executableFieldSelections, executableFieldSelection,
           NormalForm.fieldSelectionsWithResponseNameInScope] using congrArg
             (executableFieldSelection responseName candidate :: ·) ih
-  have hmerged : NormalForm.mergeSelectionSets (executableFieldSelections responseName fields)
-      = GraphQL.Execution.mergedFieldSelectionSet fields := by
+  have hmerged
+      : NormalForm.mergeSelectionSets (executableFieldSelections responseName fields)
+        = GraphQL.Execution.mergedFieldSelectionSet fields := by
     clear hsource hrest
     induction fields with
     | nil => rfl

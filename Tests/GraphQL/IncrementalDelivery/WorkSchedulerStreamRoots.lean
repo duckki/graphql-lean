@@ -139,8 +139,9 @@ theorem together_items_once
     : ∃ publications : List ItemPublication,
         (publications.map Prod.fst).Nodup
         ∧ publications.map Prod.snd
-          = ((State.initialize (Work.fromExecution work)).runNormalized
-              [[.streamItems stream [item 0, item 1]]]).2.flatten.flatMap
+          = ((State.initialize (Work.fromExecution work)).runNormalized [
+              [.streamItems stream [item 0, item 1]]
+            ]).2.flatten.flatMap
               normalizedItemValues
         ∧ publications
           = [
@@ -184,8 +185,9 @@ all four child notices remain attached to the final singleton item atom.
 -/
 theorem together_atomic_batching
     : let outputs :=
-        ((State.initialize (Work.fromExecution work)).runNormalized
-          [[.streamItems stream [item 0, item 1]]]).2
+        ((State.initialize (Work.fromExecution work)).runNormalized [
+          [.streamItems stream [item 0, item 1]]
+        ]).2
       outputs.flatten.flatMap publicationAtoms
         = [
           .streamValues stream [⟨.object [], 0⟩] [] [],
@@ -203,8 +205,9 @@ merely a permutation or a duplicate-free set of possible source occurrences.
 -/
 theorem together_matching_keeps_item_order
     : let outputs :=
-        ((State.initialize (Work.fromExecution work)).runNormalized
-          [[.streamItems stream [item 0, item 1]]]).2
+        ((State.initialize (Work.fromExecution work)).runNormalized [
+          [.streamItems stream [item 0, item 1]]
+        ]).2
       ∃ annotated : List PublicationAnnotation,
         annotated.map Prod.snd = outputs.flatten.flatMap publicationAtoms
         ∧ (annotated.filterMap Prod.fst).Nodup

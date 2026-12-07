@@ -53,8 +53,9 @@ example
         [.item [.field "items"] (.scalar "same"), .item [.field "items"] (.scalar "same")]
         (.object [("items", .list [.scalar "initial"])])
       = some
-          (.object
-            [("items", .list [.scalar "initial", .scalar "same", .scalar "same"])]) := by
+          (.object [
+            ("items", .list [.scalar "initial", .scalar "same", .scalar "same"])
+          ]) := by
   rfl
 
 /-- Adjacent nonempty streamed payloads may coalesce without changing actual merging. -/

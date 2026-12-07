@@ -94,7 +94,8 @@ theorem State.StreamsSatisfy.taskSuccess_notices {queue : State} {property}
     (supplied : ∀ stream ∈ result.work.streams, property stream.node)
     : ∀ event ∈ (queue.taskSuccess occurrence result).2,
         event.StreamNoticesSatisfy property := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (registry : acc.1.StreamsSatisfy property)
       (notices : ∀ event ∈ acc.2.1, event.StreamNoticesSatisfy property)
       : (groups.foldl successGroupStep acc).1.StreamsSatisfy property
@@ -155,8 +156,12 @@ theorem State.StreamsSatisfy.streamItems_notices {queue : State} {property}
     let pruned := integrated.1.pruneEmptyGroups integrated.2.newGroups
     (pruned.1.startNewWork { integrated.2 with newGroups := pruned.2 },
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams, acc.2.2.2 ++ [item.value])
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (registry : acc.1.StreamsSatisfy property)
       (notices : ∀ node ∈ acc.2.2.1, property node)
       (inputs : ∀ item ∈ more, ∀ child ∈ item.work.streams, property child.node)
@@ -312,7 +317,8 @@ theorem createWorkQueue_runNormalized_streamNoticesLocated {work : Execution.Wor
         StreamNoticesSatisfy (StreamLocated work) event := by
   have loop (more : List (List GraphEvent)) (acc : NormalizedAcc)
       (registry : acc.1.StreamsSatisfy (StreamLocated work))
-      (notices : ∀ event ∈ acc.2.2.flatten, StreamNoticesSatisfy (StreamLocated work) event)
+      (notices
+        : ∀ event ∈ acc.2.2.flatten, StreamNoticesSatisfy (StreamLocated work) event)
       (sources : ∀ event ∈ more.flatten, event.MatchesWork work)
       : ∀ event ∈ (more.foldl normalizedStep acc).2.2.flatten,
           StreamNoticesSatisfy (StreamLocated work) event := by

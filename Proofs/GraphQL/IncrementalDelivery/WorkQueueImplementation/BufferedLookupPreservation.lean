@@ -19,9 +19,14 @@ theorem State.putTaskNode_lookup_other {queue : State} {occurrence node}
     : (queue.putTaskNode updated).taskNode? occurrence = some node := by
   have loop (nodes : List TaskNode)
       (lookup : nodes.find? (fun node => node.task.occurrence == occurrence) = some node)
-      : (nodes.map (fun old =>
-          if old.task.occurrence == updated.task.occurrence then updated else old)).find?
-            (fun node => node.task.occurrence == occurrence) = some node := by
+      : (nodes.map
+          (fun old =>
+            if old.task.occurrence == updated.task.occurrence then
+              updated
+            else
+              old)).find?
+          (fun node => node.task.occurrence == occurrence)
+        = some node := by
     induction nodes with
     | nil => cases lookup
     | cons head rest ih =>
@@ -85,11 +90,14 @@ theorem State.putTaskNode_lookup_same {queue : State} {occurrence node}
       (fun candidate => candidate.task.occurrence == occurrence) = _
   rw [same]
   have loop (nodes : List TaskNode)
-      (lookup : nodes.find? (fun candidate => candidate.task.occurrence == occurrence)
-        = some node)
-      : (nodes.map (fun old =>
-          if old.task.occurrence == occurrence then updated else old)).find?
-            (fun candidate => candidate.task.occurrence == occurrence) = some updated := by
+      (lookup
+        : nodes.find? (fun candidate => candidate.task.occurrence == occurrence)
+          = some node)
+      : (nodes.map
+          (fun old =>
+            if old.task.occurrence == occurrence then updated else old)).find?
+          (fun candidate => candidate.task.occurrence == occurrence)
+        = some updated := by
     induction nodes with
     | nil => cases lookup
     | cons head rest ih =>

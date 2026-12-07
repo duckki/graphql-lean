@@ -20,7 +20,8 @@ theorem groupInvalidated_cons_congr {work : Execution.Work}
     : GroupInvalidated work (occurrence :: before) ref
       ↔ GroupInvalidated work (occurrence :: after) ref := by
   have transfer {left right : List Occurrence}
-      (translate : ∀ ref, GroupInvalidated work left ref → GroupInvalidated work right ref)
+      (translate
+        : ∀ ref, GroupInvalidated work left ref → GroupInvalidated work right ref)
       {ref : NodeRef} (failure : GroupInvalidated work (occurrence :: left) ref)
       : GroupInvalidated work (occurrence :: right) ref := by
     induction failure with
@@ -42,7 +43,8 @@ theorem groupRecordInvalidated_congr {work : Execution.Work}
     (ref : NodeRef)
     : GroupRecordInvalidated work before ref ↔ GroupRecordInvalidated work after ref := by
   have transfer {left right : List Occurrence}
-      (translate : ∀ ref, GroupInvalidated work left ref → GroupInvalidated work right ref)
+      (translate
+        : ∀ ref, GroupInvalidated work left ref → GroupInvalidated work right ref)
       {ref : NodeRef} (failure : GroupRecordInvalidated work left ref)
       : GroupRecordInvalidated work right ref := by
     induction failure with

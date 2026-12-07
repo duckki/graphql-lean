@@ -107,7 +107,8 @@ Witness: each fold flush and the recursive release drain preserve the same shape
 theorem State.taskSuccess_publicationPairs (queue : State) (occurrence : Occurrence)
     (result : TaskResult)
     : GroupPublicationPairs (queue.taskSuccess occurrence result).2 := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (prior : GroupPublicationPairs acc.2.1)
       : GroupPublicationPairs (groups.foldl successGroupStep acc).2.1 := by
     induction groups generalizing acc with

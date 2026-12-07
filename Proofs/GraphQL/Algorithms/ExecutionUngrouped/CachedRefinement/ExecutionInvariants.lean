@@ -710,9 +710,8 @@ mutual
         let tail : Result (List (FieldCacheValue ObjectRef)) :=
           completeValueList schema resolvers variableValues fuel itemType
             selectionSet restValues remainingPrevious
-        have hprevious? :
-            ∀ previous,
-              previous? = some previous -> FieldCacheMergeReady previous := by
+        have hprevious?
+            : ∀ previous, previous? = some previous -> FieldCacheMergeReady previous := by
           cases previousValues with
           | nil =>
               intro previous hsome
@@ -723,9 +722,9 @@ mutual
                 simpa [previous?] using Option.some.inj hsome
               subst previousValue
               exact hpreviousValues previous (by simp)
-        have hremainingPrevious :
-            ∀ previous,
-              previous ∈ remainingPrevious -> FieldCacheMergeReady previous := by
+        have hremainingPrevious
+            : ∀ previous,
+                previous ∈ remainingPrevious -> FieldCacheMergeReady previous := by
           cases previousValues with
           | nil =>
               intro previous hmem
@@ -811,10 +810,10 @@ theorem visitFieldResult_cacheReady {ObjectRef : Type}
                     source (objectField? responseName output)
                     (executableField fieldName arguments selectionSet))) := by
   intro houtput
-  have hprevious :
-      ∀ previous,
-        objectField? responseName output = some previous
-        -> FieldCacheMergeReady previous := by
+  have hprevious
+      : ∀ previous,
+          objectField? responseName output = some previous
+          -> FieldCacheMergeReady previous := by
     intro previous hlookup
     cases output with
     | null => simp [objectField?] at hlookup

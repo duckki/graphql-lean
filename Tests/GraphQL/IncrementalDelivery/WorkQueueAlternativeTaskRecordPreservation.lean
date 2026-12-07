@@ -23,8 +23,8 @@ example : GeneratedDispatchResourcesRepresented :=
   GeneratedDispatchResourcesRepresented_holds
 
 private abbrev before :=
-  ((State.initialize SharedOwnerFailure.work).runNormalized
-    [[SharedOwnerFailure.parentSuccess]]).1
+  ((State.initialize
+      SharedOwnerFailure.work).runNormalized [[SharedOwnerFailure.parentSuccess]]).1
 
 private def stale : ResourceState :=
   fun target =>

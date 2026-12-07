@@ -1211,18 +1211,19 @@ theorem guardedFieldGroupIncludesWithFuel_complete
               rw [← hfields] at hrepresentative
               exact hrepresentative
       | succ responseFuel =>
-          have hregionTasks : ∀ region,
-              region ∈ guardedFieldGroupTypeRegions parentRegion left right
-              -> ∃ tasks,
-                  guardedFieldGroupRegionChildTasks? schema fixedExecutionParentType
-                      checkValues left right region
-                    = some tasks
-                  ∧ tasks.all
-                      (fun task =>
-                        guardedFieldChildIncludesBool schema responseFuel checkValues
-                          task.possibleTypes task.leftSelectionSet
-                          task.rightSelectionSet)
-                    = true := by
+          have hregionTasks
+              : ∀ region,
+                  region ∈ guardedFieldGroupTypeRegions parentRegion left right
+                  -> ∃ tasks,
+                      guardedFieldGroupRegionChildTasks? schema fixedExecutionParentType
+                          checkValues left right region
+                        = some tasks
+                      ∧ tasks.all
+                          (fun task =>
+                            guardedFieldChildIncludesBool schema responseFuel checkValues
+                              task.possibleTypes task.leftSelectionSet
+                              task.rightSelectionSet)
+                        = true := by
             intro region hregion
             cases region with
             | nil => exact ⟨[], rfl, rfl⟩
@@ -1243,21 +1244,26 @@ theorem guardedFieldGroupIncludesWithFuel_complete
                   | none => representativeRuntimeType :: rest
                 have hnodup : (baseLeftGroups.map Prod.fst).Nodup := by
                   exact executableFieldsAsGroup_keysNodup _ _
-                have hinclude : ∀ parentType,
-                    parentType ∈ parentTypes
-                    -> executableGroupsIncludeBool schema
-                        parentType
-                        (fun outputType leftSelectionSet rightSelectionSet =>
-                          guardedFieldChildIncludesBool schema responseFuel checkValues
-                            (schema.getPossibleTypes outputType.namedType)
-                            leftSelectionSet rightSelectionSet)
-                        baseLeftGroups baseRightGroups
-                      = true := by
+                have hinclude
+                    : ∀ parentType,
+                        parentType ∈ parentTypes
+                        -> executableGroupsIncludeBool schema
+                              parentType
+                              (fun outputType leftSelectionSet rightSelectionSet =>
+                                guardedFieldChildIncludesBool schema responseFuel
+                                  checkValues
+                                  (schema.getPossibleTypes outputType.namedType)
+                                  leftSelectionSet rightSelectionSet)
+                              baseLeftGroups baseRightGroups
+                            = true := by
                   intro parentType hparent
-                  obtain ⟨runtimeType, hruntime, hexecutionParent⟩ :
-                      ∃ runtimeType,
-                        runtimeType ∈ representativeRuntimeType :: rest
-                        ∧ fixedExecutionParentType.getD runtimeType = parentType := by
+                  obtain ⟨runtimeType, hruntime, hexecutionParent⟩ : ∃ runtimeType,
+                                                                      runtimeType
+                                                                        ∈ representativeRuntimeType
+                                                                          :: rest
+                                                                      ∧ fixedExecutionParentType.getD
+                                                                          runtimeType
+                                                                        = parentType := by
                     cases fixedExecutionParentType with
                     | none => exact ⟨parentType, hparent, rfl⟩
                     | some fixedParentType =>
@@ -1594,8 +1600,8 @@ theorem guardedFieldGroupCases_sound_runtime
   cases responseFuel with
   | zero =>
       unfold guardedFieldRuntimeGroupsIncludeBool
-      have hempty : guardedFieldRuntimeGroups variableValues
-          runtimeType rightGroups = [] := by
+      have hempty
+          : guardedFieldRuntimeGroups variableValues runtimeType rightGroups = [] := by
         unfold guardedFieldRuntimeGroups
         apply List.flatMap_eq_nil_iff.mpr
         intro right hright
@@ -1666,8 +1672,9 @@ theorem guardedFieldGroupCases_complete_runtime
             apply guardedFieldRuntimeGroup_component_mem variableValues
               runtimeType rightGroups right hright
             simp [executableFieldsAsGroup, hfields]
-          have hempty : guardedFieldRuntimeGroups variableValues
-              runtimeType rightGroups = [] := by
+          have hempty
+              : guardedFieldRuntimeGroups variableValues runtimeType rightGroups
+                = [] := by
             cases hgroups
                   : guardedFieldRuntimeGroups variableValues runtimeType rightGroups with
             | nil => rfl
@@ -1745,8 +1752,9 @@ theorem guardedFieldGroupCase_of_region_cases
           simp [guardedFieldGroupCaseIncludesBool, hrightFields,
             executableFieldsAsGroup, executableGroupsIncludeBool]
   | cons field rest =>
-      have hparent : runtimeType ∈
-          guardedFieldParentRegion schema fixedExecutionParentType left right := by
+      have hparent
+          : runtimeType
+            ∈ guardedFieldParentRegion schema fixedExecutionParentType left right := by
         cases hfixed : fixedExecutionParentType with
         | some parentType =>
             simpa [guardedFieldParentRegion, hfixed] using hfixedRuntime parentType hfixed
@@ -2058,8 +2066,10 @@ theorem guardedFieldGroupsIncludeWithFuel_sound_at_runtime
           simp [guardedFieldGroupCaseIncludesBool, hrightFields,
             executableFieldsAsGroup, executableGroupsIncludeBool]
   | cons field rest =>
-      have hparent : runtimeType ∈ guardedFieldParentRegion schema
-          fixedExecutionParentType (guardedFieldGroupFor leftGroups right) right := by
+      have hparent
+          : runtimeType
+            ∈ guardedFieldParentRegion schema fixedExecutionParentType
+                (guardedFieldGroupFor leftGroups right) right := by
         cases hfixed : fixedExecutionParentType with
         | some parentType =>
             simpa [guardedFieldParentRegion, hfixed] using hfixedRuntime parentType hfixed

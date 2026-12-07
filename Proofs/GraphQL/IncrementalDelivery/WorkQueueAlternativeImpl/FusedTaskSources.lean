@@ -152,7 +152,9 @@ theorem taskSuccess_phaseSource {state : State} {work : Work} {parents : Nat →
   let registered := stored.maybeIntegrateWork result.work (some incoming)
   let released := input.task.groups.foldl ReferenceWorkQueue.successGroupStep (registered.1.queue, [], {})
   let active := taskSuccessReadyPhase state incoming result input
-  have prepared : registrationSnapshot state.queue (.taskSuccess incoming result) = registered.1.queue := by
+  have prepared
+      : registrationSnapshot state.queue (.taskSuccess incoming result)
+        = registered.1.queue := by
     simp only [registrationSnapshot, foundInput, healthy, ↓reduceIte]
     cases state with
     | mk queue stopped =>

@@ -361,7 +361,8 @@ theorem State.PublicationInventory.streamItems_bufferedCoverage {queue : State}
         (current.maybeIntegrateWork item.work).2.newGroups
       rwa [(State.startNewWork_groupCore _ _).1]
   have loop (more : List StreamItem) (included : more.Subset items) (acc)
-      (prior : invariant acc.1) : invariant (more.foldl step acc).1 := by
+      (prior : invariant acc.1)
+      : invariant (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>
@@ -371,8 +372,7 @@ theorem State.PublicationInventory.streamItems_bufferedCoverage {queue : State}
     loop items (fun _ member => member) (queue, [], [], [])
       ⟨refs, live, registered, started, links, settled, children, inventory,
         (fun _ _ found => found), fun _ _ _ _ _ _ _ present => present⟩
-  have orderLoop (more : List StreamItem) (acc)
-      (prior : acc.1.GroupMembershipOrder)
+  have orderLoop (more : List StreamItem) (acc) (prior : acc.1.GroupMembershipOrder)
       : (more.foldl step acc).1.GroupMembershipOrder := by
     induction more generalizing acc with
     | nil => exact prior

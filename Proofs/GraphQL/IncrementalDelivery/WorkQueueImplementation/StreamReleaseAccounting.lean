@@ -180,13 +180,16 @@ theorem State.PublicationInventory.drainReadyGroups_streamRelease {queue : State
         ∧ StreamReleasePublications work added queue.drainReadyGroups.2 := by
   have loop (fuel : Nat) (current : State) (priorPublished : List ObjectPublication)
       (prior : current.PublicationInventory property priorPublished)
-      (ready : current.ChildStreamsSettled) (childLinks : current.ChildStreamsMatchWork work)
+      (ready : current.ChildStreamsSettled)
+      (childLinks : current.ChildStreamsMatchWork work)
       : ∃ added : List ObjectPublication,
           added.map Prod.snd
-            = (State.drainReadyGroups.go fuel current).2.flatMap WorkQueueEvent.objectValues
+            = (State.drainReadyGroups.go fuel current).2.flatMap
+                WorkQueueEvent.objectValues
           ∧ (State.drainReadyGroups.go fuel current).1.PublicationInventory property
               (priorPublished ++ added)
-          ∧ StreamReleasePublications work added (State.drainReadyGroups.go fuel current).2 := by
+          ∧ StreamReleasePublications work added
+              (State.drainReadyGroups.go fuel current).2 := by
     induction fuel generalizing current priorPublished with
     | zero =>
         exact ⟨
@@ -311,8 +314,9 @@ theorem State.PublicationInventory.taskSuccess_streamRelease {queue : State}
             added.map Prod.snd = acc.2.1.flatMap WorkQueueEvent.objectValues
             ∧ acc.1.PublicationInventory property (published ++ added)
             ∧ StreamReleasePublications work added acc.2.1
-      have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-          (prior : invariant acc) : invariant (groups.foldl successGroupStep acc) := by
+      have loop (groups : List Execution.DeliveryNode)
+          (acc : State × List WorkQueueEvent × NewWork) (prior : invariant acc)
+          : invariant (groups.foldl successGroupStep acc) := by
         induction groups generalizing acc with
         | nil => exact prior
         | cons group rest ih =>

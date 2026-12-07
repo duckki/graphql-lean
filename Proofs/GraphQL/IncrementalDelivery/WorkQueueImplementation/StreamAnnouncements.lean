@@ -44,7 +44,8 @@ theorem State.drainReadyGroups_streamRoots (queue : State)
   have loop (fuel : Nat) (current : State)
       : (State.drainReadyGroups.go fuel current).1.rootStreams.Subset
           (current.rootStreams
-            ++ (State.drainReadyGroups.go fuel current).2.flatMap rawStreamNoticeRefs) := by
+            ++ (State.drainReadyGroups.go fuel current).2.flatMap
+                rawStreamNoticeRefs) := by
     induction fuel generalizing current with
     | zero => intro ref member; exact List.mem_append_left _ member
     | succ fuel ih =>
@@ -91,12 +92,15 @@ theorem State.taskSuccess_streamRoots (queue : State) (occurrence : Occurrence)
   | some node =>
       let settled := queue.putTaskNode { node with value := some result.value }
       let integrated := settled.maybeIntegrateWork result.work (some occurrence)
-      have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+      have loop (groups : List Execution.DeliveryNode)
+          (acc : State × List WorkQueueEvent × NewWork)
           (same : acc.1.rootStreams = queue.rootStreams)
-          (notices : acc.2.2.newStreams.map Execution.DeliveryNode.ref
-            = acc.2.1.flatMap rawStreamNoticeRefs)
+          (notices
+            : acc.2.2.newStreams.map Execution.DeliveryNode.ref
+              = acc.2.1.flatMap rawStreamNoticeRefs)
           : (groups.foldl successGroupStep acc).1.rootStreams = queue.rootStreams
-            ∧ (groups.foldl successGroupStep acc).2.2.newStreams.map Execution.DeliveryNode.ref
+            ∧ (groups.foldl successGroupStep acc).2.2.newStreams.map
+                Execution.DeliveryNode.ref
               = (groups.foldl successGroupStep acc).2.1.flatMap rawStreamNoticeRefs := by
         induction groups generalizing acc with
         | nil => exact ⟨same, notices⟩
@@ -182,12 +186,18 @@ theorem State.streamItems_streamRoots (queue : State) (stream : Execution.Delive
     (pruned.1.startNewWork { integrated.2 with newGroups := pruned.2 },
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams,
       acc.2.2.2 ++ [item.value])
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : acc.1.rootStreams.Subset
-        (queue.rootStreams ++ acc.2.2.1.map Execution.DeliveryNode.ref))
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior
+        : acc.1.rootStreams.Subset
+            (queue.rootStreams ++ acc.2.2.1.map Execution.DeliveryNode.ref))
       : (more.foldl step acc).1.rootStreams.Subset
-          (queue.rootStreams ++ (more.foldl step acc).2.2.1.map Execution.DeliveryNode.ref) := by
+          (queue.rootStreams
+            ++ (more.foldl step acc).2.2.1.map Execution.DeliveryNode.ref) := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

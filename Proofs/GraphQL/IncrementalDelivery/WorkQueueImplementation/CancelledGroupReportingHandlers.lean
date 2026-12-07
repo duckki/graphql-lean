@@ -55,7 +55,8 @@ theorem State.CancelledRecordsReported.taskFailure
     acc.1.CancelledRecordsReported work (events ++ acc.2)
     ∧ acc.1.GroupNodesMatchWork work ∧ acc.1.ChildLinksCanonical parents
   have fold (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
-      (prior : invariant acc) : invariant (groups.foldl step acc) := by
+      (prior : invariant acc)
+      : invariant (groups.foldl step acc) := by
     induction groups generalizing acc with
     | nil => exact prior
     | cons group rest ih =>

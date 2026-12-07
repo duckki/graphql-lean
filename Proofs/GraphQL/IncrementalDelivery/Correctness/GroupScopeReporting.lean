@@ -49,11 +49,13 @@ theorem Explains.failed_group_scope_reported
     (known : NodeAt work node .group dependencies birth)
     (failed : NodeFailed work matching events failures node.ref)
     : FailureReportedFor events node.path := by
-  have reports : ∀ ref, ∀ node dependencies birth,
-      NodeAt work node .group dependencies birth
-      → node.ref = ref
-      → NodeFailed work matching events failures ref
-      → FailureReportedFor events node.path := by
+  have reports
+      : ∀ ref,
+        ∀ node dependencies birth,
+          NodeAt work node .group dependencies birth
+          → node.ref = ref
+          → NodeFailed work matching events failures ref
+          → FailureReportedFor events node.path := by
     intro ref
     induction ref using Nat.strongRecOn with
     | ind ref ih =>

@@ -158,11 +158,15 @@ theorem State.taskFailure_liveDescendant_absent
   have stepState (acc : State × List WorkQueueEvent) (group : Execution.DeliveryNode)
       : (step acc group).1 = acc.1
         ∨ (step acc group).1 = acc.1.removeGroup group.ref
-        ∨ ∃ node, acc.1.groupNode? group.ref = some node
-            ∧ (step acc group).1 = acc.1.putGroupNode
-                { node with
-                  pending := node.pending - 1
-                  failure := some (node.failure.getD 0 + errors) } := by
+        ∨ ∃ node,
+            acc.1.groupNode? group.ref = some node
+            ∧ (step acc group).1
+              = acc.1.putGroupNode
+                  {
+                    node with
+                      pending := node.pending - 1
+                      failure := some (node.failure.getD 0 + errors)
+                  } := by
     obtain ⟨current, events⟩ := acc
     cases nodeFound : current.groupNode? group.ref with
     | none => exact Or.inl (by simp [step, nodeFound])
@@ -234,8 +238,9 @@ theorem State.taskFailure_liveDescendant_absent
     obtain ⟨current, events⟩ := acc
     simpa [step, nodeFound, currentActive, cleared, State.finishGroupFailure, nodeRef]
       using removed
-  have foldCleared (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
-      (absent : cleared acc.1) : cleared (more.foldl step acc).1 := by
+  have foldCleared (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent) (absent : cleared acc.1)
+      : cleared (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact absent
     | cons group rest ih => exact ih (step acc group) (stepCleared acc group absent)

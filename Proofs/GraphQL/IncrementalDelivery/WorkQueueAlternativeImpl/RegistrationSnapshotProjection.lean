@@ -229,8 +229,9 @@ theorem referencePrefix_snapshotProjection {work : Work}
                 rw [← complete.1] at lookup
                 exact activation_buffered_lookup _ lookup stored
   | streamItems stream items =>
-      have same : registrationSnapshot queue (.streamItems stream items)
-          = eagerRegistrationSnapshot queue (.streamItems stream items) := by
+      have same
+          : registrationSnapshot queue (.streamItems stream items)
+            = eagerRegistrationSnapshot queue (.streamItems stream items) := by
         cases active : queue.rootStreams.contains stream.ref with
         | false => simp only [registrationSnapshot, eagerRegistrationSnapshot, active,
             Bool.false_eq_true, ↓reduceIte]

@@ -31,11 +31,12 @@ theorem cancellationReporting_of_availableTaskReporting
     {work w} (generated : ExecutedWork work)
     (available : AvailableTaskReporting work w)
     : CancellationReporting work w := by
-  have all : ∀ rank occurrence owners producer payload,
-      occurrence.dependencyRank = rank
-      → TaskAt work occurrence owners producer payload
-      → ¬Published w.matching w.events occurrence
-      → FailureReportedFor w.events payload.path := by
+  have all
+      : ∀ rank occurrence owners producer payload,
+          occurrence.dependencyRank = rank
+          → TaskAt work occurrence owners producer payload
+          → ¬Published w.matching w.events occurrence
+          → FailureReportedFor w.events payload.path := by
     intro rank
     induction rank using Nat.strongRecOn with
     | ind rank ih =>

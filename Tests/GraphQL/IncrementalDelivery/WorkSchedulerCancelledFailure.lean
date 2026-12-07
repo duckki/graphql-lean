@@ -149,8 +149,9 @@ theorem output
 Witness: reduction of the sequential batch handler, preserving all output atoms.
 -/
 theorem batched_output
-    : ((State.initialize (Work.fromExecution work)).runNormalized
-        [[first, second, finish]]).2
+    : ((State.initialize (Work.fromExecution work)).runNormalized [
+        [first, second, finish]
+      ]).2
       = [correctedOutputs.flatten] := by
   cbv
 
@@ -201,8 +202,9 @@ Witness: the generated-work replay theorem applied to the two-failure source pre
 its ledger retains both source tokens even though only the first contributes an error.
 -/
 theorem two_failure_replay_pendingAccounting
-    : ((State.initialize (Work.fromExecution work)).runNormalized
-        [[first], [second]]).1.PendingAccounting
+    : ((State.initialize
+          (Work.fromExecution
+            work)).runNormalized [[first], [second]]).1.PendingAccounting
         work [secondTask, firstTask] := by
   exact generated.runNormalized_pendingLedger [[first], [second]]
     (source_valid.prefix ⟨[finish], rfl⟩) (by cbv)
@@ -222,8 +224,9 @@ exact all-group accounting. Both failures are recorded for health, but neither i
 successful settlement, so the success-only ledger is still empty.
 -/
 theorem two_failure_replay_healthyCounters
-    : ((State.initialize (Work.fromExecution work)).runNormalized
-        [[first], [second]]).1.HealthyPendingTracks
+    : ((State.initialize
+          (Work.fromExecution
+            work)).runNormalized [[first], [second]]).1.HealthyPendingTracks
         work [] [secondTask, firstTask] := by
   exact (generated.runNormalized_healthyPendingAndLinks [[first], [second]]
           (source_valid.prefix ⟨[finish], rfl⟩) (by cbv)).1
@@ -243,8 +246,9 @@ Witness: unconditional generated replay derives ownership and retired ancestry f
 validity and the unchanged start check, with no availability or output-admission premise.
 -/
 theorem two_failure_replay_healthyOwners
-    : ((State.initialize (Work.fromExecution work)).runNormalized
-        [[first], [second]]).1.HealthyRegisteredTaskAccounting
+    : ((State.initialize
+          (Work.fromExecution
+            work)).runNormalized [[first], [second]]).1.HealthyRegisteredTaskAccounting
         work [] [secondTask, firstTask] := by
   exact (generated.runNormalized_healthyRegisteredOwners [[first], [second]]
           (source_valid.prefix ⟨[finish], rfl⟩) (by cbv)).2
@@ -459,8 +463,8 @@ Witness: the second partition settles first; D keeps the first partition eligibl
 -/
 theorem reversed_output
     : inputsStarted work [[second], [first], [finish]] = true
-      ∧ ((State.initialize (Work.fromExecution work)).runNormalized
-          [[second], [first], [finish]]).2
+      ∧ ((State.initialize
+            (Work.fromExecution work)).runNormalized [[second], [first], [finish]]).2
         = [
           [.groupFailure root 2],
           [
@@ -630,7 +634,8 @@ private theorem child_requires_second {failed}
   have bound : (failed.map contribution).sum ≤ 1 := by
     rw [List.map_congr_left valuesEq]
     have go (more : List Occurrence) (distinct : more.Nodup)
-        : (more.map (fun occurrence => if occurrence = firstTask then 1 else 0)).sum ≤ 1 := by
+        : (more.map (fun occurrence => if occurrence = firstTask then 1 else 0)).sum
+          ≤ 1 := by
       induction more with
       | nil => simp
       | cons occurrence rest ih =>

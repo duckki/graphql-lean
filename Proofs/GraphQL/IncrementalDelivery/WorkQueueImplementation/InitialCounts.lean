@@ -61,8 +61,8 @@ theorem State.InitialCounts.addGroups {queue : State} (counts : queue.InitialCou
               else
                 node.childGroups ++ [group.node.ref]
             current.putGroupNode { node with childGroups := children }
-  have linkCounts (current : State) (group : Group)
-      (balanced : current.InitialCounts) : (linkStep current group).InitialCounts := by
+  have linkCounts (current : State) (group : Group) (balanced : current.InitialCounts)
+      : (linkStep current group).InitialCounts := by
     unfold linkStep
     cases parent : group.parent with
     | none => simpa only [parent] using balanced
@@ -73,14 +73,16 @@ theorem State.InitialCounts.addGroups {queue : State} (counts : queue.InitialCou
             simp only [found]
             apply balanced.putGroupNode
             exact balanced node (List.mem_of_find?_eq_some found)
-  have foldCounts (more : List Group) :
-      ∀ current, current.InitialCounts → (more.foldl linkStep current).InitialCounts := by
+  have foldCounts (more : List Group)
+      : ∀ current,
+          current.InitialCounts → (more.foldl linkStep current).InitialCounts := by
     induction more with
     | nil => intro current balanced; exact balanced
     | cons group rest ih =>
         intro current balanced
         exact ih (linkStep current group) (linkCounts current group balanced)
-  have registeredCounts (more : List Group) : (more.foldl State.addGroup queue).InitialCounts := by
+  have registeredCounts (more : List Group)
+      : (more.foldl State.addGroup queue).InitialCounts := by
     induction more generalizing queue with
     | nil => exact counts
     | cons group rest ih =>
@@ -122,8 +124,8 @@ theorem State.InitialCounts.addTask {queue : State} (counts : queue.InitialCount
         have nodeCount := balanced node nodeMember
         apply balanced.putGroupNode
         simp [nodeCount]
-  have foldCounts (groups : List Execution.DeliveryNode) :
-      ∀ current, current.InitialCounts → (groups.foldl step current).InitialCounts := by
+  have foldCounts (groups : List Execution.DeliveryNode)
+      : ∀ current, current.InitialCounts → (groups.foldl step current).InitialCounts := by
     induction groups with
     | nil => intro current balanced; exact balanced
     | cons group rest ih =>
@@ -168,8 +170,9 @@ theorem State.InitialCounts.maybeIntegrateWork {queue : State}
     : (queue.maybeIntegrateWork work parentTask).1.InitialCounts := by
   let withGroups := (queue.addGroups work.groups).1
   let withTasks := work.tasks.foldl State.addTask withGroups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.InitialCounts → (tasks.foldl State.addTask current).InitialCounts := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.InitialCounts → (tasks.foldl State.addTask current).InitialCounts := by
     induction tasks with
     | nil => intro current balanced; exact balanced
     | cons task rest ih =>
@@ -228,9 +231,10 @@ theorem State.InitialCounts.startGroup {queue : State} (counts : queue.InitialCo
   split
   · exact counts
   · rename_i node found
-    have taskFold (tasks : List Occurrence) :
-        ∀ current, current.InitialCounts →
-          (tasks.foldl State.startTask current).InitialCounts := by
+    have taskFold (tasks : List Occurrence)
+        : ∀ current,
+            current.InitialCounts
+            → (tasks.foldl State.startTask current).InitialCounts := by
       induction tasks with
       | nil => intro current balanced; exact balanced
       | cons task rest ih =>
@@ -254,17 +258,19 @@ theorem State.InitialCounts.startNewWork {queue : State} (counts : queue.Initial
   let groups := newWork.newGroups.map Execution.DeliveryNode.ref
   let streams := newWork.newStreams.map Execution.DeliveryNode.ref
   let current : State := { queue with rootGroups := queue.rootGroups ++ groups }
-  have groupFold (refs : NodeRefs) :
-      ∀ current, current.InitialCounts →
-        (refs.foldl State.startGroup current).InitialCounts := by
+  have groupFold (refs : NodeRefs)
+      : ∀ current,
+          current.InitialCounts
+          → (refs.foldl State.startGroup current).InitialCounts := by
     induction refs with
     | nil => intro current balanced; exact balanced
     | cons ref rest ih =>
         intro current balanced
         exact ih (current.startGroup ref) (balanced.startGroup ref)
-  have streamFold (refs : NodeRefs) :
-      ∀ current, current.InitialCounts →
-        (refs.foldl State.startStream current).InitialCounts := by
+  have streamFold (refs : NodeRefs)
+      : ∀ current,
+          current.InitialCounts
+          → (refs.foldl State.startStream current).InitialCounts := by
     induction refs with
     | nil => intro current balanced; exact balanced
     | cons ref rest ih =>

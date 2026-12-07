@@ -80,8 +80,8 @@ theorem State.PendingBound.addGroups {queue : State} {eligible settled}
     induction more generalizing current with
     | nil => exact prior
     | cons group rest ih => exact ih _ (linkBound current group prior)
-  have registered (more : List Group) :
-      (more.foldl State.addGroup queue).PendingBound eligible settled := by
+  have registered (more : List Group)
+      : (more.foldl State.addGroup queue).PendingBound eligible settled := by
     induction more generalizing queue with
     | nil => exact bounded
     | cons group rest ih => exact ih (bounded.addGroup group)
@@ -325,8 +325,11 @@ theorem State.PendingBound.streamItems {queue : State} {settled}
       : (step acc item).1.PendingBound (fun _ => True) settled :=
     ((prior.maybeIntegrateWork item.work).pruneEmptyGroups _).startNewWork _
   have foldBound (more : List StreamItem)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (prior : acc.1.PendingBound (fun _ => True) settled)
       : (more.foldl step acc).1.PendingBound (fun _ => True) settled := by
     induction more generalizing acc with

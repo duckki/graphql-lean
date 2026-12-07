@@ -672,14 +672,14 @@ theorem slots_expectedPendingChildWorkForCompleteValue_append
           | object runtimeType ref =>
               simp [expectedPendingChildWorkForCompleteValue]
           | list values =>
-              have hlistAppend :
-                  ∀ (values : List (ResolverValue ObjectRef))
-                    (pending : ExpectedPendingChildWorkList ObjectRef),
-                    expectedPendingChildWorkForCompleteValueList schema selectionSet
-                        fuel inner values pending =
-                      pending ++
-                        expectedPendingChildWorkForCompleteValueList schema selectionSet
-                          fuel inner values [] := by
+              have hlistAppend
+                  : ∀ (values : List (ResolverValue ObjectRef))
+                      (pending : ExpectedPendingChildWorkList ObjectRef),
+                      expectedPendingChildWorkForCompleteValueList schema selectionSet
+                        fuel inner values pending
+                      = pending
+                        ++ expectedPendingChildWorkForCompleteValueList schema
+                            selectionSet fuel inner values [] := by
                 intro values pending
                 induction values generalizing pending with
                 | nil =>
@@ -1714,8 +1714,8 @@ theorem slots_expectedPendingChildWorkForCompleteValue_toPending_eq_buildValueSl
                   (TypeRef.named typeName).isCompositeBool schema = true
               · simp [expectedPendingChildWorkForCompleteValue, buildValueSlot,
                   expectedPendingChildWorkToPending, hcomposite]
-              · have hcompositeFalse :
-                    (TypeRef.named typeName).isCompositeBool schema = false := by
+              · have hcompositeFalse
+                    : (TypeRef.named typeName).isCompositeBool schema = false := by
                   cases h : (TypeRef.named typeName).isCompositeBool schema with
                   | false => rfl
                   | true => exact False.elim (hcomposite h)
@@ -1726,8 +1726,8 @@ theorem slots_expectedPendingChildWorkForCompleteValue_toPending_eq_buildValueSl
                   schema.typeIncludesObjectBool typeName runtimeType = true
               · simp [expectedPendingChildWorkForCompleteValue, buildValueSlot,
                   expectedPendingChildWorkToPending, hincludes]
-              · have hincludesFalse :
-                    schema.typeIncludesObjectBool typeName runtimeType = false := by
+              · have hincludesFalse
+                    : schema.typeIncludesObjectBool typeName runtimeType = false := by
                   cases h : schema.typeIncludesObjectBool typeName runtimeType with
                   | false => rfl
                   | true => exact False.elim (hincludes h)

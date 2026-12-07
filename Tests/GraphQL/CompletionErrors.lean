@@ -189,11 +189,10 @@ def run : IO Unit := do
       (.object "Query" ()))
     {
       data :=
-        .object
-          [
-            ("parent", .object [("bad", .null), ("innerSibling", .scalar "ok")]),
-            ("hello", .scalar "ok")
-          ],
+        .object [
+          ("parent", .object [("bad", .null), ("innerSibling", .scalar "ok")]),
+          ("hello", .scalar "ok")
+        ],
       errors := 1
     }
   check "non-null introduces missing error" (nonNullCompletion (.ok (.null, 0)))

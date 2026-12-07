@@ -188,7 +188,8 @@ theorem State.GroupRefSupport.pruneEmptyGroups {queue : State} {supported}
       (remaining kept : List Execution.DeliveryNode)
       (known : current.GroupRefSupport supported)
       (keptKnown : ∀ group ∈ kept, supported group.ref)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.GroupRefSupport supported
+      : (State.pruneEmptyGroups.go fuel current remaining kept).1.GroupRefSupport
+          supported
         ∧ ∀ group ∈ (State.pruneEmptyGroups.go fuel current remaining kept).2,
             supported group.ref := by
     induction fuel generalizing current remaining kept with

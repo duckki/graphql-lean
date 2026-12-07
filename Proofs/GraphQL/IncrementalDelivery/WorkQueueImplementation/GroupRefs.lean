@@ -9,7 +9,8 @@ import Proofs.GraphQL.IncrementalDelivery.Semantics.ExecutedRefRoles
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -164,16 +165,16 @@ theorem State.GroupRefsUnique.addGroups {queue : State}
         | some node =>
             simp only [found]
             exact currentUnique.putGroupNode _
-  have linkFold (more : List Group) :
-      ∀ current, current.GroupRefsUnique →
-        (more.foldl linkStep current).GroupRefsUnique := by
+  have linkFold (more : List Group)
+      : ∀ current,
+          current.GroupRefsUnique → (more.foldl linkStep current).GroupRefsUnique := by
     induction more with
     | nil => intro current currentUnique; exact currentUnique
     | cons group rest ih =>
         intro current currentUnique
         exact ih (linkStep current group) (linkUnique current group currentUnique)
-  have registerUnique (more : List Group) :
-      (more.foldl State.addGroup queue).GroupRefsUnique := by
+  have registerUnique (more : List Group)
+      : (more.foldl State.addGroup queue).GroupRefsUnique := by
     induction more generalizing queue with
     | nil => exact unique
     | cons group rest ih =>
@@ -208,9 +209,9 @@ theorem State.GroupRefsUnique.addTask {queue : State}
     · split
       · exact currentUnique
       · exact currentUnique.putGroupNode _
-  have foldUnique (groups : List Execution.DeliveryNode) :
-      ∀ current, current.GroupRefsUnique →
-        (groups.foldl step current).GroupRefsUnique := by
+  have foldUnique (groups : List Execution.DeliveryNode)
+      : ∀ current,
+          current.GroupRefsUnique → (groups.foldl step current).GroupRefsUnique := by
     induction groups with
     | nil => intro current currentUnique; exact currentUnique
     | cons group rest ih =>
@@ -256,9 +257,10 @@ theorem State.GroupRefsUnique.maybeIntegrateWork {queue : State}
     : (queue.maybeIntegrateWork work parentTask).1.GroupRefsUnique := by
   let withGroups := (queue.addGroups work.groups).1
   let withTasks := work.tasks.foldl State.addTask withGroups
-  have taskFold (tasks : List Task) :
-      ∀ current, current.GroupRefsUnique →
-        (tasks.foldl State.addTask current).GroupRefsUnique := by
+  have taskFold (tasks : List Task)
+      : ∀ current,
+          current.GroupRefsUnique
+          → (tasks.foldl State.addTask current).GroupRefsUnique := by
     induction tasks with
     | nil => intro current currentUnique; exact currentUnique
     | cons task rest ih =>
@@ -320,11 +322,14 @@ theorem State.pruneEmptyGroups_keptContents
   have loop (fuel : Nat) (current : State)
       (remaining kept : List Execution.DeliveryNode)
       (currentUnique : current.GroupRefsUnique)
-      (keptPresent : ∀ ref ∈ kept.map Execution.DeliveryNode.ref,
-        ∃ node ∈ current.groupNodes,
-          node.group.node.ref = ref ∧ (node.tasks.isEmpty && node.failure.isNone) ≠ true)
-      : ∀ ref ∈ (State.pruneEmptyGroups.go fuel current remaining kept).2.map
-          Execution.DeliveryNode.ref,
+      (keptPresent
+        : ∀ ref ∈ kept.map Execution.DeliveryNode.ref,
+            ∃ node ∈ current.groupNodes,
+              node.group.node.ref = ref
+              ∧ (node.tasks.isEmpty && node.failure.isNone) ≠ true)
+      : ∀ ref ∈
+          (State.pruneEmptyGroups.go fuel current remaining kept).2.map
+            Execution.DeliveryNode.ref,
           ∃ node ∈ (State.pruneEmptyGroups.go fuel current remaining kept).1.groupNodes,
             node.group.node.ref = ref
             ∧ (node.tasks.isEmpty && node.failure.isNone) ≠ true := by
@@ -426,9 +431,10 @@ theorem State.GroupRefsUnique.startNewWork {queue : State}
   let groups := newWork.newGroups.map Execution.DeliveryNode.ref
   let streams := newWork.newStreams.map Execution.DeliveryNode.ref
   let current : State := { queue with rootGroups := queue.rootGroups ++ groups }
-  have groupFold (refs : NodeRefs) :
-      ∀ current, current.GroupRefsUnique →
-        (refs.foldl State.startGroup current).GroupRefsUnique := by
+  have groupFold (refs : NodeRefs)
+      : ∀ current,
+          current.GroupRefsUnique
+          → (refs.foldl State.startGroup current).GroupRefsUnique := by
     induction refs with
     | nil => intro current currentUnique; exact currentUnique
     | cons ref rest ih =>
@@ -438,9 +444,10 @@ theorem State.GroupRefsUnique.startNewWork {queue : State}
         split
         · exact currentUnique
         · rename_i node found
-          have taskFold (tasks : List Occurrence) :
-              ∀ current, current.GroupRefsUnique →
-                (tasks.foldl State.startTask current).GroupRefsUnique := by
+          have taskFold (tasks : List Occurrence)
+              : ∀ current,
+                  current.GroupRefsUnique
+                  → (tasks.foldl State.startTask current).GroupRefsUnique := by
             induction tasks with
             | nil => intro current balanced; exact balanced
             | cons task rest next =>
@@ -453,9 +460,10 @@ theorem State.GroupRefsUnique.startNewWork {queue : State}
           split
           · exact currentUnique
           · exact taskFold node.tasks current currentUnique
-  have streamFold (refs : NodeRefs) :
-      ∀ current, current.GroupRefsUnique →
-        (refs.foldl State.startStream current).GroupRefsUnique := by
+  have streamFold (refs : NodeRefs)
+      : ∀ current,
+          current.GroupRefsUnique
+          → (refs.foldl State.startStream current).GroupRefsUnique := by
     induction refs with
     | nil => intro current currentUnique; exact currentUnique
     | cons ref rest ih =>
@@ -535,9 +543,9 @@ theorem State.GroupRefsUnique.finishGroupSuccess {queue : State}
     split
     · exact currentUnique
     · exact currentUnique.removeTask occurrence
-  have foldUnique (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.GroupRefsUnique → (tasks.foldl step acc).1.GroupRefsUnique := by
+  have foldUnique (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.GroupRefsUnique → (tasks.foldl step acc).1.GroupRefsUnique := by
     induction tasks with
     | nil => intro acc currentUnique; exact currentUnique
     | cons occurrence rest ih =>
@@ -586,9 +594,9 @@ theorem State.finishGroupSuccess_newGroupsPresent
     split
     · exact currentUnique
     · exact currentUnique.removeTask occurrence
-  have foldUnique (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.GroupRefsUnique → (tasks.foldl step acc).1.GroupRefsUnique := by
+  have foldUnique (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.GroupRefsUnique → (tasks.foldl step acc).1.GroupRefsUnique := by
     induction tasks with
     | nil => intro acc currentUnique; exact currentUnique
     | cons occurrence rest ih =>
@@ -676,9 +684,9 @@ theorem State.GroupRefsUnique.taskFailure {queue : State}
           exact currentUnique.finishGroupFailure node errors
         · simp only [started]
           exact currentUnique.putGroupNode _
-  have foldUnique (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.GroupRefsUnique → (groups.foldl step acc).1.GroupRefsUnique := by
+  have foldUnique (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.GroupRefsUnique → (groups.foldl step acc).1.GroupRefsUnique := by
     induction groups with
     | nil => intro acc currentUnique; exact currentUnique
     | cons group rest ih =>
@@ -723,10 +731,13 @@ theorem State.GroupRefsUnique.streamItems {queue : State}
     have prunedUnique : pruned.1.GroupRefsUnique :=
       integratedUnique.pruneEmptyGroups integrated.2.newGroups
     exact prunedUnique.startNewWork { integrated.2 with newGroups := pruned.2 }
-  have foldUnique (more : List StreamItem) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.GroupRefsUnique → (more.foldl step acc).1.GroupRefsUnique := by
+  have foldUnique (more : List StreamItem)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.GroupRefsUnique → (more.foldl step acc).1.GroupRefsUnique := by
     induction more with
     | nil => intro acc currentUnique; exact currentUnique
     | cons item rest ih =>
@@ -805,9 +816,9 @@ theorem State.GroupRefsUnique.taskSuccess {queue : State}
       split
       · exact decremented.finishGroupSuccess _
       · exact decremented
-  have releaseFold (groups : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.GroupRefsUnique → (groups.foldl releaseStep acc).1.GroupRefsUnique := by
+  have releaseFold (groups : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.GroupRefsUnique → (groups.foldl releaseStep acc).1.GroupRefsUnique := by
     induction groups with
     | nil => intro acc currentUnique; exact currentUnique
     | cons group rest ih =>
@@ -848,9 +859,9 @@ theorem State.GroupRefsUnique.handleGraphEvents {queue : State}
     let (current, outputs) := acc
     let (next, produced) := current.handleGraphEvent event
     (next, outputs ++ produced)
-  have foldUnique (events : List GraphEvent) :
-      ∀ acc : State × List WorkQueueEvent,
-        acc.1.GroupRefsUnique → (events.foldl step acc).1.GroupRefsUnique := by
+  have foldUnique (events : List GraphEvent)
+      : ∀ acc : State × List WorkQueueEvent,
+          acc.1.GroupRefsUnique → (events.foldl step acc).1.GroupRefsUnique := by
     induction events with
     | nil => intro acc currentUnique; exact currentUnique
     | cons event rest ih =>

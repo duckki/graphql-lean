@@ -104,7 +104,8 @@ private theorem success_pruning_frontier {queue : State} {parents}
   have candidateUnique : (candidates.map Execution.DeliveryNode.ref).Nodup :=
     (current.childDescriptors_refs_sublist group.childGroups).nodup
       (forest.uniqueChildren group (List.mem_of_find?_eq_some found))
-  have candidateLive : ∀ child ∈ candidates, ∃ node, current.groupNode? child.ref = some node := by
+  have candidateLive
+      : ∀ child ∈ candidates, ∃ node, current.groupNode? child.ref = some node := by
     intro child member
     obtain ⟨ref, linked, selected⟩ := List.mem_filterMap.mp member
     change (current.groupNode? ref).map (fun node => node.group.node) = some child at selected

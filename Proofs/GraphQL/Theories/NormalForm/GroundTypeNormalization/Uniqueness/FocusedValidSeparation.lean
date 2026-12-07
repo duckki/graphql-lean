@@ -327,9 +327,9 @@ theorem
           hrightObjectCoercion hrightFree)
           responseName fieldName rightArguments rightDirectives
           rightChildSelectionSet hrightMem fieldDefinition hlookup
-      have htargetArgumentsDiff :
-          ¬ Execution.CoercedArgument.argumentsEquivalent leftTargetArguments
-            rightTargetArguments := by
+      have htargetArgumentsDiff
+          : ¬ Execution.CoercedArgument.argumentsEquivalent leftTargetArguments
+                rightTargetArguments := by
         intro htargetEquivalent
         apply hargumentsDiff
         cases hleftResult

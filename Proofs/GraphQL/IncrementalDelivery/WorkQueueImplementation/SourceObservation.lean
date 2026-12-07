@@ -56,9 +56,10 @@ theorem State.runNormalized_taskMembershipsUnique (queue : State)
         dsimp only
         simp only [outcome]
         split <;> exact nextUnique
-  have foldUnique (more : List (List GraphEvent)) :
-      ∀ acc : NormalizedAcc, acc.1.TaskMembershipsUnique
-        → (more.foldl normalizedStep acc).1.TaskMembershipsUnique := by
+  have foldUnique (more : List (List GraphEvent))
+      : ∀ acc : NormalizedAcc,
+          acc.1.TaskMembershipsUnique
+          → (more.foldl normalizedStep acc).1.TaskMembershipsUnique := by
     induction more with
     | nil => intro acc currentUnique; exact currentUnique
     | cons batch rest ih =>
@@ -98,9 +99,9 @@ theorem State.runNormalized_groupRefsUnique (queue : State)
         dsimp only
         simp only [outcome]
         split <;> exact nextUnique
-  have foldUnique (more : List (List GraphEvent)) :
-      ∀ acc : NormalizedAcc, acc.1.GroupRefsUnique →
-        (more.foldl normalizedStep acc).1.GroupRefsUnique := by
+  have foldUnique (more : List (List GraphEvent))
+      : ∀ acc : NormalizedAcc,
+          acc.1.GroupRefsUnique → (more.foldl normalizedStep acc).1.GroupRefsUnique := by
     induction more with
     | nil => intro acc currentUnique; exact currentUnique
     | cons batch rest ih =>

@@ -7,7 +7,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.RemovalBasics
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -280,7 +281,8 @@ theorem State.taskSuccess_closureAccounting {queue : State} {work : Execution.Wo
       (live : acc.1.LiveGroupsRegistered) (tasks : acc.1.TaskGroupsRegistered)
       (prior : GroupClosureAccounting queue (acc.1, acc.2.1))
       : let final := groups.foldl successGroupStep acc
-        final.1.LiveGroupsRegistered ∧ final.1.TaskGroupsRegistered
+        final.1.LiveGroupsRegistered
+        ∧ final.1.TaskGroupsRegistered
         ∧ GroupClosureAccounting queue (final.1, final.2.1) := by
     induction groups generalizing acc with
     | nil => exact ⟨live, tasks, prior⟩
@@ -342,12 +344,16 @@ theorem State.streamItems_closureAccounting {queue : State} {work : Execution.Wo
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams,
       acc.2.2.2 ++ [item.value])
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (live : acc.1.LiveGroupsRegistered) (tasks : acc.1.TaskGroupsRegistered)
       (retains : ∀ ref, queue.RetiredGroup ref → acc.1.RetiredGroup ref)
       : let final := more.foldl step acc
-        final.1.LiveGroupsRegistered ∧ final.1.TaskGroupsRegistered
+        final.1.LiveGroupsRegistered
+        ∧ final.1.TaskGroupsRegistered
         ∧ ∀ ref, queue.RetiredGroup ref → final.1.RetiredGroup ref := by
     induction more generalizing acc with
     | nil => exact ⟨live, tasks, retains⟩
@@ -482,7 +488,8 @@ theorem State.runNormalized_groupClosures {queue : State} {work : Execution.Work
       (retired : ∀ ref ∈ acc.2.2.flatten.flatMap groupClosureRefs, acc.1.RetiredGroup ref)
       : let final := more.foldl normalizedStep acc
         (final.2.2.flatten.flatMap groupClosureRefs).Nodup
-        ∧ ∀ ref ∈ final.2.2.flatten.flatMap groupClosureRefs, final.1.RetiredGroup ref := by
+        ∧ ∀ ref ∈ final.2.2.flatten.flatMap groupClosureRefs,
+            final.1.RetiredGroup ref := by
     induction more generalizing acc with
     | nil => exact ⟨unique, retired⟩
     | cons batch rest ih =>

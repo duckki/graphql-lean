@@ -97,7 +97,8 @@ theorem State.StoredTaskLinks.startGroup {queue : State} (linked : queue.StoredT
   · exact linked
   · split
     · exact linked
-    · have loop (tasks : List Occurrence) (current : State) (prior : current.StoredTaskLinks)
+    · have loop (tasks : List Occurrence) (current : State)
+          (prior : current.StoredTaskLinks)
           : (tasks.foldl State.startTask current).StoredTaskLinks := by
         induction tasks generalizing current with
         | nil => exact prior
@@ -120,7 +121,8 @@ theorem State.StoredTaskLinks.startNewWork {queue : State}
     (linked : queue.StoredTaskLinks) (released : NewWork)
     : (queue.startNewWork released).StoredTaskLinks := by
   have loop (step : State → Nat → State)
-      (preserves : ∀ current ref, current.StoredTaskLinks → (step current ref).StoredTaskLinks)
+      (preserves
+        : ∀ current ref, current.StoredTaskLinks → (step current ref).StoredTaskLinks)
       (refs : NodeRefs) (current : State) (prior : current.StoredTaskLinks)
       : (refs.foldl step current).StoredTaskLinks := by
     induction refs generalizing current with

@@ -1100,12 +1100,13 @@ theorem
     (hnodup : (fields.map (fun field => field.responseName)).Nodup)
     : SelectionSetCollectFieldsHeadDisjointTree schema variableValues parentType
         source (keyedExecutableFieldSelections fields) := by
-  have htree :
-      SelectionSetCollectFieldsHeadDisjoint schema variableValues parentType
+  have htree
+      : SelectionSetCollectFieldsHeadDisjoint schema variableValues parentType
           source (keyedExecutableFieldSelections fields)
-        ∧ ∀ selection, selection ∈ keyedExecutableFieldSelections fields ->
-            SelectionCollectFieldsHeadDisjointTree schema variableValues
-              parentType source selection := by
+        ∧ ∀ selection,
+            selection ∈ keyedExecutableFieldSelections fields
+            -> SelectionCollectFieldsHeadDisjointTree schema variableValues
+                parentType source selection := by
     constructor
     · induction fields with
       | nil =>

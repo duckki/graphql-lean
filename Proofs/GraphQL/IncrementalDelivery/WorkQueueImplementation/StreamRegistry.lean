@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.StreamReferenc
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -76,7 +77,8 @@ Witness: every branch of the bounded traversal modifies only the group map.
 theorem State.pruneEmptyGroups_streams (queue : State) (groups)
     : (queue.pruneEmptyGroups groups).1.streams = queue.streams := by
   have loop (fuel : Nat) (current : State) (more kept)
-      : (State.pruneEmptyGroups.go fuel current more kept).1.streams = current.streams := by
+      : (State.pruneEmptyGroups.go fuel current more kept).1.streams
+        = current.streams := by
     induction fuel generalizing current more kept with
     | zero => rfl
     | succ fuel ih =>
@@ -344,8 +346,12 @@ theorem State.StreamsSatisfy.streamItems {queue : State} {property}
     let pruned := integrated.1.pruneEmptyGroups integrated.2.newGroups
     (pruned.1.startNewWork { integrated.2 with newGroups := pruned.2 },
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams, acc.2.2.2 ++ [item.value])
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (known : acc.1.StreamsSatisfy property)
       (inputs : ∀ item ∈ more, ∀ child ∈ item.work.streams, property child.node)
       : (more.foldl step acc).1.StreamsSatisfy property := by

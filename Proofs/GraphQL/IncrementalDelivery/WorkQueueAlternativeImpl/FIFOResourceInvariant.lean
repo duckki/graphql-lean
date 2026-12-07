@@ -207,8 +207,9 @@ theorem GeneratedResourceBatchInvariant_holds : GeneratedResourceBatchInvariant 
     intro stopped
     have preserved : reduced.dispatch.state.stopped = before.stopped := by
       have loop (events : List GraphEvent) (current : ResourceBatchObservation)
-          : (events.foldl (fun acc event => acc.handleGraphEvent inventories event) current).dispatch.state.stopped
-              = current.dispatch.state.stopped := by
+          : (events.foldl (fun acc event => acc.handleGraphEvent inventories event)
+              current).dispatch.state.stopped
+            = current.dispatch.state.stopped := by
         induction events generalizing current with
         | nil => rfl
         | cons event rest ih =>

@@ -223,10 +223,12 @@ theorem State.PublicationInventory.drainReadyGroups_memberships
             queue.drainReadyGroups.1.TaskMembershipAbsent publication.1 := by
   have loop (fuel : Nat) (current : State) (priorPublished : List ObjectPublication)
       (prior : current.PublicationInventory property priorPublished)
-      (excluded : ∀ publication ∈ priorPublished, current.TaskMembershipAbsent publication.1)
+      (excluded
+        : ∀ publication ∈ priorPublished, current.TaskMembershipAbsent publication.1)
       : ∃ added : List ObjectPublication,
           added.map Prod.snd
-            = (State.drainReadyGroups.go fuel current).2.flatMap WorkQueueEvent.objectValues
+            = (State.drainReadyGroups.go fuel current).2.flatMap
+                WorkQueueEvent.objectValues
           ∧ (State.drainReadyGroups.go fuel current).1.PublicationInventory property
               (priorPublished ++ added)
           ∧ ∀ publication ∈ priorPublished ++ added,

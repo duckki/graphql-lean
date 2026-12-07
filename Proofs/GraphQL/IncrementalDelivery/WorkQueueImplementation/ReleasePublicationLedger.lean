@@ -165,20 +165,23 @@ theorem State.PublicationInventory.successGroupFold_prefixCoverage {queue : Stat
         ∧ BlocksFollowRegistrations queue.tasks added acc.2.1
         ∧ queue.StoredOwnersConserved added acc.1
         ∧ ∀ publication ∈ added, acc.1.TaskMembershipAbsent publication.1
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      (added : List ObjectPublication) (prior : invariant acc added)
-      (order : acc.1.GroupMembershipOrder) (same : acc.1.tasks = queue.tasks)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork) (added : List ObjectPublication)
+      (prior : invariant acc added) (order : acc.1.GroupMembershipOrder)
+      (same : acc.1.tasks = queue.tasks)
       : ∃ labels,
           invariant (more.foldl successGroupStep acc) labels
           ∧ added.IsPrefix labels
-          ∧ ∀ steps, steps ≤ more.length →
-              let boundary := (more.take steps).foldl successGroupStep acc
-              (∀ publication ∈ labels.take
-                  (boundary.2.1.flatMap WorkQueueEvent.objectValues).length,
-                boundary.1.TaskMembershipAbsent publication.1)
-              ∧ queue.StoredOwnersConserved
-                  (labels.take (boundary.2.1.flatMap WorkQueueEvent.objectValues).length)
-                  boundary.1 := by
+          ∧ ∀ steps,
+              steps ≤ more.length
+              → let boundary := (more.take steps).foldl successGroupStep acc
+                (∀ publication ∈
+                  labels.take (boundary.2.1.flatMap WorkQueueEvent.objectValues).length,
+                  boundary.1.TaskMembershipAbsent publication.1)
+                ∧ queue.StoredOwnersConserved
+                    (labels.take
+                      (boundary.2.1.flatMap WorkQueueEvent.objectValues).length)
+                    boundary.1 := by
     induction more generalizing acc added with
     | nil =>
         refine ⟨added, prior, List.prefix_refl _, ?_⟩

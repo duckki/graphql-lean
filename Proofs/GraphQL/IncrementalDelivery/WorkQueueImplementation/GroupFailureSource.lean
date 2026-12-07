@@ -152,13 +152,16 @@ theorem createWorkQueue_runNormalized_groupFailure_source {work : Execution.Work
       : Execution.WorkQueueEvent.groupFailure group errors
         ∈ ((State.initialize (Work.fromExecution work)).runNormalized batches).2.flatten)
     : GroupFailureOrigin work batches.flatten group errors := by
-  have loop (more : List (List GraphEvent)) (before : List GraphEvent) (acc : NormalizedAcc)
+  have loop (more : List (List GraphEvent)) (before : List GraphEvent)
+      (acc : NormalizedAcc)
       (totals : acc.1.CachedErrorsSatisfy (GroupFailureTotal work before))
       (registered : acc.1.StartedTasksRegistered)
       (tasks : acc.1.RegisteredTasksMatch work)
       (valid : ValidGraphEvents work (before ++ more.flatten))
-      (output : ∀ group errors, Execution.WorkQueueEvent.groupFailure group errors ∈ acc.2.2.flatten
-        → GroupFailureOrigin work before group errors)
+      (output
+        : ∀ group errors,
+            Execution.WorkQueueEvent.groupFailure group errors ∈ acc.2.2.flatten
+            → GroupFailureOrigin work before group errors)
       : ∀ group errors,
           Execution.WorkQueueEvent.groupFailure group errors
             ∈ (more.foldl normalizedStep acc).2.2.flatten

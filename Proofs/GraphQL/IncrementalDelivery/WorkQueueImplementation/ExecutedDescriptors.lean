@@ -7,8 +7,9 @@ namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue.DescriptorMetadata
 
 open GraphQL.IncrementalDelivery.Execution
 open GraphQL.IncrementalDelivery.Semantics
-open GraphQL.IncrementalDelivery.Semantics.OwnerPaths
-  (mapNodes collectFields_supply collectSubfields_supply)
+open GraphQL.IncrementalDelivery.Semantics.OwnerPaths (
+  mapNodes collectFields_supply collectSubfields_supply
+)
 
 attribute [local simp] id_pure_eq id_bind_eq id_map_eq run_bind run_map
 

@@ -308,13 +308,13 @@ theorem executionVariableValuesIndependentAtFuel_all
               Execution.outOfFuel, ih]
   | succ fuel ih =>
       rcases ih with ⟨hexecute, hcomplete, hcompleteList⟩
-      have hcompleteCurrent : ∀ fieldType fields value,
-          executableFieldListDirectiveFree fields ->
-            Execution.completeValue schema resolvers leftValues (fuel + 1)
-                fieldType fields value
-              =
-            Execution.completeValue schema resolvers rightValues (fuel + 1)
-                fieldType fields value := by
+      have hcompleteCurrent
+          : ∀ fieldType fields value,
+              executableFieldListDirectiveFree fields
+              -> Execution.completeValue schema resolvers leftValues (fuel + 1)
+                    fieldType fields value
+                  = Execution.completeValue schema resolvers rightValues (fuel + 1)
+                      fieldType fields value := by
         intro fieldType
         induction fieldType with
         | named typeName =>
@@ -372,13 +372,13 @@ theorem executionVariableValuesIndependentAtFuel_all
             intro fields value hfieldsFree
             simp only [Execution.completeValue]
             rw [ihType fields value hfieldsFree]
-      have hcompleteListCurrent : ∀ itemType fields values,
-          executableFieldListDirectiveFree fields ->
-            Execution.completeValueList schema resolvers leftValues (fuel + 1)
-                itemType fields values
-              =
-            Execution.completeValueList schema resolvers rightValues (fuel + 1)
-                itemType fields values := by
+      have hcompleteListCurrent
+          : ∀ itemType fields values,
+              executableFieldListDirectiveFree fields
+              -> Execution.completeValueList schema resolvers leftValues (fuel + 1)
+                    itemType fields values
+                  = Execution.completeValueList schema resolvers rightValues (fuel + 1)
+                      itemType fields values := by
         intro itemType fields values hfieldsFree
         induction values with
         | nil => simp [Execution.completeValueList]
@@ -386,13 +386,13 @@ theorem executionVariableValuesIndependentAtFuel_all
             simp only [Execution.completeValueList]
             rw [hcompleteCurrent itemType fields value hfieldsFree]
             rw [ihValues]
-      have hexecuteCurrent : ∀ parentType source groups,
-          executableGroupsDirectiveFree groups ->
-            Execution.executeCollectedFields schema resolvers leftValues
-                (fuel + 1) parentType source groups
-              =
-            Execution.executeCollectedFields schema resolvers rightValues
-                (fuel + 1) parentType source groups := by
+      have hexecuteCurrent
+          : ∀ parentType source groups,
+              executableGroupsDirectiveFree groups
+              -> Execution.executeCollectedFields schema resolvers leftValues
+                    (fuel + 1) parentType source groups
+                  = Execution.executeCollectedFields schema resolvers rightValues
+                      (fuel + 1) parentType source groups := by
         intro parentType source groups hgroupsFree
         induction groups with
         | nil => simp [Execution.executeCollectedFields]
@@ -403,12 +403,11 @@ theorem executionVariableValuesIndependentAtFuel_all
             have hrestFree : executableGroupsDirectiveFree rest := by
               intro candidate hmem
               exact hgroupsFree candidate (by simp [hmem])
-            have hfield :
-                Execution.executeField schema resolvers leftValues (fuel + 1)
+            have hfield
+                : Execution.executeField schema resolvers leftValues (fuel + 1)
                     parentType source responseName fields
-                  =
-                Execution.executeField schema resolvers rightValues (fuel + 1)
-                    parentType source responseName fields := by
+                  = Execution.executeField schema resolvers rightValues (fuel + 1)
+                      parentType source responseName fields := by
               cases fields with
               | nil => simp [Execution.executeField]
               | cons field restFields =>
@@ -648,11 +647,12 @@ theorem executionVariableValuesEquivalentAtFuel_all
               Execution.outOfFuel, ih]
   | succ fuel ih =>
       rcases ih with ⟨hexecute, hcomplete, hcompleteList⟩
-      have hcompleteCurrent : ∀ fieldType fields value,
-          Execution.completeValue schema resolvers leftValues (fuel + 1)
-              fieldType fields value =
-            Execution.completeValue schema resolvers rightValues (fuel + 1)
-              fieldType fields value := by
+      have hcompleteCurrent
+          : ∀ fieldType fields value,
+              Execution.completeValue schema resolvers leftValues (fuel + 1)
+                fieldType fields value
+              = Execution.completeValue schema resolvers rightValues (fuel + 1)
+                  fieldType fields value := by
         intro fieldType
         induction fieldType with
         | named typeName =>
@@ -698,11 +698,12 @@ theorem executionVariableValuesEquivalentAtFuel_all
             intro fields value
             simp only [Execution.completeValue]
             rw [ihType fields value]
-      have hcompleteListCurrent : ∀ itemType fields values,
-          Execution.completeValueList schema resolvers leftValues (fuel + 1)
-              itemType fields values =
-            Execution.completeValueList schema resolvers rightValues (fuel + 1)
-              itemType fields values := by
+      have hcompleteListCurrent
+          : ∀ itemType fields values,
+              Execution.completeValueList schema resolvers leftValues (fuel + 1)
+                itemType fields values
+              = Execution.completeValueList schema resolvers rightValues (fuel + 1)
+                  itemType fields values := by
         intro itemType fields values
         induction values with
         | nil => simp [Execution.completeValueList]
@@ -710,21 +711,22 @@ theorem executionVariableValuesEquivalentAtFuel_all
             simp only [Execution.completeValueList]
             rw [hcompleteCurrent itemType fields value]
             rw [ihValues]
-      have hexecuteCurrent : ∀ parentType source groups,
-          Execution.executeCollectedFields schema resolvers leftValues
-              (fuel + 1) parentType source groups =
-            Execution.executeCollectedFields schema resolvers rightValues
-              (fuel + 1) parentType source groups := by
+      have hexecuteCurrent
+          : ∀ parentType source groups,
+              Execution.executeCollectedFields schema resolvers leftValues
+                (fuel + 1) parentType source groups
+              = Execution.executeCollectedFields schema resolvers rightValues
+                  (fuel + 1) parentType source groups := by
         intro parentType source groups
         induction groups with
         | nil => simp [Execution.executeCollectedFields]
         | cons group rest ihGroups =>
             rcases group with ⟨responseName, fields⟩
-            have hfield :
-                Execution.executeField schema resolvers leftValues (fuel + 1)
-                    parentType source responseName fields =
-                  Execution.executeField schema resolvers rightValues (fuel + 1)
-                    parentType source responseName fields := by
+            have hfield
+                : Execution.executeField schema resolvers leftValues (fuel + 1)
+                    parentType source responseName fields
+                  = Execution.executeField schema resolvers rightValues (fuel + 1)
+                      parentType source responseName fields := by
               cases fields with
               | nil => simp [Execution.executeField]
               | cons field restFields =>

@@ -379,9 +379,10 @@ theorem completeResolvedValue_nonNull_ok_of_inner_ok
         reusablePreviousValue?_some_eq schema (.nonNull inner) previous?
           previous hreuse
       cases hprevious
-      have hinner' :
-          completeResolvedValue schema resolvers variableValues depth inner
-            selectionSet resolved (some previous) = .ok (previous, 0) := by
+      have hinner'
+          : completeResolvedValue schema resolvers variableValues depth inner
+              selectionSet resolved (some previous)
+            = .ok (previous, 0) := by
         cases previous with
         | null =>
             exact completeResolvedValue_previous_null schema resolvers
@@ -1860,8 +1861,8 @@ theorem visitSubfields_single_eq_flattened_collectFields
         cases depth <;>
           simp [visitSelection, executableField, hallowed,
             selectionDirectivesAllowBool_empty]
-      · have hblocked :
-            selectionDirectivesAllowBool variableValues directives = false := by
+      · have hblocked
+            : selectionDirectivesAllowBool variableValues directives = false := by
           cases h : selectionDirectivesAllowBool variableValues directives with
           | false => rfl
           | true => exact False.elim (hallowed h)
@@ -1883,8 +1884,8 @@ theorem visitSubfields_single_eq_flattened_collectFields
               GraphQL.Execution.mergeExecutableGroups,
               hallowed] at hbody ⊢
             exact hbody
-          · have hblocked :
-                selectionDirectivesAllowBool variableValues directives = false := by
+          · have hblocked
+                : selectionDirectivesAllowBool variableValues directives = false := by
               cases h : selectionDirectivesAllowBool variableValues directives with
               | false => rfl
               | true => exact False.elim (hallowed h)
@@ -1904,9 +1905,9 @@ theorem visitSubfields_single_eq_flattened_collectFields
                 GraphQL.Execution.mergeExecutableGroups,
                 hallowed, happly] at hbody ⊢
               exact hbody
-            · have hnotApply :
-                  doesFragmentTypeApplyBool schema parentType source
-                    typeCondition = false := by
+            · have hnotApply
+                  : doesFragmentTypeApplyBool schema parentType source typeCondition
+                    = false := by
                 cases h
                       : doesFragmentTypeApplyBool schema parentType source
                           typeCondition with
@@ -1919,8 +1920,8 @@ theorem visitSubfields_single_eq_flattened_collectFields
                 collectedExecutableSelections, hallowed, hnotApply, visitOk,
                 combineVisitStatus, Result.combine,
                 GraphQL.Execution.Result.combine]
-          · have hblocked :
-                selectionDirectivesAllowBool variableValues directives = false := by
+          · have hblocked
+                : selectionDirectivesAllowBool variableValues directives = false := by
               cases h : selectionDirectivesAllowBool variableValues directives with
               | false => rfl
               | true => exact False.elim (hallowed h)
@@ -2652,8 +2653,8 @@ mutual
                                   (lookupResponseField? fieldResponseName fields)
                                   (executableField fieldName arguments selectionSet)))
                               fields hne
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -2689,8 +2690,8 @@ mutual
                     schema resolvers variableValues depth parentType source
                     responseName selectionSet output hbody
               · simp [visitSelection, hallowed, happly]
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -2874,8 +2875,8 @@ mutual
                       ⟩
                       simp [visitSelection, hallowed, hprevious,
                         mergeResponseFieldResult, mergeResponseFieldIntoObject]
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)
@@ -2909,8 +2910,8 @@ mutual
                     simp [visitSelection, hallowed, happly, hvisit]
                 ⟩
               · exact ⟨fields, by simp [visitSelection, hallowed, happly]⟩
-        · have hblocked :
-              selectionDirectivesAllowBool variableValues directives = false := by
+        · have hblocked
+              : selectionDirectivesAllowBool variableValues directives = false := by
             cases h : selectionDirectivesAllowBool variableValues directives with
             | false => rfl
             | true => exact False.elim (hallowed h)

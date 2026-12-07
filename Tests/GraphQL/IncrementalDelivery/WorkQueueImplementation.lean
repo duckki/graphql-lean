@@ -81,8 +81,8 @@ example
 
 /-- The separate publisher preserves data, completion, and the terminal flag. -/
 example
-    : ((ResponseStreamCursor.initialize initialResponse groupWork).2.run
-        [[groupSuccess]]).1
+    : ((ResponseStreamCursor.initialize initialResponse
+          groupWork).2.run [[groupSuccess]]).1
       = [{
           hasNext := false
           incremental := [.object "0" [("x", .scalar "X")]]
@@ -211,8 +211,8 @@ example
 
 /-- The silently accounted raw co-owner receives no pending notice. -/
 example
-    : ((ResponseStreamCursor.initialize initialResponse rawAncestorOwnerWork).2.run
-        [[rawAncestorOwnerSuccess]]).1.map
+    : ((ResponseStreamCursor.initialize initialResponse
+          rawAncestorOwnerWork).2.run [[rawAncestorOwnerSuccess]]).1.map
         IncrementalStreamUpdateResult.pending
       = [[]] := by
   cbv
@@ -275,8 +275,8 @@ example
 
 /-- The publisher remaps that same value to the deepest announced contributor. -/
 example
-    : ((ResponseStreamCursor.initialize initialResponse sharedWork).2.run
-        [[sharedSuccess]]).1.map
+    : ((ResponseStreamCursor.initialize initialResponse
+          sharedWork).2.run [[sharedSuccess]]).1.map
         IncrementalStreamUpdateResult.incremental
       = [[.object "1" [("x", .scalar "X")] 0 []]] := by
   rfl
@@ -500,8 +500,10 @@ example
 /-- The publisher allocates a pending ID for the retained failed child at release.
 -/
 example
-    : ((ResponseStreamCursor.initialize initialResponse earlyFailureWork).2.run
-        [[.taskFailure (.executionGroup [1]) 1], [earlyParentSuccess]]).1.map
+    : ((ResponseStreamCursor.initialize initialResponse earlyFailureWork).2.run [
+        [.taskFailure (.executionGroup [1]) 1],
+        [earlyParentSuccess]
+      ]).1.map
         IncrementalStreamUpdateResult.pending
       = [[], [{ id := "2", path := childGroup.path, label := childGroup.label }]] := by
   cbv

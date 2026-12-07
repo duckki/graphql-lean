@@ -183,8 +183,9 @@ private theorem addTask_complete_descriptor {state : State}
   · have selected := (state.addTask_active_iff task present).mp active
     simp only [active, selected, ↓reduceIte, Bool.true_and, activateRegisteredTask]
     cases found : (state.addTask task).1.queue.taskNode? task.occurrence <;> rfl
-  · have unselected : task.groups.any (fun group => state.queue.rootGroups.contains group.ref)
-        = false := by
+  · have unselected
+        : task.groups.any (fun group => state.queue.rootGroups.contains group.ref)
+          = false := by
       cases selected
             : task.groups.any
                 (fun group => state.queue.rootGroups.contains group.ref) with
@@ -484,7 +485,8 @@ theorem State.maybeIntegrateWork_tasks (state : State) (work : ReferenceWorkQueu
       = state.queue.tasks ++ work.tasks := by
   have loop (tasks : List ReferenceWorkQueue.Task)
       (acc : State × List ReferenceWorkQueue.Task × List ReferenceWorkQueue.Task)
-      : (tasks.foldl registerTaskStep acc).1.queue.tasks = acc.1.queue.tasks ++ tasks := by
+      : (tasks.foldl registerTaskStep acc).1.queue.tasks
+        = acc.1.queue.tasks ++ tasks := by
     induction tasks generalizing acc with
     | nil => simp
     | cons task rest ih =>

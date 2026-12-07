@@ -269,12 +269,13 @@ private theorem shrinkBranches_booleanVariablesWithin
   -- replacement changes type edges and retains the same Boolean edges.
   unfold shrinkBranches
   let retained := shrinkBranches.go schema inheritedBooleanCondition start target [] source
-  have go_preserves : ∀ (kept remaining : List BranchCondition),
-      Every (BranchCondition.BooleanVariableWithin variables) kept
-      -> Every (BranchCondition.BooleanVariableWithin variables) remaining
-      -> Every (BranchCondition.BooleanVariableWithin variables)
-          (shrinkBranches.go schema inheritedBooleanCondition start target
-            kept remaining) := by
+  have go_preserves
+      : ∀ (kept remaining : List BranchCondition),
+          Every (BranchCondition.BooleanVariableWithin variables) kept
+          -> Every (BranchCondition.BooleanVariableWithin variables) remaining
+          -> Every (BranchCondition.BooleanVariableWithin variables)
+              (shrinkBranches.go schema inheritedBooleanCondition start target
+                kept remaining) := by
     intro kept remaining hkept hremaining
     induction remaining generalizing kept with
     | nil => simpa [shrinkBranches.go] using hkept
@@ -433,8 +434,9 @@ theorem Tree.insertField_booleanBranchesWithin
           match pathForBranches? schema inheritedBooleanCondition sourcePrefix.1 shrunk with
           | some path => if pathEnd sourcePrefix.1 path = target then path else sourcePrefix.2
           | none => sourcePrefix.2
-        have hretainedPath : Every
-            (fun edge => edge.1.BooleanVariableWithin variables) retainedPath := by
+        have hretainedPath
+            : Every
+                (fun edge => edge.1.BooleanVariableWithin variables) retainedPath := by
           unfold retainedPath
           cases hpath
                 : pathForBranches? schema inheritedBooleanCondition sourcePrefix.1
@@ -455,19 +457,19 @@ theorem Tree.insertField_booleanBranchesWithin
             (fun edge => edge.1.BooleanVariableWithin variables) retainedPrefix.2 := by
           exact deepestExistingPrefix_remaining_all tree sourcePrefix.1 retainedPath _
             hretainedPath
-        have hfinal :
-          (match retainedPrefix.2 with
-          | [] =>
-              match tree.appendAtCondition? retainedPrefix.1 [field] [] with
-              | some modifiedTree => modifiedTree
-              | none => tree
-          | missingPath =>
-              let simplePath := erasePathCycles missingPath
-              match tree.appendAtCondition? retainedPrefix.1 []
-                  (branchesForPath simplePath [field]) with
-              | some modifiedTree => modifiedTree
-              | none => tree).BooleanBranchesWithin
-            variables := by
+        have hfinal
+            : (match retainedPrefix.2 with
+                | [] =>
+                    match tree.appendAtCondition? retainedPrefix.1 [field] [] with
+                    | some modifiedTree => modifiedTree
+                    | none => tree
+                | missingPath =>
+                    let simplePath := erasePathCycles missingPath
+                    match tree.appendAtCondition? retainedPrefix.1 []
+                            (branchesForPath simplePath [field]) with
+                    | some modifiedTree => modifiedTree
+                    | none => tree).BooleanBranchesWithin
+                variables := by
           cases hmissing : retainedPrefix.2 with
           | nil =>
               cases happend : tree.appendAtCondition? retainedPrefix.1 [field] [] with

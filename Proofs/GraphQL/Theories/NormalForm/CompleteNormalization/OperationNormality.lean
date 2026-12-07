@@ -1068,8 +1068,7 @@ theorem completeNormalizeRootSelectionSet_normal_cons
         rcases hrightBranchMem with
           ⟨rightGeneratedCase, hrightGeneratedMem, hrightBranchEq⟩
         subst rightBranch
-        have hleftGeneratedEq :
-            leftGeneratedCase = leftCase := by
+        have hleftGeneratedEq : leftGeneratedCase = leftCase := by
           have hleftInBranchForParse := hleftInBranch
           unfold completeNormalizeRootBranch at hleftInBranchForParse
           cases hleftBody
@@ -1088,8 +1087,7 @@ theorem completeNormalizeRootSelectionSet_normal_cons
               exact completeNormalBooleanStem_boolCase_eq_of_generated
                 hleftGeneratedMem hleftComplete hgeneratedFree
                 hleftBodyFree hleftInBranchForParse hleftStem
-        have hrightGeneratedEq :
-            rightGeneratedCase = rightCase := by
+        have hrightGeneratedEq : rightGeneratedCase = rightCase := by
           have hrightInBranchForParse := hrightInBranch
           unfold completeNormalizeRootBranch at hrightInBranchForParse
           cases hrightBody

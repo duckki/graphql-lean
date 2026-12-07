@@ -122,11 +122,11 @@ theorem
             = true := by
   intro hmembers hmem htargetLookup htargetComposite htargetNonObject
     hlocalRuntime
-  have hconcatRuntimeExists :
-      ∃ concatRuntimeType,
-        abstractRuntimeForFieldHeadDeep? schema currentParent targetField
-          targetArguments currentParent (List.flatten members) =
-            some concatRuntimeType := by
+  have hconcatRuntimeExists
+      : ∃ concatRuntimeType,
+          abstractRuntimeForFieldHeadDeep? schema currentParent targetField
+            targetArguments currentParent (List.flatten members)
+          = some concatRuntimeType := by
     induction members with
     | nil =>
         simp at hmem

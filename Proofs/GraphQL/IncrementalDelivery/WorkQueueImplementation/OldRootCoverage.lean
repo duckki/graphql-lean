@@ -186,7 +186,8 @@ private theorem CoverageFrame.oldRootContinuation {queue : State} {work parents 
   | cons event rest ih =>
       have source := matching event List.mem_cons_self
       have nextFrame := frame.handleGraphEvent event source canonical
-      have nextLive : ∃ node, (queue.handleGraphEvent event).1.groupNode? target = some node := by
+      have nextLive
+          : ∃ node, (queue.handleGraphEvent event).1.groupNode? target = some node := by
         cases found : (queue.handleGraphEvent event).1.groupNode? target with
         | some node => exact ⟨node, rfl⟩
         | none =>

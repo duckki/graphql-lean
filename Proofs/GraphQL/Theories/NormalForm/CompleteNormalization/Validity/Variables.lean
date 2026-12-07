@@ -531,8 +531,8 @@ theorem completeNormalizeOperation_operationVariablesUsed
       intro hselectionSet
       simp [operationBoolVars, hselectionSet, selectionSetBooleanVariables,
         dedupBoolVars] at hboolean
-    have hselectionSetCons :
-        ∃ selection rest, operation.selectionSet = selection :: rest := by
+    have hselectionSetCons
+        : ∃ selection rest, operation.selectionSet = selection :: rest := by
       cases hselectionSet : operation.selectionSet with
       | nil =>
           exact False.elim (hselectionSetNonempty hselectionSet)

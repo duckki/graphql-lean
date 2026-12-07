@@ -727,9 +727,11 @@ theorem buffered_before_failure_retained
       value := some producerValue, childStreams := [stream.ref] }
   have found : (initial.replayGraphEvents [produced]).taskNode? producerTask
       = some node := by cbv
-  have survivor : ∃ owner,
-      ((initial.replayGraphEvents [produced]).replayGraphEvents [first]).groupNode?
-        child.ref = some owner := by
+  have survivor
+      : ∃ owner,
+          ((initial.replayGraphEvents [produced]).replayGraphEvents [first]).groupNode?
+            child.ref
+          = some owner := by
     cases lookup
           : ((initial.replayGraphEvents [produced]).replayGraphEvents [first]).groupNode?
               child.ref with
@@ -1115,8 +1117,9 @@ is supplied. Every structural contributor is also accounted for at C's carrier.
 theorem closure_ledger_shared_failure_witness
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = (ConformancePlan.initialQueue work).nonterminalAtoms
-              [[first, produced, finish, twoItems]]
+          = (ConformancePlan.initialQueue work).nonterminalAtoms [
+            [first, produced, finish, twoItems]
+          ]
         ∧ ConformancePlan.BatchShape work [[first, produced, finish, twoItems]] w
         ∧ FailureWitness work (ConformancePlan.initialRefs work) w.matching w.events
             w.failures

@@ -260,14 +260,16 @@ theorem queue_combineScopeFieldResults_singleton_executeCollectedFields
                     parentType source group.fst group.snd)).foldr
               (fun block tail => Result.combine List.append block tail)
               (.ok ([], 0)))] := by
-      have hsingleton :
-          groups.map (fun group =>
-              List.singleton
-                (GraphQL.Execution.executeField schema resolvers
-                  variableValues fuel parentType source group.fst group.snd)) =
-            groups.map (fun group =>
-              [GraphQL.Execution.executeField schema resolvers
-                variableValues fuel parentType source group.fst group.snd]) := by
+      have hsingleton
+          : groups.map
+              (fun group =>
+                List.singleton
+                  (GraphQL.Execution.executeField schema resolvers
+                    variableValues fuel parentType source group.fst group.snd))
+            = groups.map
+                (fun group =>
+                  [GraphQL.Execution.executeField schema resolvers
+                    variableValues fuel parentType source group.fst group.snd]) := by
         induction groups with
         | nil =>
             rfl
@@ -284,14 +286,14 @@ theorem queue_combineScopeFieldResults_singleton_executeCollectedFields
     _ = [objectResultFromFields
           (GraphQL.Execution.executeCollectedFields schema resolvers variableValues
             fuel parentType source groups)] := by
-      have hfoldMap :
-          (groups.map (fun group =>
-            GraphQL.Execution.executeField schema resolvers variableValues fuel
-              parentType source group.fst group.snd)).foldr
-            (fun block tail => Result.combine List.append block tail)
-            (.ok ([], 0)) =
-          GraphQL.Execution.executeCollectedFields schema resolvers variableValues
-            fuel parentType source groups := by
+      have hfoldMap
+          : (groups.map
+              (fun group =>
+                GraphQL.Execution.executeField schema resolvers variableValues fuel
+                  parentType source group.fst group.snd)).foldr
+              (fun block tail => Result.combine List.append block tail) (.ok ([], 0))
+            = GraphQL.Execution.executeCollectedFields schema resolvers variableValues
+                fuel parentType source groups := by
         induction groups with
         | nil =>
             simp [GraphQL.Execution.executeCollectedFields]
@@ -1344,32 +1346,40 @@ theorem queue_enqueueExpectedScheduleItems_scheduleExpectedScope
   intro hbaseNonempty hbaseDistinct
   let groups := collectFieldsByKey schema variableValues parentType selectionSet
   let boundGroups := groups.map (bindCollectedGroup parentType)
-  have hfold :
-      ∀ (groups0 : List (FieldBinding × List ExecutableField))
-        (base0 : ExpectedScheduleQueue ObjectRef),
-        expectedScheduleQueueItemsNonempty base0 ->
-        expectedScheduleQueueKeysDistinct base0 ->
-          enqueueExpectedScheduleItems queue
-              (groups0.foldl
-                (fun queue group =>
-                  enqueueExpectedSegment group.fst.key
-                    { segment :=
-                        { responseName := group.fst.responseName
-                          sources := sources
-                          childSelectionSet := childSelectionSetForFields group.snd }
-                      specFuels := specFuels }
-                    queue)
-                base0) =
-            groups0.foldl
-              (fun queue group =>
-                enqueueExpectedSegment group.fst.key
-                  { segment :=
-                      { responseName := group.fst.responseName
-                        sources := sources
-                        childSelectionSet := childSelectionSetForFields group.snd }
-                    specFuels := specFuels }
-                  queue)
-              (enqueueExpectedScheduleItems queue base0) := by
+  have hfold
+      : ∀ (groups0 : List (FieldBinding × List ExecutableField))
+          (base0 : ExpectedScheduleQueue ObjectRef),
+          expectedScheduleQueueItemsNonempty base0
+          -> expectedScheduleQueueKeysDistinct base0
+          -> enqueueExpectedScheduleItems queue
+                (groups0.foldl
+                  (fun queue group =>
+                    enqueueExpectedSegment group.fst.key
+                      {
+                        segment :=
+                          {
+                            responseName := group.fst.responseName
+                            sources := sources
+                            childSelectionSet := childSelectionSetForFields group.snd
+                          }
+                        specFuels := specFuels
+                      }
+                      queue)
+                  base0)
+              = groups0.foldl
+                  (fun queue group =>
+                    enqueueExpectedSegment group.fst.key
+                      {
+                        segment :=
+                          {
+                            responseName := group.fst.responseName
+                            sources := sources
+                            childSelectionSet := childSelectionSetForFields group.snd
+                          }
+                        specFuels := specFuels
+                      }
+                      queue)
+                  (enqueueExpectedScheduleItems queue base0) := by
     intro groups0
     induction groups0 with
     | nil =>
@@ -2102,22 +2112,28 @@ theorem queue_expectedEntries_pairKeysNodup
             (expectedEntries.map (fun entry => (entry.fst.responseName, entry.snd))) := by
   intro hnodup
   dsimp
-  have hmap :
-      List.map
-          (Prod.fst ∘
-            (fun entry => (entry.fst.responseName, entry.snd)) ∘
-              (fun group =>
-                ( group.fst
-                , expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
+  have hmap
+      : List.map
+          (Prod.fst
+            ∘ (fun entry => (entry.fst.responseName, entry.snd))
+            ∘ (fun group =>
+                (
+                  group.fst,
+                  expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
                     group.fst.key
-                    { segment :=
-                        { responseName := group.fst.responseName
+                    {
+                      segment :=
+                        {
+                          responseName := group.fst.responseName
                           sources := [source]
-                          childSelectionSet := childSelectionSetForFields group.snd }
-                      specFuels := [fuel] } )) ∘
-                bindCollectedGroup parentType)
-          groups =
-        groups.map Prod.fst := by
+                          childSelectionSet := childSelectionSetForFields group.snd
+                        }
+                      specFuels := [fuel]
+                    }
+                ))
+            ∘ bindCollectedGroup parentType)
+          groups
+        = groups.map Prod.fst := by
     induction groups with
     | nil =>
         rfl
@@ -2367,23 +2383,27 @@ theorem queue_completeFrames_scheduleExpectedScope_singleton
       fieldStore :=
         (expectedScheduleQueueCompletionStack schema resolvers variableValues
           queue).fieldStore }
-  have hfold :
-      ∀ (stack0 : CompletionStack),
-        keyedGroups.foldl
+  have hfold
+      : ∀ (stack0 : CompletionStack),
+          keyedGroups.foldl
             (fun stack group =>
               pushExpectedFieldSegment group.fst
                 (expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
                   group.fst.key
-                  { segment :=
-                      { responseName := group.fst.responseName
+                  {
+                    segment :=
+                      {
+                        responseName := group.fst.responseName
                         sources := [work.work.source]
-                        childSelectionSet := childSelectionSetForFields group.snd }
-                    specFuels := [work.specFuel] })
+                        childSelectionSet := childSelectionSetForFields group.snd
+                      }
+                    specFuels := [work.specFuel]
+                  })
                 stack)
-            stack0 =
-          expectedEntries.foldl
-            (fun stack entry => pushExpectedFieldSegment entry.fst entry.snd stack)
-            stack0 := by
+            stack0
+          = expectedEntries.foldl
+              (fun stack entry => pushExpectedFieldSegment entry.fst entry.snd stack)
+              stack0 := by
     subst expectedEntries
     intro stack0
     induction keyedGroups generalizing stack0 with
@@ -2391,34 +2411,44 @@ theorem queue_completeFrames_scheduleExpectedScope_singleton
         rfl
     | cons group keyedGroups ih =>
         simp [ih]
-  have hfieldStoreFoldIndependent :
-      ∀ (groups0 : List (FieldBinding × List ExecutableField))
-        (stack0 : CompletionStack),
-        (groups0.foldl
-          (fun stack group =>
-            pushExpectedFieldSegment group.fst
-              (expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
-                group.fst.key
-                { segment :=
-                    { responseName := group.fst.responseName
-                      sources := [work.work.source]
-                      childSelectionSet := childSelectionSetForFields group.snd }
-                  specFuels := [work.specFuel] })
-              stack)
-          stack0).fieldStore =
-        (groups0.foldl
-          (fun stack group =>
-            pushExpectedFieldSegment group.fst
-              (expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
-                group.fst.key
-                { segment :=
-                    { responseName := group.fst.responseName
-                      sources := [work.work.source]
-                      childSelectionSet := childSelectionSetForFields group.snd }
-                  specFuels := [work.specFuel] })
-              stack)
-          { valueStack := []
-            fieldStore := stack0.fieldStore }).fieldStore := by
+  have hfieldStoreFoldIndependent
+      : ∀ (groups0 : List (FieldBinding × List ExecutableField))
+          (stack0 : CompletionStack),
+          (groups0.foldl
+            (fun stack group =>
+              pushExpectedFieldSegment group.fst
+                (expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
+                  group.fst.key
+                  {
+                    segment :=
+                      {
+                        responseName := group.fst.responseName
+                        sources := [work.work.source]
+                        childSelectionSet := childSelectionSetForFields group.snd
+                      }
+                    specFuels := [work.specFuel]
+                  })
+                stack)
+            stack0).fieldStore
+          = (groups0.foldl
+              (fun stack group =>
+                pushExpectedFieldSegment group.fst
+                  (expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
+                    group.fst.key
+                    {
+                      segment :=
+                        {
+                          responseName := group.fst.responseName
+                          sources := [work.work.source]
+                          childSelectionSet := childSelectionSetForFields group.snd
+                        }
+                      specFuels := [work.specFuel]
+                    })
+                  stack)
+              {
+                valueStack := []
+                fieldStore := stack0.fieldStore
+              }).fieldStore := by
     intro groups0
     induction groups0 with
     | nil =>
@@ -2491,46 +2521,60 @@ theorem queue_completeFrames_scheduleExpectedScope_singleton
     exact hfull.trans
       (hfieldStoreFoldIndependent keyedGroups
         (expectedScheduleQueueCompletionStack schema resolvers variableValues queue))
-  have hstate :
-      { valueStack := valueStack
-        fieldStore :=
-          (expectedScheduleQueueCompletionStack schema resolvers variableValues
-            (scheduleExpectedScope schema variableValues
-              work.work.runtimeType [work.work.source] [work.specFuel]
-              work.work.selectionSet queue).fst).fieldStore } =
-        expectedEntries.foldl
-          (fun stack entry => pushExpectedFieldSegment entry.fst entry.snd stack)
-          baseStack := by
-    have hnormalizeGeneral :
-        ∀ (groups0 : List (FieldBinding × List ExecutableField))
-          (stack0 : CompletionStack),
-          groups0.foldl
+  have hstate
+      : {
+          valueStack := valueStack
+          fieldStore :=
+            (expectedScheduleQueueCompletionStack schema resolvers variableValues
+              (scheduleExpectedScope schema variableValues
+                work.work.runtimeType [work.work.source] [work.specFuel]
+                work.work.selectionSet queue).fst).fieldStore
+        }
+        = expectedEntries.foldl
+            (fun stack entry => pushExpectedFieldSegment entry.fst entry.snd stack)
+            baseStack := by
+    have hnormalizeGeneral
+        : ∀ (groups0 : List (FieldBinding × List ExecutableField))
+            (stack0 : CompletionStack),
+            groups0.foldl
               (fun stack group =>
                 pushExpectedFieldSegment group.fst
                   (expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
                     group.fst.key
-                    { segment :=
-                        { responseName := group.fst.responseName
+                    {
+                      segment :=
+                        {
+                          responseName := group.fst.responseName
                           sources := [work.work.source]
-                          childSelectionSet := childSelectionSetForFields group.snd }
-                      specFuels := [work.specFuel] })
+                          childSelectionSet := childSelectionSetForFields group.snd
+                        }
+                      specFuels := [work.specFuel]
+                    })
                   stack)
-              stack0 =
-            { valueStack := stack0.valueStack
+              stack0
+            = {
+              valueStack := stack0.valueStack
               fieldStore :=
                 (groups0.foldl
                   (fun stack group =>
                     pushExpectedFieldSegment group.fst
-                      (expectedScheduleSegmentSpecFieldResults schema resolvers variableValues
-                        group.fst.key
-                        { segment :=
-                            { responseName := group.fst.responseName
+                      (expectedScheduleSegmentSpecFieldResults schema resolvers
+                        variableValues group.fst.key
+                        {
+                          segment :=
+                            {
+                              responseName := group.fst.responseName
                               sources := [work.work.source]
-                              childSelectionSet := childSelectionSetForFields group.snd }
-                          specFuels := [work.specFuel] })
+                              childSelectionSet := childSelectionSetForFields group.snd
+                            }
+                          specFuels := [work.specFuel]
+                        })
                       stack)
-                  { valueStack := []
-                    fieldStore := stack0.fieldStore }).fieldStore } := by
+                  {
+                    valueStack := []
+                    fieldStore := stack0.fieldStore
+                  }).fieldStore
+            } := by
       intro groups0
       induction groups0 with
       | nil =>

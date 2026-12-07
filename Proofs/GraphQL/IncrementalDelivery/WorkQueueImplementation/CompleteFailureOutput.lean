@@ -30,8 +30,10 @@ theorem State.taskFailure_groupFailure_activeProperty {queue : State}
       node.group.node.ref ∈ current.rootGroups → property node.group.node.ref
   have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
       (valid : invariant acc.1)
-      (output : ∀ group count, Execution.WorkQueueEvent.groupFailure group count ∈ acc.2
-        → property group.ref)
+      (output
+        : ∀ group count,
+            Execution.WorkQueueEvent.groupFailure group count ∈ acc.2
+            → property group.ref)
       : ∀ group count,
           Execution.WorkQueueEvent.groupFailure group count
             ∈ (groups.foldl (failureGroupStep errors) acc).2

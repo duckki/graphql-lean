@@ -225,7 +225,8 @@ theorem State.MissingParentAncestorsRetired.finishGroupSuccess {queue : State}
     ∧ current.AncestorsRetired work group.group.node.ref
     ∧ current.MissingParentAncestorsRetired work
   have loop (more : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
-      (invariant : property acc.1) : property (more.foldl step acc).1 := by
+      (invariant : property acc.1)
+      : property (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact invariant
     | cons occurrence rest ih =>
@@ -275,7 +276,8 @@ theorem State.MissingParentAncestorsRetired.finishGroupSuccess {queue : State}
     fun node kept => metadata.2.2.2.1 node (List.mem_filter.mp kept).1
   let children := group.childGroups.filterMap
     (fun ref => (current.groupNode? ref).map (fun node => node.group.node))
-  have protectedChildren : ∀ child ∈ children, current.AncestorsRetired work child.ref := by
+  have protectedChildren
+      : ∀ child ∈ children, current.AncestorsRetired work child.ref := by
     intro child included
     obtain ⟨ref, linked, selected⟩ := List.mem_filterMap.mp included
     cases found : current.groupNode? ref with

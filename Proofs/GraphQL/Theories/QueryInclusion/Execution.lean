@@ -1335,8 +1335,8 @@ private theorem annotatedExecution_inclusion_all
               rightCoercedArguments := by
           simpa [ArgumentCoercionResult.equivalent, hcoerce, hrightCoercion]
             using hcoerced
-        have hrightResolve :
-            coerceAndResolveFieldValue schema resolvers rightValues definition
+        have hrightResolve
+            : coerceAndResolveFieldValue schema resolvers rightValues definition
                 parentType rightField.fieldName rightField.arguments source
               = some resolved := by
           unfold coerceAndResolveFieldValue
@@ -2357,9 +2357,10 @@ private theorem recursiveChildTransfer_proved
                 simpa [ArgumentCoercionResult.equivalent, hleftCoerce, hrightCoerce]
                   using hcoerced
               have hsameResolved : rightResolved = leftResolved := by
-                have h : resolveFieldValue resolvers parentType rightHeadField.fieldName
-                    rightCoerced (.object runtimeType ref)
-                    = some leftResolved := by
+                have h
+                    : resolveFieldValue resolvers parentType rightHeadField.fieldName
+                        rightCoerced (.object runtimeType ref)
+                      = some leftResolved := by
                   calc
                     resolveFieldValue resolvers parentType rightHeadField.fieldName
                           rightCoerced (.object runtimeType ref)

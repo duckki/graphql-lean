@@ -6163,29 +6163,38 @@ theorem scheduleExpectedScope_fieldBudgetReady
         (by simpa [groups] using hmem)
         (collectFieldsByKey_collectedGroupsNonempty schema variableValues
           parentType selectionSet responseName fields (by simpa [groups] using hmem))⟩
-  have hfold : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
-      List.foldl
-          (fun queue (group : FieldBinding × List ExecutableField) =>
-            enqueueExpectedSegment group.fst.key
-              { segment :=
-                  { responseName := group.fst.responseName
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0
-          (groups.map (bindCollectedGroup parentType)) =
-        List.foldl
-          (fun queue (group : Name × List ExecutableField) =>
-            enqueueExpectedSegment
-              (scheduleKeyForFields parentType group.snd)
-              { segment :=
-                  { responseName := group.fst
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0 groups := by
+  have hfold
+      : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
+          List.foldl
+            (fun queue (group : FieldBinding × List ExecutableField) =>
+              enqueueExpectedSegment group.fst.key
+                {
+                  segment :=
+                    {
+                      responseName := group.fst.responseName
+                      sources := sources
+                      childSelectionSet := childSelectionSetForFields group.snd
+                    }
+                  specFuels := specFuels
+                }
+                queue)
+            queue0
+            (groups.map (bindCollectedGroup parentType))
+          = List.foldl
+              (fun queue (group : Name × List ExecutableField) =>
+                enqueueExpectedSegment
+                  (scheduleKeyForFields parentType group.snd)
+                  {
+                    segment :=
+                      {
+                        responseName := group.fst
+                        sources := sources
+                        childSelectionSet := childSelectionSetForFields group.snd
+                      }
+                    specFuels := specFuels
+                  }
+                  queue)
+              queue0 groups := by
     intro queue0
     induction groups generalizing queue0 with
     | nil =>
@@ -6278,29 +6287,38 @@ theorem scheduleExpectedScope_shapeWeight_le
       <= expectedScheduleQueueShapeWeight schema queue
           + SelectionSet.size selectionSet * (schema.objectTypes.length + 1) := by
   let groups := collectFieldsByKey schema variableValues parentType selectionSet
-  have hfold : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
-      List.foldl
-          (fun queue (group : FieldBinding × List ExecutableField) =>
-            enqueueExpectedSegment group.fst.key
-              { segment :=
-                  { responseName := group.fst.responseName
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0
-          (groups.map (bindCollectedGroup parentType)) =
-        List.foldl
-          (fun queue (group : Name × List ExecutableField) =>
-            enqueueExpectedSegment
-              (scheduleKeyForFields parentType group.snd)
-              { segment :=
-                  { responseName := group.fst
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0 groups := by
+  have hfold
+      : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
+          List.foldl
+            (fun queue (group : FieldBinding × List ExecutableField) =>
+              enqueueExpectedSegment group.fst.key
+                {
+                  segment :=
+                    {
+                      responseName := group.fst.responseName
+                      sources := sources
+                      childSelectionSet := childSelectionSetForFields group.snd
+                    }
+                  specFuels := specFuels
+                }
+                queue)
+            queue0
+            (groups.map (bindCollectedGroup parentType))
+          = List.foldl
+              (fun queue (group : Name × List ExecutableField) =>
+                enqueueExpectedSegment
+                  (scheduleKeyForFields parentType group.snd)
+                  {
+                    segment :=
+                      {
+                        responseName := group.fst
+                        sources := sources
+                        childSelectionSet := childSelectionSetForFields group.snd
+                      }
+                    specFuels := specFuels
+                  }
+                  queue)
+              queue0 groups := by
     intro queue0
     induction groups generalizing queue0 with
     | nil =>
@@ -6459,29 +6477,38 @@ theorem scheduleExpectedScope_rawShapeWeight_le
       <= expectedScheduleQueueRawShapeWeight schema queue
           + SelectionSet.size selectionSet * (schema.objectTypes.length + 1) := by
   let groups := collectFieldsByKey schema variableValues parentType selectionSet
-  have hfold : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
-      List.foldl
-          (fun queue (group : FieldBinding × List ExecutableField) =>
-            enqueueExpectedSegment group.fst.key
-              { segment :=
-                  { responseName := group.fst.responseName
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0
-          (groups.map (bindCollectedGroup parentType)) =
-        List.foldl
-          (fun queue (group : Name × List ExecutableField) =>
-            enqueueExpectedSegment
-              (scheduleKeyForFields parentType group.snd)
-              { segment :=
-                  { responseName := group.fst
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0 groups := by
+  have hfold
+      : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
+          List.foldl
+            (fun queue (group : FieldBinding × List ExecutableField) =>
+              enqueueExpectedSegment group.fst.key
+                {
+                  segment :=
+                    {
+                      responseName := group.fst.responseName
+                      sources := sources
+                      childSelectionSet := childSelectionSetForFields group.snd
+                    }
+                  specFuels := specFuels
+                }
+                queue)
+            queue0
+            (groups.map (bindCollectedGroup parentType))
+          = List.foldl
+              (fun queue (group : Name × List ExecutableField) =>
+                enqueueExpectedSegment
+                  (scheduleKeyForFields parentType group.snd)
+                  {
+                    segment :=
+                      {
+                        responseName := group.fst
+                        sources := sources
+                        childSelectionSet := childSelectionSetForFields group.snd
+                      }
+                    specFuels := specFuels
+                  }
+                  queue)
+              queue0 groups := by
     intro queue0
     induction groups generalizing queue0 with
     | nil =>
@@ -8903,29 +8930,38 @@ theorem scheduleExpectedScope_runtimeItemStepWeight_le
       <= expectedScheduleQueueRuntimeItemStepWeight schema queue
           + selectionSetBreadthWeight schema selectionSet := by
   let groups := collectFieldsByKey schema variableValues parentType selectionSet
-  have hfold : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
-      List.foldl
-          (fun queue (group : FieldBinding × List ExecutableField) =>
-            enqueueExpectedSegment group.fst.key
-              { segment :=
-                  { responseName := group.fst.responseName
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0
-          (groups.map (bindCollectedGroup parentType)) =
-        List.foldl
-          (fun queue (group : Name × List ExecutableField) =>
-            enqueueExpectedSegment
-              (scheduleKeyForFields parentType group.snd)
-              { segment :=
-                  { responseName := group.fst
-                    sources := sources
-                    childSelectionSet := childSelectionSetForFields group.snd }
-                specFuels := specFuels }
-              queue)
-          queue0 groups := by
+  have hfold
+      : ∀ queue0 : ExpectedScheduleQueue ObjectRef,
+          List.foldl
+            (fun queue (group : FieldBinding × List ExecutableField) =>
+              enqueueExpectedSegment group.fst.key
+                {
+                  segment :=
+                    {
+                      responseName := group.fst.responseName
+                      sources := sources
+                      childSelectionSet := childSelectionSetForFields group.snd
+                    }
+                  specFuels := specFuels
+                }
+                queue)
+            queue0
+            (groups.map (bindCollectedGroup parentType))
+          = List.foldl
+              (fun queue (group : Name × List ExecutableField) =>
+                enqueueExpectedSegment
+                  (scheduleKeyForFields parentType group.snd)
+                  {
+                    segment :=
+                      {
+                        responseName := group.fst
+                        sources := sources
+                        childSelectionSet := childSelectionSetForFields group.snd
+                      }
+                    specFuels := specFuels
+                  }
+                  queue)
+              queue0 groups := by
     intro queue0
     induction groups generalizing queue0 with
     | nil =>

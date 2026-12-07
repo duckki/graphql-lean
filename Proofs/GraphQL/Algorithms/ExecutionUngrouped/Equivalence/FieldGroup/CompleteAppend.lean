@@ -889,13 +889,13 @@ theorem completeValue_group_append_one_result_eq_spec_and_status
                             variableValues childDepth runtimeType
                             (.object runtimeType identity)
                             later.selectionSet previousFields
-                        have hstatus' :
-                            (visitSubfields schema resolvers variableValues
-                              childDepth runtimeType
-                              (.object runtimeType identity)
-                              later.selectionSet
-                              (.object previousFields)).snd =
-                            visitOk := by
+                        have hstatus'
+                            : (visitSubfields schema resolvers variableValues
+                                childDepth runtimeType
+                                (.object runtimeType identity)
+                                later.selectionSet
+                                (.object previousFields)).snd
+                              = visitOk := by
                           have hprefixEq :
                               completeValue schema resolvers variableValues
                                 (childDepth + 1) (.named typeName)
@@ -955,9 +955,8 @@ theorem completeValue_group_append_one_result_eq_spec_and_status
                                       ValueContainsObject.here
                                   unfold VisitSubfieldsErrorNeutral at herrors'
                                   simpa [hfirst, hfirstOutput] using herrors'
-                        have hparentComposite :
-                            (TypeRef.named typeName).isCompositeBool schema =
-                              true := by
+                        have hparentComposite
+                            : (TypeRef.named typeName).isCompositeBool schema = true := by
                           cases hlookup : schema.lookupType typeName with
                           | none =>
                               simp [Schema.typeIncludesObjectBool,

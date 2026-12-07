@@ -186,14 +186,16 @@ theorem VisitSubfieldsFlatCollects_duplicate_field_middle_of_flat_middle_singlet
           middleStatus) := by
       simpa using hflatPrefix
     simpa [VisitSubfieldsFlatCollects, flatMiddle] using hmiddleFlatBase.trans hflatBase
-  have hlaterVisitAfterMiddle :
-      visitSubfields schema resolvers variableValues (completionDepth + 1)
-        parentType source (executableFieldSelections responseName [later])
-        (.object ([(responseName, firstResponse)] ++ suffix)) =
-      (.object
-        (mergeResponseField responseName laterResponse
-          ([(responseName, firstResponse)] ++ suffix)),
-        laterStatus) := by
+  have hlaterVisitAfterMiddle
+      : visitSubfields schema resolvers variableValues (completionDepth + 1)
+          parentType source (executableFieldSelections responseName [later])
+          (.object ([(responseName, firstResponse)] ++ suffix))
+        = (
+          .object
+            (mergeResponseField responseName laterResponse
+              ([(responseName, firstResponse)] ++ suffix)),
+          laterStatus
+        ) := by
     have hlookup :
         responseObjectField? responseName
           (.object ([(responseName, firstResponse)] ++ suffix)) =
@@ -406,13 +408,15 @@ theorem VisitSubfieldsFlatCollects_duplicate_field_middle_of_flat_middle_singlet
         executableFieldSelections_collectedExecutableFields_collectFields_duplicate_around_disjoint
           schema variableValues parentType source responseName first later middle
           hnotMiddle
-  have hlaterVisitAfterFirst :
-      visitSubfields schema resolvers variableValues (completionDepth + 1)
-        parentType source (executableFieldSelections responseName [later])
-        (.object [(responseName, firstResponse)]) =
-      (mergeResponseFieldIntoObject responseName laterResponse
-        (.object [(responseName, firstResponse)]),
-        laterStatus) := by
+  have hlaterVisitAfterFirst
+      : visitSubfields schema resolvers variableValues (completionDepth + 1)
+          parentType source (executableFieldSelections responseName [later])
+          (.object [(responseName, firstResponse)])
+        = (
+          mergeResponseFieldIntoObject responseName laterResponse
+            (.object [(responseName, firstResponse)]),
+          laterStatus
+        ) := by
     have hlookup :
         responseObjectField? responseName
           (.object [(responseName, firstResponse)]) =

@@ -105,8 +105,12 @@ theorem coerceInputValueBounded_success_of_valid_of_defaults
           cases hfields with
           | intro _ _ _ hknown htyped hrequired _ =>
               have hknownBool := inputObjectFieldsKnownBool_of_known hknown
-              have hfieldCoercion : ∀ definition, definition ∈ inputObject.inputFields ->
-                  coerceInputObjectFieldValueBounded schema values fuel definition fields ≠ .error := by
+              have hfieldCoercion
+                  : ∀ definition,
+                      definition ∈ inputObject.inputFields
+                      -> coerceInputObjectFieldValueBounded schema values fuel definition
+                            fields
+                          ≠ .error := by
                 intro definition hdefinition
                 cases hsupplied : lookupInputObjectFieldValue? fields definition.name with
                 | some value =>

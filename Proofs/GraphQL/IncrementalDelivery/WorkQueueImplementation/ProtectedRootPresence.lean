@@ -68,8 +68,10 @@ theorem State.AncestorsRetired.supported_path_eq {queue : State}
     (task : TaskHasOwners work occurrence owners) (contributes : root ∈ owners)
     : root = target := by
   obtain ⟨node, found⟩ := path.found
-  have endFound : ∀ {first last}, queue.LiveDescendant first last →
-      ∃ entry, queue.groupNode? last = some entry := by
+  have endFound
+      : ∀ {first last},
+          queue.LiveDescendant first last
+          → ∃ entry, queue.groupNode? last = some entry := by
     intro first last steps
     induction steps with
     | self found => exact ⟨_, found⟩
@@ -104,8 +106,9 @@ theorem State.pruneEmptyGroups_preserves_outside {queue : State} {ref : NodeRef}
       (edges : current.GroupEdgesFrom queue)
       (present : ref ∈ current.groupNodes.map (fun node => node.group.node.ref))
       (excluded : ∀ group ∈ remaining, ¬queue.LiveDescendant group.ref ref)
-      : ref ∈ (State.pruneEmptyGroups.go fuel current remaining kept).1.groupNodes.map
-          (fun node => node.group.node.ref) := by
+      : ref
+        ∈ (State.pruneEmptyGroups.go fuel current remaining kept).1.groupNodes.map
+            (fun node => node.group.node.ref) := by
     induction fuel generalizing current remaining kept with
     | zero => exact present
     | succ fuel ih =>
@@ -165,10 +168,12 @@ theorem State.finishGroupSuccess_preserves_outside {queue : State} {ref : NodeRe
     exact outside (same.symm ▸ State.LiveDescendant.self found)
   have loop (tasks : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
       (edges : acc.1.GroupEdgesFrom queue)
-      (refs : acc.1.groupNodes.map (fun node => node.group.node.ref)
-        = queue.groupNodes.map (fun node => node.group.node.ref))
+      (refs
+        : acc.1.groupNodes.map (fun node => node.group.node.ref)
+          = queue.groupNodes.map (fun node => node.group.node.ref))
       : (tasks.foldl flushGroupTask acc).1.GroupEdgesFrom queue
-        ∧ (tasks.foldl flushGroupTask acc).1.groupNodes.map (fun node => node.group.node.ref)
+        ∧ (tasks.foldl flushGroupTask acc).1.groupNodes.map
+            (fun node => node.group.node.ref)
           = queue.groupNodes.map (fun node => node.group.node.ref) := by
     induction tasks generalizing acc with
     | nil => exact ⟨edges, refs⟩

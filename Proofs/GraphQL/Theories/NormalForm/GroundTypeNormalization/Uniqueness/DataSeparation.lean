@@ -797,11 +797,11 @@ theorem
             = true := by
   intro hmembers hmem htargetLookup htargetComposite htargetNonObject
     hlocalRuntime
-  have hconcatRuntimeExists :
-      ∃ concatRuntimeType,
-        abstractRuntimeForFieldHeadDeep? schema targetParent targetField
-          targetArguments currentParent (List.flatten members) =
-            some concatRuntimeType := by
+  have hconcatRuntimeExists
+      : ∃ concatRuntimeType,
+          abstractRuntimeForFieldHeadDeep? schema targetParent targetField
+            targetArguments currentParent (List.flatten members)
+          = some concatRuntimeType := by
     induction members with
     | nil =>
         simp at hmem
@@ -1459,10 +1459,11 @@ theorem abstractRuntimeForFieldDeep?_member_framed_promote_some_of_valid_normal_
             = true := by
   intro hmembers hmem htargetLookup htargetComposite htargetNonObject
     hlocalRuntime
-  have hconcatRuntimeExists :
-      ∃ concatRuntimeType,
-        abstractRuntimeForFieldDeep? schema targetParent targetField
-          currentParent (List.flatten members) = some concatRuntimeType := by
+  have hconcatRuntimeExists
+      : ∃ concatRuntimeType,
+          abstractRuntimeForFieldDeep? schema targetParent targetField
+            currentParent (List.flatten members)
+          = some concatRuntimeType := by
     induction members with
     | nil =>
         simp at hmem

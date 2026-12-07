@@ -208,7 +208,8 @@ private theorem before_valid
       ⟨_, _, _, producer_known, fun _ impossible => by cases impossible⟩
   exact .append one ⟨_, _, blocker_known, rfl, rfl⟩
     (by
-      simp [GraphEvent.Fresh, GraphEvent.identities, produced, release, producer, blocker])
+      simp [GraphEvent.Fresh, GraphEvent.identities, produced, release, producer, blocker]
+    )
     ⟨_, _, _, blocker_known, fun _ impossible => by cases impossible⟩
 
 private theorem items_enqueued

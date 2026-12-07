@@ -102,7 +102,8 @@ theorem State.GroupNodesMatchWork.taskSuccess_groupClosureRecords {queue : State
     (matching : (GraphEvent.taskSuccess occurrence result).MatchesWork work)
     : ∀ event ∈ (queue.taskSuccess occurrence result).2,
         event.GroupClosureRecordLocated work := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (known : acc.1.GroupNodesMatchWork work)
       (output : ∀ event ∈ acc.2.1, event.GroupClosureRecordLocated work)
       : (groups.foldl successGroupStep acc).1.GroupNodesMatchWork work
@@ -209,8 +210,11 @@ theorem State.GroupNodesMatchWork.streamItems_groupClosureRecords {queue : State
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (more : List StreamItem) (subset : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (prior : acc.1.GroupNodesMatchWork work)
       : (more.foldl step acc).1.GroupNodesMatchWork work := by
     induction more generalizing acc with

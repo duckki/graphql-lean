@@ -222,7 +222,8 @@ theorem State.ParentLinksComplete.addGroups {queue : State} {parents}
       | cons group rest ih => exact ih _ (refs.addGroup group)
     exact loop fresh queue unique
   have loop (more : List Group) (current : State) (refs : current.GroupRefsUnique)
-      (covered : PendingParentLinks current parents (more.map (fun group => group.node.ref)))
+      (covered
+        : PendingParentLinks current parents (more.map (fun group => group.node.ref)))
       (canonical : ∀ group ∈ more, group.parent = (parents group.node.ref).head?)
       : PendingParentLinks (more.foldl attachChild current) parents [] := by
     induction more generalizing current with

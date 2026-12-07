@@ -102,17 +102,19 @@ theorem Explains.failed_owner_reported_or_unavailable_ancestor
   have canonical : ∀ node dependencies producer,
       NodeAt work node .group dependencies producer → dependencies = ancestry node.ref :=
     fun _ _ _ known => DeferOnly.node_dependencies coherent known
-  have descend : ∀ ref, ∀ node parents source,
-      NodeAt work node .group parents source
-      → node.ref = ref
-      → (ref = owner.ref ∨ ref ∈ dependencies)
-      → NodeFailed work matching events failures ref
-      → FailureReportedFor events payload.path
-        ∨ ∃ ancestor parents source,
-            NodeAt work ancestor .group parents (some source)
-            ∧ (ancestor.ref = owner.ref ∨ ancestor.ref ∈ dependencies)
-            ∧ NodeFailed work matching events failures ancestor.ref
-            ∧ ¬Published matching events source := by
+  have descend
+      : ∀ ref,
+        ∀ node parents source,
+          NodeAt work node .group parents source
+          → node.ref = ref
+          → (ref = owner.ref ∨ ref ∈ dependencies)
+          → NodeFailed work matching events failures ref
+          → FailureReportedFor events payload.path
+            ∨ ∃ ancestor parents source,
+                NodeAt work ancestor .group parents (some source)
+                ∧ (ancestor.ref = owner.ref ∨ ancestor.ref ∈ dependencies)
+                ∧ NodeFailed work matching events failures ancestor.ref
+                ∧ ¬Published matching events source := by
     intro ref
     induction ref using Nat.strongRecOn with
     | ind ref ih =>

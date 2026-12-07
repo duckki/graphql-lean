@@ -867,17 +867,16 @@ theorem
       (by simpa [normalizedField] using hnormalizedCollect)
       (by simpa [sourceField] using hsourceCollect)
       hfiltered
-  have hcompleteGrouped :
-      match Execution.coerceAndResolveFieldValue schema resolvers variableValues
-          fieldDefinition lookupParent fieldName arguments source with
-      | some value =>
-          Execution.completeValue schema resolvers variableValues (depth - 1)
+  have hcompleteGrouped
+      : match Execution.coerceAndResolveFieldValue schema resolvers variableValues
+                fieldDefinition lookupParent fieldName arguments source with
+        | some value =>
+            Execution.completeValue schema resolvers variableValues (depth - 1)
               fieldDefinition.outputType
               (normalizedField :: normalizedFields) value
-            =
-            Execution.completeValue schema resolvers variableValues (depth - 1)
-              fieldDefinition.outputType (sourceField :: sourceFields) value
-      | none => True := by
+            = Execution.completeValue schema resolvers variableValues (depth - 1)
+                fieldDefinition.outputType (sourceField :: sourceFields) value
+        | none => True := by
     cases hresolved
           : Execution.coerceAndResolveFieldValue schema resolvers variableValues
               fieldDefinition lookupParent fieldName arguments source with
@@ -1033,33 +1032,35 @@ theorem
       boolCase ref
       responseName fieldName arguments directives selectionSet rest
       sourceFields sourceTail hagrees hsourceVars hallow hsourceCollect
-  have hcomplete :
-      match Execution.coerceAndResolveFieldValue schema resolvers variableValues
-          fieldDefinition lookupParent fieldName arguments
-          (Execution.ResolverValue.object (ObjectRef := ObjectRef) groundType ref) with
-      | some value =>
-          Execution.completeValue schema resolvers variableValues (depth - 1)
-              fieldDefinition.outputType
-              (Execution.mergedFieldSelectionSet
-                ({
-                  fieldName := fieldName,
-                  arguments := arguments,
-                  selectionSet :=
-                    normalizeBoolCaseForType schema boolCase
-                      fieldDefinition.outputType.namedType selectionSet
-                } :: normalizedFields))
-              value
-            =
+  have hcomplete
+      : match Execution.coerceAndResolveFieldValue schema resolvers variableValues
+                fieldDefinition lookupParent fieldName arguments
+                (Execution.ResolverValue.object (ObjectRef := ObjectRef) groundType
+                  ref) with
+        | some value =>
             Execution.completeValue schema resolvers variableValues (depth - 1)
               fieldDefinition.outputType
               (Execution.mergedFieldSelectionSet
                 ({
-                  fieldName := fieldName,
-                  arguments := arguments,
-                  selectionSet := selectionSet
-                } :: sourceFields))
+                    fieldName := fieldName,
+                    arguments := arguments,
+                    selectionSet :=
+                      normalizeBoolCaseForType schema boolCase
+                        fieldDefinition.outputType.namedType selectionSet
+                  }
+                  :: normalizedFields))
               value
-      | none => True := by
+            = Execution.completeValue schema resolvers variableValues (depth - 1)
+                fieldDefinition.outputType
+                (Execution.mergedFieldSelectionSet
+                  ({
+                      fieldName := fieldName,
+                      arguments := arguments,
+                      selectionSet := selectionSet
+                    }
+                    :: sourceFields))
+                value
+        | none => True := by
     cases hresolved
           : Execution.coerceAndResolveFieldValue schema resolvers variableValues
               fieldDefinition lookupParent fieldName arguments

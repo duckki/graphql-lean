@@ -343,15 +343,13 @@ theorem executeCollectedFields_filterExecutableGroupsBoolCase_of_rec
                   executableFieldsSelectionVarsInOperation operation
                     (field :: fields) := by
                 exact hgroups (responseName, field :: fields) (by simp)
-              have hhead :
-                  Execution.executeField schema resolvers variableValues depth
+              have hhead
+                  : Execution.executeField schema resolvers variableValues depth
                       parentType source responseName
                       (filterExecutableFieldBoolCase boolCase field
-                        :: fields.map
-                          (filterExecutableFieldBoolCase boolCase))
-                    =
-                  Execution.executeField schema resolvers variableValues depth
-                      parentType source responseName (field :: fields) := by
+                        :: fields.map (filterExecutableFieldBoolCase boolCase))
+                    = Execution.executeField schema resolvers variableValues depth
+                        parentType source responseName (field :: fields) := by
                 apply executeField_cons_eq_cons_of_completeValue
                   schema resolvers variableValues depth parentType source responseName
                   field (filterExecutableFieldBoolCase boolCase field)

@@ -98,7 +98,8 @@ theorem State.GroupErrorAccounting.groupIsHealthy_recordUninvalidated
     : ¬GroupRecordInvalidated work failed ref := by
   have walk (fuel : Nat) (node : GroupNode) (member : node ∈ queue.groupNodes)
       (uncached : node.failure = none)
-      (checked : State.groupIsHealthy.ancestorsHealthy queue fuel node.group.parent = true)
+      (checked
+        : State.groupIsHealthy.ancestorsHealthy queue fuel node.group.parent = true)
       : ¬GroupRecordInvalidated work failed node.group.node.ref := by
     induction fuel generalizing node with
     | zero | succ fuel ih =>

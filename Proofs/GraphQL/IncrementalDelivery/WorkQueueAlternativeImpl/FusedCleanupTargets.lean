@@ -118,7 +118,8 @@ theorem State.taskFailure_cleanupStarts_nodup (state : State) (occurrence : Occu
     : ((state.taskFailure occurrence errors).2.2.filterMap
         HostEffect.cleanupStart?).Nodup := by
   have loop (groups : List Execution.DeliveryNode)
-      (acc : State × List Execution.WorkQueueEvent × List CleanupTarget) (unique : acc.2.2.Nodup)
+      (acc : State × List Execution.WorkQueueEvent × List CleanupTarget)
+      (unique : acc.2.2.Nodup)
       : (groups.foldl (fusedFailureGroupStep errors) acc).2.2.Nodup := by
     induction groups generalizing acc with
     | nil => exact unique

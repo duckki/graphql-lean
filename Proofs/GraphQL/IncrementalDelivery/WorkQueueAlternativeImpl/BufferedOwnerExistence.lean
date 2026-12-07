@@ -68,8 +68,9 @@ theorem GeneratedSnapshotBufferedOwners_holds : GeneratedSnapshotBufferedOwners 
   intro work inputs event generated valid started
   obtain ⟨earlier, matching, _⟩ := ReferenceWorkQueue.validGraphEvents_last valid
   have projection := generatedSnapshot_projection generated valid started
-  have eager : (eagerRegistrationSnapshot
-      ((State.initialize work).runNormalized inputs).1.queue event).BufferedOwnersPresent := by
+  have eager
+      : (eagerRegistrationSnapshot ((State.initialize work).runNormalized inputs).1.queue
+          event).BufferedOwnersPresent := by
     rw [State.runNormalized_initialize work inputs generated earlier started]
     simp only [State.fromReference]
     split

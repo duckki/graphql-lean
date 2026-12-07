@@ -4,7 +4,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.TaskMembership
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 -----------------------------------------------------------------------------------------
@@ -373,12 +374,12 @@ theorem IncrementalPublisher.RegistryMatchesOpen.normalizeBatch
     let (current, output) := acc
     let (next, produced) := current.handleWorkQueueEvent event
     (next, output ++ produced)
-  have loop (remaining : List WorkQueueEvent) :
-      ∀ current output,
-        current.RegistryMatchesOpen initial (events ++ output)
-        → WorkQueueEvent.FreshBatch current (events ++ output) remaining
-        → ((remaining.foldl step (current, output)).1).RegistryMatchesOpen
-            initial (events ++ (remaining.foldl step (current, output)).2) := by
+  have loop (remaining : List WorkQueueEvent)
+      : ∀ current output,
+          current.RegistryMatchesOpen initial (events ++ output)
+          → WorkQueueEvent.FreshBatch current (events ++ output) remaining
+          → ((remaining.foldl step (current, output)).1).RegistryMatchesOpen
+              initial (events ++ (remaining.foldl step (current, output)).2) := by
     induction remaining with
     | nil =>
         intro current output currentRegistry _

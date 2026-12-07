@@ -194,12 +194,14 @@ theorem collectFlatFields_recursiveSyntax_cover
       rcases (selectionSetSyntacticallyIncludesRecursivelyAux_iff schema childBudget
           possibleTypes left right).mp hsyntax rightSelection hrightSelection with
         ⟨leftSelection, hleftSelection, hpair⟩
-      have hmatched : ∃ leftEntry,
-          leftEntry ∈ collectFlatSelection schema variableValues parentType
-            (ResolverValue.object runtimeType PUnit.unit) leftSelection
-          ∧ leftEntry.1 = rightEntry.1
-          ∧ ExecutableFieldRecursiveSyntaxWitness schema runtimeType
-              leftEntry.2 rightEntry.2 := by
+      have hmatched
+          : ∃ leftEntry,
+              leftEntry
+                ∈ collectFlatSelection schema variableValues parentType
+                    (ResolverValue.object runtimeType PUnit.unit) leftSelection
+              ∧ leftEntry.1 = rightEntry.1
+              ∧ ExecutableFieldRecursiveSyntaxWitness schema runtimeType
+                  leftEntry.2 rightEntry.2 := by
         cases leftSelection with
         | field leftResponseName leftFieldName leftArguments leftDirectives leftChild =>
             cases rightSelection with

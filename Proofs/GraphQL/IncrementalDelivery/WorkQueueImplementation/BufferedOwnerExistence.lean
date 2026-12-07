@@ -134,7 +134,8 @@ private theorem State.BufferedOwnersPresent.startGroup {queue : State}
   · exact owners
   · split
     · exact owners
-    · have loop (tasks : List Occurrence) (current : State) (prior : current.BufferedOwnersPresent)
+    · have loop (tasks : List Occurrence) (current : State)
+          (prior : current.BufferedOwnersPresent)
           : (tasks.foldl State.startTask current).BufferedOwnersPresent := by
         induction tasks generalizing current with
         | nil => exact prior

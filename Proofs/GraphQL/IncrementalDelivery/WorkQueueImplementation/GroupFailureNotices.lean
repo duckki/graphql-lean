@@ -83,8 +83,9 @@ theorem successGroupFold_groupNotices (queue : State)
           rawGroupNoticeRefs := by
   have loop (more : List Execution.DeliveryNode)
       (acc : State × List WorkQueueEvent × NewWork)
-      (same : acc.2.2.newGroups.map Execution.DeliveryNode.ref
-        = acc.2.1.flatMap rawGroupNoticeRefs)
+      (same
+        : acc.2.2.newGroups.map Execution.DeliveryNode.ref
+          = acc.2.1.flatMap rawGroupNoticeRefs)
       : (more.foldl successGroupStep acc).2.2.newGroups.map Execution.DeliveryNode.ref
         = (more.foldl successGroupStep acc).2.1.flatMap rawGroupNoticeRefs := by
     induction more generalizing acc with
@@ -232,13 +233,16 @@ theorem State.taskSuccess_groupFailureNotices (queue : State) (occurrence : Occu
       have loop (groups : List Execution.DeliveryNode)
           (acc : State × List WorkQueueEvent × NewWork)
           (roots : acc.1.rootGroups.Subset queue.rootGroups)
-          (notices : acc.2.2.newGroups.map Execution.DeliveryNode.ref
-            = acc.2.1.flatMap rawGroupNoticeRefs)
+          (notices
+            : acc.2.2.newGroups.map Execution.DeliveryNode.ref
+              = acc.2.1.flatMap rawGroupNoticeRefs)
           (noFailures : acc.2.1.flatMap rawGroupFailureRefs = [])
           : (groups.foldl successGroupStep acc).1.rootGroups.Subset queue.rootGroups
-            ∧ (groups.foldl successGroupStep acc).2.2.newGroups.map Execution.DeliveryNode.ref
+            ∧ (groups.foldl successGroupStep acc).2.2.newGroups.map
+                Execution.DeliveryNode.ref
               = (groups.foldl successGroupStep acc).2.1.flatMap rawGroupNoticeRefs
-            ∧ (groups.foldl successGroupStep acc).2.1.flatMap rawGroupFailureRefs = [] := by
+            ∧ (groups.foldl successGroupStep acc).2.1.flatMap rawGroupFailureRefs
+              = [] := by
         induction groups generalizing acc with
         | nil => exact ⟨roots, notices, noFailures⟩
         | cons group rest ih =>
@@ -299,12 +303,17 @@ theorem State.streamItems_groupFailureNotices (queue : State)
     (pruned.1.startNewWork { integrated.2 with newGroups := pruned.2 },
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams,
       acc.2.2.2 ++ [item.value])
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
-      (prior : acc.1.rootGroups
-        = queue.rootGroups ++ acc.2.1.map Execution.DeliveryNode.ref)
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior
+        : acc.1.rootGroups = queue.rootGroups ++ acc.2.1.map Execution.DeliveryNode.ref)
       : (more.foldl step acc).1.rootGroups
-        = queue.rootGroups ++ (more.foldl step acc).2.1.map Execution.DeliveryNode.ref := by
+        = queue.rootGroups
+          ++ (more.foldl step acc).2.1.map Execution.DeliveryNode.ref := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>
@@ -456,9 +465,10 @@ theorem createWorkQueue_runNormalized_groupFailureNotices (work : Work)
         ((State.initialize work).runNormalized batches).2.flatten := by
   let initial := (State.initialize work).initialGroups.map Execution.DeliveryNode.ref
   have loop (more : List (List GraphEvent)) (acc : NormalizedAcc)
-      (roots : acc.1.rootGroups.Subset (initial ++ acc.2.2.flatten.flatMap groupNoticeRefs))
-      (announced : ReferencesAnnounced groupNoticeRefs groupFailureRefs initial
-        acc.2.2.flatten)
+      (roots
+        : acc.1.rootGroups.Subset (initial ++ acc.2.2.flatten.flatMap groupNoticeRefs))
+      (announced
+        : ReferencesAnnounced groupNoticeRefs groupFailureRefs initial acc.2.2.flatten)
       : ReferencesAnnounced groupNoticeRefs groupFailureRefs initial
           (more.foldl normalizedStep acc).2.2.flatten := by
     induction more generalizing acc with

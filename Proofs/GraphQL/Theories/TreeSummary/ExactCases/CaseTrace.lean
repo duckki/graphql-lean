@@ -139,12 +139,14 @@ theorem ofTrees_append (variableValues : VariableValues) (runtimeType : Name)
           (ofTrees variableValues runtimeType right) := by
   unfold ofTrees
   rw [List.foldr_append]
-  have aux : ∀ (items : List Tree) (base : Trace),
-      items.foldr (fun tree rest => (ofTree variableValues runtimeType tree).append rest)
-          base
-        = (items.foldr
-            (fun tree rest => (ofTree variableValues runtimeType tree).append rest)
-            Trace.empty).append base := by
+  have aux
+      : ∀ (items : List Tree) (base : Trace),
+          items.foldr
+            (fun tree rest => (ofTree variableValues runtimeType tree).append rest) base
+          = (items.foldr
+              (fun tree rest => (ofTree variableValues runtimeType tree).append rest)
+              Trace.empty).append
+              base := by
     intro items base
     induction items generalizing base with
     | nil => simp

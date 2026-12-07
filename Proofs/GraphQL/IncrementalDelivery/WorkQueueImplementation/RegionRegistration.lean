@@ -46,7 +46,8 @@ theorem State.taskSuccess_tasks {queue : State} {occurrence result node}
     (eligible : queue.taskHasHealthyOwner node.task = true)
     : (queue.taskSuccess occurrence result).1.tasks
       = queue.tasks ++ result.work.tasks := by
-  have loop (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       : (groups.foldl successGroupStep acc).1.tasks = acc.1.tasks := by
     induction groups generalizing acc with
     | nil => rfl
@@ -230,8 +231,11 @@ theorem State.RegisteredRegions.streamItems {queue : State} {work seen stream it
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (prior : acc.1.RegisteredRegions work after)
       : (more.foldl step acc).1.RegisteredRegions work after := by
     induction more generalizing acc with

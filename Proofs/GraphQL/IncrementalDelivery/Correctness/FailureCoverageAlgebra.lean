@@ -28,8 +28,9 @@ theorem responsePositions_fields_perm (containers : Bool) (path : ResponsePath)
         (ResponsePositions.fields containers path right) := by
   have flatten (fields : List (Name × ResponseValue))
       : ResponsePositions.fields containers path fields
-        = fields.flatMap (fun field =>
-            ResponsePositions.value containers (path ++ [.field field.1]) field.2) := by
+        = fields.flatMap
+            (fun field =>
+              ResponsePositions.value containers (path ++ [.field field.1]) field.2) := by
     induction fields with
     | nil => rfl
     | cons field rest ih => simp [ResponsePositions.fields, ih]

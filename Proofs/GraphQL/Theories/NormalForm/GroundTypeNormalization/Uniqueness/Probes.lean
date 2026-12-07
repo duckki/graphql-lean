@@ -630,8 +630,7 @@ theorem deepSelectionSetSuccessResolverValueWithRef_named_object
             objectRef parentType fieldName (.named typeName)
           = .object typeName objectRef := by
   intro hobject
-  have hcomposite :
-      (TypeRef.named typeName).isCompositeBool schema = true := by
+  have hcomposite : (TypeRef.named typeName).isCompositeBool schema = true := by
     unfold objectTypeNameBool at hobject
     unfold TypeRef.isCompositeBool TypeRef.namedType
     cases hlookup : schema.lookupType typeName with

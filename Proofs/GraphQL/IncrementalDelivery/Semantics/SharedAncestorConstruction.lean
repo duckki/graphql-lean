@@ -76,8 +76,10 @@ theorem resolve_stored {context : DeferMap} (coherent : Coherent context)
     {fragment : DeferredFragment} (member : fragment ∈ context)
     : resolve context (fragment.ancestors.map DeliveryNode.ref) = fragment.ancestors := by
   have aux (nodes : List DeliveryNode)
-      (known : ∀ node ∈ nodes,
-        (lookupDeferredFragment? context node.ref).map DeferredFragment.node = some node)
+      (known
+        : ∀ node ∈ nodes,
+            (lookupDeferredFragment? context node.ref).map DeferredFragment.node
+            = some node)
       : resolve context (nodes.map DeliveryNode.ref) = nodes := by
     induction nodes with
     | nil => rfl

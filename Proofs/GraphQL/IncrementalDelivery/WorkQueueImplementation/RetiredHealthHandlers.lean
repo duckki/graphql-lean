@@ -72,9 +72,11 @@ private theorem HealthFrame.drainReadyGroups_go {queue work parents failed}
     (fuel : Nat)
     : HealthFrame (State.drainReadyGroups.go fuel queue).1 work parents failed
       ∧ SuccessfulGroupsHealthy work failed (State.drainReadyGroups.go fuel queue).2 := by
-  have loop (fuel : Nat) (current : State) (frame : HealthFrame current work parents failed)
+  have loop (fuel : Nat) (current : State)
+      (frame : HealthFrame current work parents failed)
       : HealthFrame (State.drainReadyGroups.go fuel current).1 work parents failed
-        ∧ SuccessfulGroupsHealthy work failed (State.drainReadyGroups.go fuel current).2 := by
+        ∧ SuccessfulGroupsHealthy work failed
+            (State.drainReadyGroups.go fuel current).2 := by
     induction fuel generalizing current with
     | zero => exact ⟨frame, .nil work failed⟩
     | succ fuel ih =>
@@ -266,9 +268,11 @@ private theorem HealthFrame.successGroupFold {queue work parents failed}
       HealthFrame final.1 work parents failed
       ∧ (∀ child ∈ final.2.2.newGroups, GroupAncestorsHealthy work failed child.ref)
       ∧ SuccessfulGroupsHealthy work failed final.2.1 := by
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (frame : HealthFrame acc.1 work parents failed)
-      (released : ∀ group ∈ acc.2.2.newGroups, GroupAncestorsHealthy work failed group.ref)
+      (released
+        : ∀ group ∈ acc.2.2.newGroups, GroupAncestorsHealthy work failed group.ref)
       (output : SuccessfulGroupsHealthy work failed acc.2.1)
       : HealthFrame (more.foldl successGroupStep acc).1 work parents failed
         ∧ (∀ child ∈ (more.foldl successGroupStep acc).2.2.newGroups,
@@ -467,8 +471,11 @@ theorem State.streamItems_releaseHealth {queue : State} {work parents failed}
     (pruned.startNewWork { released with newGroups := nonempty },
       groups ++ nonempty, streams ++ released.newStreams, values ++ [item.value])
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (frame : HealthFrame acc.1 work parents failed)
       : HealthFrame (more.foldl step acc).1 work parents failed := by
     induction more generalizing acc with
@@ -515,8 +522,11 @@ theorem State.streamItems_noticeAncestorHealth {queue : State} {work parents fai
     (pruned.startNewWork { released with newGroups := nonempty },
       groups ++ nonempty, streams ++ released.newStreams, values ++ [item.value])
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (frame : HealthFrame acc.1 work parents failed)
       (healthy : ∀ child ∈ acc.2.1, GroupAncestorsHealthy work failed child.ref)
       : HealthFrame (more.foldl step acc).1 work parents failed

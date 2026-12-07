@@ -27,10 +27,12 @@ theorem ExecutedWork.replayGraphEvents_healthyContributorsCovered {work : Execut
   have initialRegistered := createWorkQueue_registration work
   have initialLinks := createWorkQueue_parentLinksComplete (Work.fromExecution work) parents
     (fun _ member => workFromSpec_groups_parentCanonical Located.root canonical member)
-  have joint : let initial := State.initialize (Work.fromExecution work)
-      let queue := initial.replayGraphEvents events
-      queue.HealthyContributorsCovered work (initial.objectFailureContributions events)
-      ∧ queue.ParentRegistryClosed parents ∧ queue.ChildGroupsUnique := by
+  have joint
+      : let initial := State.initialize (Work.fromExecution work)
+        let queue := initial.replayGraphEvents events
+        queue.HealthyContributorsCovered work (initial.objectFailureContributions events)
+        ∧ queue.ParentRegistryClosed parents
+        ∧ queue.ChildGroupsUnique := by
     induction valid with
     | nil =>
         exact ⟨generated.initial_healthyContributorsCovered,

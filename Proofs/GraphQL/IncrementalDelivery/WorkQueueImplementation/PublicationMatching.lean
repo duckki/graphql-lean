@@ -305,9 +305,10 @@ theorem annotation_occurrence_unique {annotated : List PublicationAnnotation}
     (atLeft : annotated[left]? = some (some occurrence, first))
     (atRight : annotated[right]? = some (some occurrence, second))
     : left = right := by
-  have separated : annotated.Pairwise
-      (fun first second =>
-        ∀ occurrence, first.1 = some occurrence → second.1 ≠ some occurrence) := by
+  have separated
+      : annotated.Pairwise
+          (fun first second =>
+            ∀ occurrence, first.1 = some occurrence → second.1 ≠ some occurrence) := by
     clear atLeft atRight
     induction annotated with
     | nil => exact .nil

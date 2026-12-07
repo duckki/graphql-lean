@@ -79,7 +79,8 @@ theorem State.taskSuccess_streamDependencies {queue : State} {work : Execution.W
         exact source.childStream_producer supplied)
       have loop (groups : List Execution.DeliveryNode)
           (acc : State × List WorkQueueEvent × NewWork)
-          (sound : acc.1.GroupMembershipSound) (matching : acc.1.RegisteredTasksMatch work)
+          (sound : acc.1.GroupMembershipSound)
+          (matching : acc.1.RegisteredTasksMatch work)
           (links : acc.1.ChildStreamsMatchWork work)
           (prior : StreamReleaseDependencies work acc.2.1)
           : (groups.foldl successGroupStep acc).1.GroupMembershipSound
@@ -122,8 +123,11 @@ theorem State.streamItems_streamDependencies {queue : State} {work : Execution.W
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (sound : acc.1.GroupMembershipSound) (matching : acc.1.RegisteredTasksMatch work)
       (links : acc.1.ChildStreamsMatchWork work)
       : (more.foldl step acc).1.GroupMembershipSound

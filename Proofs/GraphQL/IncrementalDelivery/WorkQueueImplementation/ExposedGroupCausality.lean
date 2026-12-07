@@ -96,7 +96,9 @@ theorem ExecutedWork.exposed_snapshotGroupFailure_invalidated
     : GroupInvalidated work failed node.ref := by
   obtain ⟨roles, assigned⟩ := generated.refRoles
   have reflect {ref} (cause : Causality.NodeFailed work failed published ref)
-      : roles ref = false → ExposedRef work seen ref → GroupInvalidated work failed ref := by
+      : roles ref = false
+        → ExposedRef work seen ref
+        → GroupInvalidated work failed ref := by
     induction cause
       using Causality.NodeFailed.rec
         (motive_2 :=

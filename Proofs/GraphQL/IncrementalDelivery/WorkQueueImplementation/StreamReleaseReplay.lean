@@ -40,7 +40,8 @@ theorem State.taskFailure_noGroupSuccess (queue : State) (occurrence : Occurrenc
                       failure := some (node.failure.getD 0 + errors) }, acc.2)
   have loop (owners : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent)
       (prior : Execution.WorkQueueEvent.groupSuccess group groups streams ∉ acc.2)
-      : Execution.WorkQueueEvent.groupSuccess group groups streams ∉ (owners.foldl step acc).2 := by
+      : Execution.WorkQueueEvent.groupSuccess group groups streams
+        ∉ (owners.foldl step acc).2 := by
     induction owners generalizing acc with
     | nil => exact prior
     | cons owner rest ih =>
@@ -81,8 +82,11 @@ theorem State.PublicationInventory.streamItems_streamRelease {queue : State}
     (pruned.startNewWork { newWork with newGroups := nonempty },
       groups ++ nonempty, streams ++ newWork.newStreams, values ++ [item.value])
   have loop (more : List StreamItem)
-      (acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (prior : acc.1.PublicationInventory property published)
       (ready : acc.1.ChildStreamsSettled) (childLinks : acc.1.ChildStreamsMatchWork work)
       : (more.foldl step acc).1.PublicationInventory property published

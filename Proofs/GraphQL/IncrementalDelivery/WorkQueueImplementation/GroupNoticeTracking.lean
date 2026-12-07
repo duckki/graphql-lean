@@ -189,12 +189,13 @@ theorem State.successGroupFold_tracks_roots (queue : State)
               rawGroupClosureRefs := by
   have loop (remaining : List Execution.DeliveryNode)
       (acc : State × List WorkQueueEvent × NewWork)
-      (prior : ∀ ref ∈ queue.rootGroups,
-        ref ∈ acc.1.rootGroups ∨ ref ∈ acc.2.1.flatMap rawGroupClosureRefs)
+      (prior
+        : ∀ ref ∈ queue.rootGroups,
+            ref ∈ acc.1.rootGroups ∨ ref ∈ acc.2.1.flatMap rawGroupClosureRefs)
       : ∀ ref ∈ queue.rootGroups,
           ref ∈ (remaining.foldl successGroupStep acc).1.rootGroups
-            ∨ ref ∈ (remaining.foldl successGroupStep acc).2.1.flatMap
-                rawGroupClosureRefs := by
+          ∨ ref
+            ∈ (remaining.foldl successGroupStep acc).2.1.flatMap rawGroupClosureRefs := by
     induction remaining generalizing acc with
     | nil => exact prior
     | cons group rest ih =>
@@ -310,12 +311,16 @@ theorem State.streamItemFold_rootGroups (queue : State) (items : List StreamItem
       prepared.1.rootGroups
       = queue.rootGroups ++ prepared.2.1.map Execution.DeliveryNode.ref := by
   have loop (remaining : List StreamItem)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
-      (prior : acc.1.rootGroups = queue.rootGroups ++ acc.2.1.map Execution.DeliveryNode.ref)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
+      (prior
+        : acc.1.rootGroups = queue.rootGroups ++ acc.2.1.map Execution.DeliveryNode.ref)
       : (remaining.foldl streamItemStep acc).1.rootGroups
-        = queue.rootGroups ++ (remaining.foldl streamItemStep acc).2.1.map
-            Execution.DeliveryNode.ref := by
+        = queue.rootGroups
+          ++ (remaining.foldl streamItemStep acc).2.1.map Execution.DeliveryNode.ref := by
     induction remaining generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

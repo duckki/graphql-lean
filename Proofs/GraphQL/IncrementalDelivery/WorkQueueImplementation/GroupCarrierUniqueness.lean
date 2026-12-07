@@ -79,7 +79,8 @@ theorem State.successGroupFold_groupNoticesUnique {queue : State} {parents}
       folded.1.ChildLinksCanonical parents
       ∧ folded.1.ChildGroupsUnique
       ∧ ∀ event ∈ folded.2.1, (rawGroupNoticeRefs event).Nodup := by
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork)
       (links : acc.1.ChildLinksCanonical parents) (children : acc.1.ChildGroupsUnique)
       (notices : ∀ event ∈ acc.2.1, (rawGroupNoticeRefs event).Nodup)
       : (more.foldl successGroupStep acc).1.ChildLinksCanonical parents

@@ -265,12 +265,14 @@ theorem successGroupFold_activateRegisteredTasks
       obtain ⟨queue, events, released⟩ := acc
       let original : ReferenceWorkQueue.State × List WorkQueueEvent × ReferenceWorkQueue.NewWork :=
         (queue, events, released)
-      have step :
-          (ReferenceWorkQueue.successGroupStep original group).1.GroupRefsUnique
-          ∧ (ReferenceWorkQueue.successGroupStep original group).1.PendingDebtBound
-              (fun _ => True) settled (rest.map Execution.DeliveryNode.ref)
-          ∧ ReferenceWorkQueue.successGroupStep (completeSuccessAcc original tasks) group
-              = completeSuccessAcc (ReferenceWorkQueue.successGroupStep original group) tasks := by
+      have step
+          : (ReferenceWorkQueue.successGroupStep original group).1.GroupRefsUnique
+            ∧ (ReferenceWorkQueue.successGroupStep original group).1.PendingDebtBound
+                (fun _ => True) settled (rest.map Execution.DeliveryNode.ref)
+            ∧ ReferenceWorkQueue.successGroupStep (completeSuccessAcc original tasks)
+                group
+              = completeSuccessAcc (ReferenceWorkQueue.successGroupStep original group)
+                  tasks := by
         cases found : queue.groupNode? group.ref with
         | none =>
             have missing := bounded.skipMissing found

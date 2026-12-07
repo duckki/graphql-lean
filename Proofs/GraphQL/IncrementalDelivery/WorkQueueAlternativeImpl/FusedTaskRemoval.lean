@@ -100,7 +100,9 @@ theorem PruningGroups.linkedOwnerOrAbort {queue pending final targets occurrence
         · rcases ih currentLinks currentCatalogue currentOwned with kept | aborted
           · exact Or.inl kept
           · exact Or.inr (List.mem_append_right _ aborted)
-        · have ownerless : ∀ owner ∈ task.groups, (withoutGroup queue key).groupNode? owner.ref = none := by
+        · have ownerless
+              : ∀ owner ∈ task.groups,
+                  (withoutGroup queue key).groupNode? owner.ref = none := by
             intro owner member
             cases live : (withoutGroup queue key).groupNode? owner.ref with
             | none => rfl

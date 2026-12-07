@@ -52,13 +52,19 @@ theorem State.streamItemFold_noticeOrigin (queue : State) (items : List StreamIt
           ∈ ((current.maybeIntegrateWork item.work).1.pruneEmptyGroups
               (current.maybeIntegrateWork item.work).2.newGroups).2 := by
   have loop (more : List StreamItem)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       (member : child ∈ (more.foldl streamItemStep acc).2.1)
-      : child ∈ acc.2.1 ∨ ∃ before item after, more = before ++ item :: after ∧
-          let current := acc.1.preparedStreamItems before
-          child ∈ ((current.maybeIntegrateWork item.work).1.pruneEmptyGroups
-            (current.maybeIntegrateWork item.work).2.newGroups).2 := by
+      : child ∈ acc.2.1
+        ∨ ∃ before item after,
+            more = before ++ item :: after
+            ∧ let current := acc.1.preparedStreamItems before
+              child
+              ∈ ((current.maybeIntegrateWork item.work).1.pruneEmptyGroups
+                  (current.maybeIntegrateWork item.work).2.newGroups).2 := by
     induction more generalizing acc with
     | nil => exact .inl member
     | cons item rest ih =>

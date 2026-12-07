@@ -81,9 +81,10 @@ theorem terminal_availableObjectTaskReporting {work inputs w}
     (ended : ((initialQueue work).runNormalized inputs).1.terminated = true)
     : AvailableObjectTaskReporting work w := by
   intro address owners producer payload known available unpublished
-  have registered : ∃ task ∈ ((initialQueue work).replayGraphEvents inputs.flatten).tasks,
-      task.occurrence = .executionGroup address
-      ∧ task.groups.map Execution.DeliveryNode.ref = owners := by
+  have registered
+      : ∃ task ∈ ((initialQueue work).replayGraphEvents inputs.flatten).tasks,
+          task.occurrence = .executionGroup address
+          ∧ task.groups.map Execution.DeliveryNode.ref = owners := by
     cases producer with
     | none => exact TaskAt.executionGroup_replay_registered known inputs.flatten
     | some parent =>

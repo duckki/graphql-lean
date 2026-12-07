@@ -226,7 +226,8 @@ theorem State.PublicationInventory.successGroupFold_conserves {queue : State}
       (current : acc.1.PublicationInventory property (published ++ added))
       (conserved
         : ∀ occurrence node value,
-            queue.taskNode? occurrence = some node → node.value = some value
+            queue.taskNode? occurrence = some node
+            → node.value = some value
             → (occurrence, value) ∈ added ∨ acc.1.taskNode? occurrence = some node)
       : ∃ next : List ObjectPublication,
           next.map Prod.snd
@@ -234,9 +235,11 @@ theorem State.PublicationInventory.successGroupFold_conserves {queue : State}
           ∧ (more.foldl successGroupStep acc).1.PublicationInventory property
               (published ++ next)
           ∧ (∀ occurrence node value,
-              queue.taskNode? occurrence = some node → node.value = some value
+              queue.taskNode? occurrence = some node
+              → node.value = some value
               → (occurrence, value) ∈ next
-                ∨ (more.foldl successGroupStep acc).1.taskNode? occurrence = some node) := by
+                ∨ (more.foldl successGroupStep acc).1.taskNode? occurrence
+                  = some node) := by
     induction more generalizing acc added with
     | nil => exact ⟨added, values, current, conserved⟩
     | cons group rest ih =>

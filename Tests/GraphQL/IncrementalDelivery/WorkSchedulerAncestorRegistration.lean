@@ -78,8 +78,8 @@ example
 
 /-- Success promotes C through E without publishing any notice or completion for E. -/
 example
-    : ((State.initialize (Work.fromExecution nested)).runNormalized
-        [[parentSuccess], [childSuccess]]).2
+    : ((State.initialize
+          (Work.fromExecution nested)).runNormalized [[parentSuccess], [childSuccess]]).2
       = [
         [
           .groupValues p [{ path := [], data := [], errors := 0, deliveryGroups := [p] }],

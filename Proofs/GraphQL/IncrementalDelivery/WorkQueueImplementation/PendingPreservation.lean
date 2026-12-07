@@ -6,7 +6,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.ReadyDrain
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 /-- Replacing one group preserves the ledger when the replacement is balanced. -/
@@ -73,16 +74,17 @@ theorem State.PendingTracks.addGroups {queue : State}
             simp only [found]
             apply balanced.putGroupNode
             exact balanced node (List.mem_of_find?_eq_some found)
-  have linkFold (more : List Group) :
-      ∀ current, current.PendingTracks settled →
-        (more.foldl linkStep current).PendingTracks settled := by
+  have linkFold (more : List Group)
+      : ∀ current,
+          current.PendingTracks settled
+          → (more.foldl linkStep current).PendingTracks settled := by
     induction more with
     | nil => intro current balanced; exact balanced
     | cons group rest ih =>
         intro current balanced
         exact ih (linkStep current group) (linkTracks current group balanced)
-  have registered (more : List Group) :
-      (more.foldl State.addGroup queue).PendingTracks settled := by
+  have registered (more : List Group)
+      : (more.foldl State.addGroup queue).PendingTracks settled := by
     induction more generalizing queue with
     | nil => exact tracks
     | cons group rest ih =>
@@ -126,9 +128,10 @@ theorem State.PendingTracks.addTask {queue : State}
       · apply balanced.putGroupNode
         exact GroupNode.PendingTracks.register node settled task.occurrence
           (balanced node (List.mem_of_find?_eq_some found)) fresh
-  have foldTracks (groups : List Execution.DeliveryNode) :
-      ∀ current, current.PendingTracks settled →
-        (groups.foldl step current).PendingTracks settled := by
+  have foldTracks (groups : List Execution.DeliveryNode)
+      : ∀ current,
+          current.PendingTracks settled
+          → (groups.foldl step current).PendingTracks settled := by
     induction groups with
     | nil => intro current balanced; exact balanced
     | cons group rest ih =>
@@ -175,9 +178,10 @@ theorem State.PendingTracks.maybeIntegrateWork {queue : State}
     : (queue.maybeIntegrateWork work parentTask).1.PendingTracks settled := by
   let withGroups := (queue.addGroups work.groups).1
   let withTasks := work.tasks.foldl State.addTask withGroups
-  have taskFold (tasks : List Task) (allFresh : ∀ task ∈ tasks, task.occurrence ∉ settled) :
-      ∀ current, current.PendingTracks settled →
-        (tasks.foldl State.addTask current).PendingTracks settled := by
+  have taskFold (tasks : List Task) (allFresh : ∀ task ∈ tasks, task.occurrence ∉ settled)
+      : ∀ current,
+          current.PendingTracks settled
+          → (tasks.foldl State.addTask current).PendingTracks settled := by
     induction tasks with
     | nil => intro current balanced; exact balanced
     | cons task rest ih =>
@@ -200,7 +204,8 @@ theorem State.PendingTracks.pruneEmptyGroups {queue : State}
   have loop (fuel : Nat) (current : State)
       (remaining kept : List Execution.DeliveryNode)
       (balanced : current.PendingTracks settled)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.PendingTracks settled := by
+      : (State.pruneEmptyGroups.go fuel current remaining kept).1.PendingTracks
+          settled := by
     induction fuel generalizing current remaining kept with
     | zero => exact balanced
     | succ fuel ih =>
@@ -272,10 +277,10 @@ theorem State.PendingTracks.finishGroupSuccess {queue : State}
     · exact balanced
     · exact balanced.removeTask occurrence already
   have foldTracks (tasks : List Occurrence)
-      (all : ∀ occurrence ∈ tasks, occurrence ∈ settled) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.PendingTracks settled →
-          (tasks.foldl step acc).1.PendingTracks settled := by
+      (all : ∀ occurrence ∈ tasks, occurrence ∈ settled)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.PendingTracks settled
+          → (tasks.foldl step acc).1.PendingTracks settled := by
     induction tasks with
     | nil => intro acc balanced; exact balanced
     | cons occurrence rest ih =>
@@ -360,10 +365,10 @@ theorem State.PendingTracks.releaseTaskGroups {queue : State}
           (GroupNode.PendingTracks.allSettled node settled
             (balanced node nodeMember) zero)
       · exact balanced
-  have foldTracks (more : List Execution.DeliveryNode) :
-      ∀ acc : State × List WorkQueueEvent × NewWork,
-        acc.1.PendingTracks settled →
-          (more.foldl step acc).1.PendingTracks settled := by
+  have foldTracks (more : List Execution.DeliveryNode)
+      : ∀ acc : State × List WorkQueueEvent × NewWork,
+          acc.1.PendingTracks settled
+          → (more.foldl step acc).1.PendingTracks settled := by
     induction more with
     | nil => intro acc balanced; exact balanced
     | cons group rest ih =>
@@ -438,9 +443,10 @@ theorem State.PendingTracks.startNewWork {queue : State}
   let groups := newWork.newGroups.map Execution.DeliveryNode.ref
   let streams := newWork.newStreams.map Execution.DeliveryNode.ref
   let current : State := { queue with rootGroups := queue.rootGroups ++ groups }
-  have groupFold (refs : NodeRefs) :
-      ∀ current, current.PendingTracks settled →
-        (refs.foldl State.startGroup current).PendingTracks settled := by
+  have groupFold (refs : NodeRefs)
+      : ∀ current,
+          current.PendingTracks settled
+          → (refs.foldl State.startGroup current).PendingTracks settled := by
     induction refs with
     | nil => intro current balanced; exact balanced
     | cons ref rest ih =>
@@ -450,9 +456,10 @@ theorem State.PendingTracks.startNewWork {queue : State}
         split
         · exact balanced
         · rename_i node found
-          have taskFold (tasks : List Occurrence) :
-              ∀ current, current.PendingTracks settled →
-                (tasks.foldl State.startTask current).PendingTracks settled := by
+          have taskFold (tasks : List Occurrence)
+              : ∀ current,
+                  current.PendingTracks settled
+                  → (tasks.foldl State.startTask current).PendingTracks settled := by
             induction tasks with
             | nil => intro current counts; exact counts
             | cons task rest next =>
@@ -465,9 +472,10 @@ theorem State.PendingTracks.startNewWork {queue : State}
           split
           · exact balanced
           · exact taskFold node.tasks current balanced
-  have streamFold (refs : NodeRefs) :
-      ∀ current, current.PendingTracks settled →
-        (refs.foldl State.startStream current).PendingTracks settled := by
+  have streamFold (refs : NodeRefs)
+      : ∀ current,
+          current.PendingTracks settled
+          → (refs.foldl State.startStream current).PendingTracks settled := by
     induction refs with
     | nil => intro current balanced; exact balanced
     | cons ref rest ih =>
@@ -576,12 +584,14 @@ theorem State.PendingTracks.streamItems {queue : State}
       integratedTracks.pruneEmptyGroups integrated.2.newGroups
     exact prunedTracks.startNewWork { integrated.2 with newGroups := pruned.2 }
   have foldTracks (more : List StreamItem)
-      (allFresh : ∀ item ∈ more,
-        ∀ task ∈ item.work.tasks, task.occurrence ∉ settled) :
-      ∀ acc : State × List Execution.DeliveryNode
-        × List Execution.DeliveryNode × List StreamItemValue,
-        acc.1.PendingTracks settled →
-          (more.foldl step acc).1.PendingTracks settled := by
+      (allFresh : ∀ item ∈ more, ∀ task ∈ item.work.tasks, task.occurrence ∉ settled)
+      : ∀ acc
+            : State
+              × List Execution.DeliveryNode
+              × List Execution.DeliveryNode
+              × List StreamItemValue,
+          acc.1.PendingTracks settled
+          → (more.foldl step acc).1.PendingTracks settled := by
     induction more with
     | nil => intro acc balanced; exact balanced
     | cons item rest ih =>

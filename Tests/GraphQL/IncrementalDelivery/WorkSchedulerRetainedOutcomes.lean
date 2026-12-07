@@ -315,11 +315,10 @@ private def sharedOnly : Execution.Work :=
 Witness: a small raw-work fixture exercises successful membership removal and pruning.
 -/
 theorem already_published_is_pruned
-    : ((queue sharedOnly).runNormalized
-        [
-          [.taskSuccess (.executionGroup [0]) { value := sharedValue }],
-          [.taskSuccess (.executionGroup [1]) { value := parentValue }]
-        ]).2
+    : ((queue sharedOnly).runNormalized [
+        [.taskSuccess (.executionGroup [0]) { value := sharedValue }],
+        [.taskSuccess (.executionGroup [1]) { value := parentValue }]
+      ]).2
       = [
         [
           .groupValues root

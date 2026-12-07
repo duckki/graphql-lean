@@ -54,8 +54,9 @@ theorem State.OwnerAncestry.handleGraphEvent {queue : State}
               items)
     : (queue.handleGraphEvent event).1.OwnerAncestry work parents
         (before ++ [event]) := by
-  have available : queue.RegistrationsAvailable work
-      (GraphEvent.failureSettlements before) event := by
+  have available
+      : queue.RegistrationsAvailable work
+          (GraphEvent.failureSettlements before) event := by
     cases event with
     | taskSuccess occurrence result =>
         exact prior.accounting.taskSuccess_available generated prior.retired matching fresh
@@ -71,9 +72,10 @@ theorem State.OwnerAncestry.handleGraphEvent {queue : State}
   have retired := prior.retired.mono_failures subset
   have supported := prior.accounting.supported.weaken subset
   have cancelled := prior.accounting.cancelled.weaken subset
-  have certificates : (queue.handleGraphEvent event).1.RootAncestorsRetired work
-      ∧ (queue.handleGraphEvent event).1.HealthyRetiredAncestors work
-          (GraphEvent.failureSettlements (before ++ [event])) := by
+  have certificates
+      : (queue.handleGraphEvent event).1.RootAncestorsRetired work
+        ∧ (queue.handleGraphEvent event).1.HealthyRetiredAncestors work
+            (GraphEvent.failureSettlements (before ++ [event])) := by
     cases event with
     | taskSuccess occurrence result =>
         exact State.taskSuccess_retirement prior.roots retired generated prior.accounting.groups

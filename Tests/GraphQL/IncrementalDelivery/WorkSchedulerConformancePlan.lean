@@ -242,8 +242,9 @@ Witness: after that input, the generic termination theorem empties both root lis
 -/
 example
     : let final :=
-        ((State.initialize (Work.fromExecution work)).runNormalized
-          [[.streamSuccess stream]]).1
+        ((State.initialize (Work.fromExecution work)).runNormalized [
+          [.streamSuccess stream]
+        ]).1
       final.rootGroups = [] ∧ final.rootStreams = [] :=
   createWorkQueue_terminalRoots (Work.fromExecution work) [[.streamSuccess stream]]
     (by decide)

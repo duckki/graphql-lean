@@ -94,8 +94,12 @@ theorem State.streamItems_cancelledGroups_subset (queue : State)
     rw [State.startNewWork_cancelledGroups, State.pruneEmptyGroups_cancelledGroups,
       State.maybeIntegrateWork_cancelledGroups]
     exact current.addGroups_cancelledGroups_subset item.work.groups
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       : acc.1.cancelledGroups.Subset (more.foldl step acc).1.cancelledGroups := by
     induction more generalizing acc with
     | nil => exact List.Subset.refl _

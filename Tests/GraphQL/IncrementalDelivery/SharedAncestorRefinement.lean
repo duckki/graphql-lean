@@ -42,10 +42,11 @@ example (ObjectRef : Type) (schema : Schema) (resolvers : Resolvers ObjectRef)
 
 private def scenarios : List (List Selection) :=
   [
-    [defer
-      [defer
+    [defer [
+      defer
         [field "users"
-          [defer [field "name", defer [field "age"] (some "age")] (some "name")]]]],
+          [defer [field "name", defer [field "age"] (some "age")] (some "name")]]
+    ]],
     [
       defer [field "user" [defer [field "name"]]],
       defer [field "user" [defer [field "age"]]]

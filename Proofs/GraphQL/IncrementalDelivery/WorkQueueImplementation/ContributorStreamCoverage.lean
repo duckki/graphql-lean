@@ -182,7 +182,8 @@ theorem State.HealthyContributorsCovered.streamItems
       (nodup : (more.map StreamItem.occurrence).Nodup)
       (unseen : ∀ item ∈ more, item.occurrence ∉ observed)
       : ∃ finalSeen,
-          StreamCoverageFrame (current.preparedStreamItems more) work parents failed finalSeen := by
+          StreamCoverageFrame (current.preparedStreamItems more) work parents failed
+            finalSeen := by
     induction more generalizing current observed with
     | nil => exact ⟨observed, frame⟩
     | cons item rest ih =>

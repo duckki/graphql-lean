@@ -47,7 +47,8 @@ theorem snapshot_cancelled_owner_scope_reported_below
       (recorded : occurrence ∈ failed)
       (known : TaskAt work occurrence owners producer payload)
       (owner : NodeAt work node kind dependencies birth) (member : node.ref ∈ owners)
-      (bounded : node.ref < limit) : FailureReportedFor events node.path := by
+      (bounded : node.ref < limit)
+      : FailureReportedFor events node.path := by
     cases StructuralEquivalence.taskAt_of_current known with
     | executionGroup located =>
         cases kind with

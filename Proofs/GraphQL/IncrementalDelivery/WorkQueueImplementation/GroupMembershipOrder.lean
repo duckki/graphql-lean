@@ -5,7 +5,8 @@ import Proofs.GraphQL.IncrementalDelivery.WorkQueueImplementation.RegistrationCo
 
 namespace GraphQL.IncrementalDelivery.ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 
 /-- Every live group's task list is an ordered subsequence of permanent task registrations.
@@ -77,7 +78,8 @@ theorem State.GroupMembershipOrder.addGroups {queue : State}
           · exact prior
           · rename_i node found
             exact prior.putGroupNode _ (prior node (List.mem_of_find?_eq_some found))
-  have register (more : List Group) (current : State) (prior : current.GroupMembershipOrder)
+  have register (more : List Group) (current : State)
+      (prior : current.GroupMembershipOrder)
       : (more.foldl State.addGroup current).GroupMembershipOrder := by
     induction more generalizing current with
     | nil => exact prior
@@ -100,7 +102,8 @@ theorem State.GroupMembershipOrder.addTask {queue : State}
         else current.putGroupNode
           { node with tasks := node.tasks ++ [task.occurrence], pending := node.pending + 1 }
   have loop (groups : List Execution.DeliveryNode) (current : State)
-      (prior : current.GroupMembershipOrder) (same : current.tasks = queue.tasks ++ [task])
+      (prior : current.GroupMembershipOrder)
+      (same : current.tasks = queue.tasks ++ [task])
       : (groups.foldl step current).GroupMembershipOrder := by
     induction groups generalizing current with
     | nil => exact prior
@@ -179,7 +182,8 @@ theorem State.GroupMembershipOrder.pruneEmptyGroups {queue : State}
     : (queue.pruneEmptyGroups groups).1.GroupMembershipOrder := by
   have loop (fuel : Nat) (current : State) (remaining kept : List Execution.DeliveryNode)
       (prior : current.GroupMembershipOrder)
-      : (State.pruneEmptyGroups.go fuel current remaining kept).1.GroupMembershipOrder := by
+      : (State.pruneEmptyGroups.go fuel current remaining
+          kept).1.GroupMembershipOrder := by
     induction fuel generalizing current remaining kept with
     | zero => exact prior
     | succ fuel ih =>

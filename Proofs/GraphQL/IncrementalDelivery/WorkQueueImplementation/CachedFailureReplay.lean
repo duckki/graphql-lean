@@ -42,8 +42,9 @@ theorem State.FailureRetained.taskSuccess {queue : State} {ref}
         exact ⟨updated.finishGroupSuccess updatedRefs _ member clear,
           updatedRefs.finishGroupSuccess _⟩
       · exact ⟨updated, updatedRefs⟩
-  have fold (groups : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      (prior : acc.1.FailureRetained ref) (refs : acc.1.GroupRefsUnique)
+  have fold (groups : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork) (prior : acc.1.FailureRetained ref)
+      (refs : acc.1.GroupRefsUnique)
       : (groups.foldl successGroupStep acc).1.FailureRetained ref
         ∧ (groups.foldl successGroupStep acc).1.GroupRefsUnique := by
     induction groups generalizing acc with

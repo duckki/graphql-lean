@@ -60,14 +60,16 @@ private theorem IncrementalPublisher.ownerFold_max
           intro longer
           exact skipped (by simp [candidateActive, longer]))
       exact ⟨bestActive, Or.inl rfl, Nat.le_refl _, bound⟩
-  have fold (more : List Execution.DeliveryNode) :
-      ∀ best, active best = true →
-        let selected := more.foldl choose best
-        active selected = true
-        ∧ (selected = best ∨ selected ∈ more)
-        ∧ best.path.length ≤ selected.path.length
-        ∧ ∀ candidate ∈ more,
-            active candidate = true → candidate.path.length ≤ selected.path.length := by
+  have fold (more : List Execution.DeliveryNode)
+      : ∀ best,
+          active best = true
+          → let selected := more.foldl choose best
+            active selected = true
+            ∧ (selected = best ∨ selected ∈ more)
+            ∧ best.path.length ≤ selected.path.length
+            ∧ ∀ candidate ∈ more,
+                active candidate = true
+                → candidate.path.length ≤ selected.path.length := by
     induction more with
     | nil =>
         intro best bestActive

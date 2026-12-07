@@ -320,7 +320,8 @@ theorem State.MissingParentAncestorsHealthy.finishGroupSuccess {queue : State}
     ∧ current.GroupErrorAccounting work failed
     ∧ current.MissingParentAncestorsHealthy work failed
   have loop (more : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
-      (invariant : property acc.1) : property (more.foldl step acc).1 := by
+      (invariant : property acc.1)
+      : property (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact invariant
     | cons occurrence rest ih =>
@@ -352,7 +353,8 @@ theorem State.MissingParentAncestorsHealthy.finishGroupSuccess {queue : State}
       metadata.2.2.2.1.fresh⟩
   let children := group.childGroups.filterMap
     (fun ref => (current.groupNode? ref).map (fun node => node.group.node))
-  have childAncestors : ∀ child ∈ children, GroupAncestorsHealthy work failed child.ref := by
+  have childAncestors
+      : ∀ child ∈ children, GroupAncestorsHealthy work failed child.ref := by
     intro child included
     obtain ⟨ref, linked, selected⟩ := List.mem_filterMap.mp included
     cases found : current.groupNode? ref with

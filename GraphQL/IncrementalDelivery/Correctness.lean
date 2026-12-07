@@ -614,7 +614,8 @@ end Execution
 namespace Correctness
 
 open GraphQL.IncrementalDelivery.Execution (
-  Resolvers ResolverValue VariableValues ExecutionObservation)
+  Resolvers ResolverValue VariableValues ExecutionObservation
+)
 
 -----------------------------------------------------------------------------------------
 -- Correctness statements: defer/stream-free operation

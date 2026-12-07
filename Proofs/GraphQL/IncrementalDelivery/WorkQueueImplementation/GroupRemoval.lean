@@ -187,14 +187,13 @@ private theorem State.collectedRemovalRefs_failed
         node.group.node.ref ∈ queue.collectedRemovalRefs ref
         → GroupRecordInvalidated work failed node.group.node.ref := by
   have loop (fuel : Nat) (pending removed : NodeRefs)
-      (pendingFailed : ∀ ref ∈ pending,
-        ∀ node ∈ queue.groupNodes,
-          node.group.node.ref = ref → GroupRecordInvalidated work failed ref)
-      (removedFailed : ∀ ref ∈ removed,
-        GroupRecordInvalidated work failed ref)
+      (pendingFailed
+        : ∀ ref ∈ pending,
+          ∀ node ∈ queue.groupNodes,
+            node.group.node.ref = ref → GroupRecordInvalidated work failed ref)
+      (removedFailed : ∀ ref ∈ removed, GroupRecordInvalidated work failed ref)
       : ∀ node ∈ queue.groupNodes,
-          node.group.node.ref ∈
-            State.removeGroup.collect fuel queue pending removed
+          node.group.node.ref ∈ State.removeGroup.collect fuel queue pending removed
           → GroupRecordInvalidated work failed node.group.node.ref := by
     induction fuel generalizing pending removed with
     | zero =>

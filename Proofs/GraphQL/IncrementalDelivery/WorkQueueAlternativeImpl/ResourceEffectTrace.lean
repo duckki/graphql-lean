@@ -252,12 +252,14 @@ theorem ResponseStreamCursor.observeResourceRun_safety (cursor : ResponseStreamC
         ResponseStreamCursor.observeResourceRun cursor resources inventories inputs
       ResourceReplay resources observed.actions observed.resources
       ∧ EffectObservationsCovered observed.actions (cursor.run inputs).2.2 := by
-  have invariant : ∀ (before : ResourceReaderObservation),
-      ResourceReplay resources before.actions before.resources
-      → EffectObservationsCovered before.actions before.effects
-      → let after := inputs.foldl (fun acc batch => acc.handleBatch inventories batch) before
-        ResourceReplay resources after.actions after.resources
-          ∧ EffectObservationsCovered after.actions after.effects := by
+  have invariant
+      : ∀ (before : ResourceReaderObservation),
+          ResourceReplay resources before.actions before.resources
+          → EffectObservationsCovered before.actions before.effects
+          → let after :=
+              inputs.foldl (fun acc batch => acc.handleBatch inventories batch) before
+            ResourceReplay resources after.actions after.resources
+            ∧ EffectObservationsCovered after.actions after.effects := by
     intro before earlier covered
     induction inputs generalizing before with
     | nil => exact ⟨earlier, covered⟩

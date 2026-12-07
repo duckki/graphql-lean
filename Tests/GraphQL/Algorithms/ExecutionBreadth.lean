@@ -81,15 +81,13 @@ def widgetRoot : GraphQL.Execution.ResolverValue String :=
   .object "Query" "root"
 
 def expectedWidgetListResponse : GraphQL.Execution.ResponseValue :=
-  .object
-    [(
-      "widgets",
-      .list
-        [
-          .object [("id", .scalar "a"), ("friend", .object [("id", .scalar "b")])],
-          .object [("id", .scalar "b"), ("friend", .object [("id", .scalar "a")])]
-        ]
-    )]
+  .object [
+    ("widgets",
+      .list [
+        .object [("id", .scalar "a"), ("friend", .object [("id", .scalar "b")])],
+        .object [("id", .scalar "b"), ("friend", .object [("id", .scalar "a")])]
+      ])
+  ]
 
 def siblingWidgetSchema : Schema :=
   {
@@ -143,11 +141,10 @@ def siblingWidgetResolvers : GraphQL.Execution.Resolvers String :=
   }
 
 def expectedSiblingWidgetResponse : GraphQL.Execution.ResponseValue :=
-  .object
-    [
-      ("left", .object [("id", .scalar "left")]),
-      ("right", .object [("id", .scalar "right")])
-    ]
+  .object [
+    ("left", .object [("id", .scalar "left")]),
+    ("right", .object [("id", .scalar "right")])
+  ]
 
 def listCousinSchema : Schema :=
   {
@@ -267,11 +264,13 @@ def distinctRuntimeResolvers : GraphQL.Execution.Resolvers String :=
   }
 
 def expectedDistinctRuntimeResponse : GraphQL.Execution.ResponseValue :=
-  .object
-    [(
-      "nodes",
-      .list [.object [("alpha", .scalar "alpha-a")], .object [("beta", .scalar "beta-b")]]
-    )]
+  .object [
+    ("nodes",
+      .list [
+        .object [("alpha", .scalar "alpha-a")],
+        .object [("beta", .scalar "beta-b")]
+      ])
+  ]
 
 def aliasedBatchSchema : Schema :=
   {
@@ -330,15 +329,13 @@ def aliasedBatchResolvers : GraphQL.Execution.Resolvers String :=
   }
 
 def expectedAliasedBatchResponse : GraphQL.Execution.ResponseValue :=
-  .object
-    [(
-      "widget",
-      .object
-        [
-          ("first", .object [("id", .scalar "id-friend-root-widget")]),
-          ("second", .object [("label", .scalar "label-friend-root-widget")])
-        ]
-    )]
+  .object [
+    ("widget",
+      .object [
+        ("first", .object [("id", .scalar "id-friend-root-widget")]),
+        ("second", .object [("label", .scalar "label-friend-root-widget")])
+      ])
+  ]
 
 def rootExecutionTrace
     (schema : Schema)

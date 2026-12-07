@@ -132,8 +132,8 @@ induction.
 theorem Explains.notices {work groups streams events matching failures}
     (h : Explains work groups streams events matching failures)
     : NoticeHistory work ((groups ++ streams).map DeliveryNode.ref) [] events := by
-  have go (before rest : List WorkQueueEvent) (equal : events = before ++ rest) :
-      NoticeHistory work ((groups ++ streams).map DeliveryNode.ref) before rest := by
+  have go (before rest : List WorkQueueEvent) (equal : events = before ++ rest)
+      : NoticeHistory work ((groups ++ streams).map DeliveryNode.ref) before rest := by
     induction rest generalizing before with
     | nil => trivial
     | cons event rest ih =>

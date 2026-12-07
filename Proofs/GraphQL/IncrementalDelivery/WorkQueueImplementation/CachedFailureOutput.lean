@@ -33,8 +33,9 @@ theorem State.CachedErrorsSatisfy.drainReadyGroups_output {queue : State} {prope
       : Execution.WorkQueueEvent.groupFailure group errors ∈ queue.drainReadyGroups.2)
     : property group.ref errors := by
   have loop (fuel : Nat) (current : State) (known : current.CachedErrorsSatisfy property)
-      (member : Execution.WorkQueueEvent.groupFailure group errors
-        ∈ (State.drainReadyGroups.go fuel current).2)
+      (member
+        : Execution.WorkQueueEvent.groupFailure group errors
+          ∈ (State.drainReadyGroups.go fuel current).2)
       : property group.ref errors := by
     induction fuel generalizing current with
     | zero => cases member
@@ -141,8 +142,7 @@ theorem State.CachedErrorsSatisfy.streamItems_output {queue : State} {property}
     let (pruned, nonempty) := integrated.pruneEmptyGroups more.newGroups
     (pruned.startNewWork { more with newGroups := nonempty }, groups ++ nonempty,
       streams ++ more.newStreams, values ++ [item.value])
-  have loop (items : List StreamItem) (acc)
-      (known : acc.1.CachedErrorsSatisfy property)
+  have loop (items : List StreamItem) (acc) (known : acc.1.CachedErrorsSatisfy property)
       : (items.foldl step acc).1.CachedErrorsSatisfy property := by
     induction items generalizing acc with
     | nil => exact known

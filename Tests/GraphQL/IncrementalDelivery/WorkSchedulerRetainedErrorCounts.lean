@@ -119,8 +119,8 @@ Witness: exact queue/publisher replay, including C's normal announcement and ter
 -/
 theorem output
     : inputsStarted work [[first], [second], [finish]] = true
-      ∧ ((State.initialize (Work.fromExecution work)).runNormalized
-          [[first], [second], [finish]]).2
+      ∧ ((State.initialize
+            (Work.fromExecution work)).runNormalized [[first], [second], [finish]]).2
         = batches 3 := by
   cbv
 
@@ -741,8 +741,8 @@ Witness: executable replay accepts the reversed starts and reports C's total of 
 -/
 theorem reversed_output
     : inputsStarted work [[second], [first], [finish]] = true
-      ∧ ((State.initialize (Work.fromExecution work)).runNormalized
-          [[second], [first], [finish]]).2
+      ∧ ((State.initialize
+            (Work.fromExecution work)).runNormalized [[second], [first], [finish]]).2
         = [
           [.groupFailure secondRoot 2],
           [.groupFailure firstRoot 1],
@@ -755,8 +755,9 @@ Witness: direct runner replay, without an intervening observation between the fa
 -/
 theorem batched_output
     : inputsStarted work [[first, second, finish]] = true
-      ∧ ((State.initialize (Work.fromExecution work)).runNormalized
-          [[first, second, finish]]).2
+      ∧ ((State.initialize (Work.fromExecution work)).runNormalized [
+          [first, second, finish]
+        ]).2
         = [(batches 3).flatten] := by
   cbv
 
@@ -914,8 +915,8 @@ The witness is shared with P's successful publication, not chosen for each faile
 -/
 theorem normalized_failure_contributors
     : let outputs :=
-        ((State.initialize (Work.fromExecution work)).runNormalized
-          [[first], [second], [finish]]).2
+        ((State.initialize
+            (Work.fromExecution work)).runNormalized [[first], [second], [finish]]).2
       let atoms := outputs.flatten.flatMap publicationAtoms
       ∃ matching : PublicationMatching,
       ∃ contributions : List (Occurrence × Nat),
@@ -1280,11 +1281,12 @@ theorem every_handler_total_complete
 Witness: the general pending-bound theorem on the failing prefix and completed runner.
 -/
 theorem retained_pending_bounds
-    : ((State.initialize (Work.fromExecution work)).runNormalized
-        [[first], [second]]).1.PendingBound
+    : ((State.initialize
+          (Work.fromExecution work)).runNormalized [[first], [second]]).1.PendingBound
         (fun _ => True) ([first, second].flatMap (fun event => event.identities.1))
-      ∧ ((State.initialize (Work.fromExecution work)).runNormalized
-          [[first], [second], [finish]]).1.PendingBound
+      ∧ ((State.initialize
+            (Work.fromExecution
+              work)).runNormalized [[first], [second], [finish]]).1.PendingBound
           (fun _ => True)
           ([first, second, finish].flatMap (fun event => event.identities.1)) := by
   exact ⟨
@@ -1324,7 +1326,8 @@ theorem release_before_second_failure_inputs
   exact .append (before := [first]) (event := finish)
     (inputs_valid.prefix ⟨[second, finish], rfl⟩) ⟨_, _, parent_known, rfl, rfl⟩
     (by
-      simp [GraphEvent.Fresh, GraphEvent.identities, first, finish, firstTask, parentTask])
+      simp [GraphEvent.Fresh, GraphEvent.identities, first, finish, firstTask, parentTask]
+    )
     ⟨_, _, _, parent_known, by intro source impossible; cases impossible⟩
 
 /-- Releasing the parent before the second failure preserves its other live owner.
@@ -1354,8 +1357,9 @@ Witness: joint owner/ancestry preservation derives integration availability inte
 the exact ledger bridge recovers success-only coordinates after retained-failure release.
 -/
 theorem release_before_second_failure_replay_owners
-    : ((State.initialize (Work.fromExecution work)).runNormalized
-        [[first], [finish]]).1.HealthyRegisteredTaskAccounting
+    : ((State.initialize
+          (Work.fromExecution
+            work)).runNormalized [[first], [finish]]).1.HealthyRegisteredTaskAccounting
         work [parentTask] [firstTask] := by
   obtain ⟨parents, canonical, accounted⟩ := generated.runNormalized_ownerAncestry
     [[first], [finish]] release_before_second_failure_inputs.1

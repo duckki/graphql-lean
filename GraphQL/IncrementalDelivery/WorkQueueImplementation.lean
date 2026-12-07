@@ -42,7 +42,8 @@ namespace GraphQL.IncrementalDelivery
 namespace ReferenceWorkQueue
 open GraphQL.IncrementalDelivery.WorkQueueSemantics
 open GraphQL.IncrementalDelivery.Execution (
-  ExecutionGroupValue StreamItemValue WorkQueueEvent)
+  ExecutionGroupValue StreamItemValue WorkQueueEvent
+)
 
 -----------------------------------------------------------------------------------------
 -- `Work` definitions: GraphQL.js WorkQueue.ts

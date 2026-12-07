@@ -89,11 +89,10 @@ example
 example : (buildPlan groups [1, 4, 1]).immediate = groups.take 2 := rfl
 
 example
-    : (buildPlan
-        [
-          ("immediate", [{ (detail 9) with deferUsage := none }, detail 1]),
-          ("empty", [])
-        ]).immediate
+    : (buildPlan [
+        ("immediate", [{ (detail 9) with deferUsage := none }, detail 1]),
+        ("empty", [])
+      ]).immediate
       = [
         ("immediate", [{ (detail 9) with deferUsage := none }, detail 1]),
         ("empty", [])

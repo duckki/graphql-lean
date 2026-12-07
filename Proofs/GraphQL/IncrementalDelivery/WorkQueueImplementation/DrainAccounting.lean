@@ -57,9 +57,9 @@ theorem State.finishGroupSuccess_nodeProperty (predicate : GroupNode → Prop)
           | none => values
           | some value => values ++ [value]
         (current.removeTask occurrence, values, streams ++ taskNode.childStreams)
-  have foldValid (tasks : List Occurrence) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        (∀ node ∈ acc.1.groupNodes, predicate node)
+  have foldValid (tasks : List Occurrence)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          (∀ node ∈ acc.1.groupNodes, predicate node)
           → ∀ node ∈ (tasks.foldl step acc).1.groupNodes, predicate node := by
     induction tasks with
     | nil => intro acc currentValid; exact currentValid

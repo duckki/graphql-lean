@@ -268,7 +268,8 @@ theorem State.StoredTaskLinks.streamItems {queue : State}
       (refs.pruneEmptyGroups _).startNewWork _, activated.1, activated.2,
       (registered.pruneEmptyGroups _).startNewWork _⟩
   have loop (more : List StreamItem) (included : more.Subset items) (acc)
-      (prior : invariant acc.1) : invariant (more.foldl step acc).1 := by
+      (prior : invariant acc.1)
+      : invariant (more.foldl step acc).1 := by
     induction more generalizing acc with
     | nil => exact prior
     | cons item rest ih =>

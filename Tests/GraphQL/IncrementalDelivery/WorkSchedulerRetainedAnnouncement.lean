@@ -91,8 +91,8 @@ Witness: exact normalized replay, with termination in the parent's output batch.
 -/
 theorem output
     : inputsStarted work [[failed], [succeeded]] = true
-      ∧ ((State.initialize (Work.fromExecution work)).runNormalized
-          [[failed], [succeeded]]).2
+      ∧ ((State.initialize
+            (Work.fromExecution work)).runNormalized [[failed], [succeeded]]).2
         = [
           [.groupFailure root 1],
           [
@@ -411,8 +411,8 @@ theorem output_admitted
         ⟨
           [root, parent],
           [],
-          ((State.initialize (Work.fromExecution work)).runNormalized
-            [[failed], [succeeded]]).2
+          ((State.initialize
+              (Work.fromExecution work)).runNormalized [[failed], [succeeded]]).2
         ⟩ := by
   rw [output.2]
   refine ⟨events, matching, failures, atomic_explanation, terminal, ?_⟩

@@ -190,14 +190,12 @@ theorem fieldsInSetCanMerge_field_cons_of_rest_responseNameFree
         exact False.elim ((hrestNoResponse left hleftRest) hresponse)
       · exact FieldMerge.fieldsInSetCanMerge_pair hrestMerge hleftRest
           hrightRest hresponse
-  have hself :
-      ∀ mergeParent,
-        FieldMerge.fieldsInSetCanMerge schema mergeParent
-          ((Selection.field responseName fieldName arguments [] selectionSet
-            :: rest)
-            ++
-            (Selection.field responseName fieldName arguments [] selectionSet
-              :: rest)) := by
+  have hself
+      : ∀ mergeParent,
+          FieldMerge.fieldsInSetCanMerge schema mergeParent
+            ((Selection.field responseName fieldName arguments [] selectionSet :: rest)
+              ++ (Selection.field responseName fieldName arguments [] selectionSet
+                  :: rest)) := by
     intro mergeParent
     have hrestNoResponseForMerge :
         ∀ scopedField,

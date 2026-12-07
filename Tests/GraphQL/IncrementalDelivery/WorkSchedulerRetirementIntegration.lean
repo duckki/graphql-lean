@@ -87,8 +87,9 @@ Witness: the general structural replay theorem, including its real item handler 
 P is taskless and pruned, while C retains its nonempty generated ancestry.
 -/
 theorem stream_replay_missing_parent_retirement
-    : (initial.runNormalized
-        [[.streamItems stream [item]]]).1.MissingParentAncestorsRetired
+    : (initial.runNormalized [
+        [.streamItems stream [item]]
+      ]).1.MissingParentAncestorsRetired
         work :=
   generated.runNormalized_missingParentAncestorsRetired source_valid.1
 

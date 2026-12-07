@@ -144,10 +144,10 @@ theorem State.PendingDebt.finishGroupSuccess {queue : State} {eligible settled r
           | some value => values ++ [value]
         (current.removeTask occurrence, values, streams ++ taskNode.childStreams)
   have foldTracks (tasks : List Occurrence)
-      (included : ∀ occurrence ∈ tasks, occurrence ∈ settled) :
-      ∀ acc : State × List ExecutionGroupValue × NodeRefs,
-        acc.1.PendingDebt eligible settled remaining →
-        (tasks.foldl step acc).1.PendingDebt eligible settled remaining := by
+      (included : ∀ occurrence ∈ tasks, occurrence ∈ settled)
+      : ∀ acc : State × List ExecutionGroupValue × NodeRefs,
+          acc.1.PendingDebt eligible settled remaining
+          → (tasks.foldl step acc).1.PendingDebt eligible settled remaining := by
     induction tasks with
     | nil => intro acc currentTracks; exact currentTracks
     | cons occurrence rest ih =>

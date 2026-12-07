@@ -129,7 +129,8 @@ mutual
               (by simpa [hcondition] using htransition)
             cases hempty : branchScope.isEmpty with
             | true =>
-                have hinclude : schema.typeIncludesObjectBool typeName runtimeType = false := by
+                have hinclude
+                    : schema.typeIncludesObjectBool typeName runtimeType = false := by
                   cases hvalue : schema.typeIncludesObjectBool typeName runtimeType with
                   | false => rfl
                   | true =>

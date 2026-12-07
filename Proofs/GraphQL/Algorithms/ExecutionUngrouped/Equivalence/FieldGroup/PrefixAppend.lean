@@ -424,49 +424,65 @@ theorem ExecutableFieldsMergedRaw_append_one_of_prefix
                                       simp [GraphQL.Execution.completeValue,
                                         completeResolvedValue_previous_null, hnotIncludes,
                                         resultValueOrNull, resultStatus, visitOk]
-                                  have htailVisit :
-                                      visitSubfields schema resolvers
-                                        variableValues (childDepth + 2)
-                                        parentType source
-                                        (executableFieldSelections responseName
-                                          [{ fieldName := fieldName,
-                                             arguments := laterArguments,
-                                             selectionSet :=
-                                               laterSelectionSet }])
-                                        (groupedFieldVisitResult responseName
-                                          (GraphQL.Execution.singleFieldResult
-                                            responseName
-                                            (GraphQL.Execution.completeValue
-                                              schema resolvers variableValues
-                                              (childDepth + 1)
+                                  have htailVisit
+                                      : visitSubfields schema resolvers
+                                          variableValues (childDepth + 2)
+                                          parentType source
+                                          (executableFieldSelections responseName
+                                            [{
+                                              fieldName := fieldName,
+                                              arguments := laterArguments,
+                                              selectionSet :=
+                                                laterSelectionSet
+                                            }])
+                                          (groupedFieldVisitResult responseName
+                                            (GraphQL.Execution.singleFieldResult
+                                              responseName
+                                              (GraphQL.Execution.completeValue
+                                                schema resolvers variableValues
+                                                (childDepth + 1)
+                                                (.named typeName)
+                                                ({
+                                                    fieldName := fieldName,
+                                                    arguments := arguments,
+                                                    selectionSet := selectionSet
+                                                  }
+                                                  :: fields)
+                                                (.object runtimeType identity)))).fst
+                                        = mergeResponseFieldResult responseName
+                                            (completeResolvedValue schema resolvers
+                                              variableValues (childDepth + 1)
                                               (.named typeName)
-                                              ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                                fields)
-                                              (.object runtimeType identity)))).fst =
-                                      mergeResponseFieldResult responseName
-                                        (completeResolvedValue schema resolvers
-                                          variableValues (childDepth + 1)
-                                          (.named typeName)
-                                          laterSelectionSet
-                                          (.object runtimeType identity)
-                                          (some (resultValueOrNull
-                                            (GraphQL.Execution.completeValue
-                                              schema resolvers variableValues
-                                              (childDepth + 1)
-                                              (.named typeName)
-                                              ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                                fields)
-                                              (.object runtimeType identity)))))
-                                        (groupedFieldVisitResult responseName
-                                          (GraphQL.Execution.singleFieldResult
-                                            responseName
-                                            (GraphQL.Execution.completeValue
-                                              schema resolvers variableValues
-                                              (childDepth + 1)
-                                              (.named typeName)
-                                              ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                                fields)
-                                              (.object runtimeType identity)))).fst := by
+                                              laterSelectionSet
+                                              (.object runtimeType identity)
+                                              (some
+                                                (resultValueOrNull
+                                                  (GraphQL.Execution.completeValue
+                                                    schema resolvers variableValues
+                                                    (childDepth + 1)
+                                                    (.named typeName)
+                                                    ({
+                                                        fieldName := fieldName,
+                                                        arguments := arguments,
+                                                        selectionSet := selectionSet
+                                                      }
+                                                      :: fields)
+                                                    (.object runtimeType identity)))))
+                                            (groupedFieldVisitResult responseName
+                                              (GraphQL.Execution.singleFieldResult
+                                                responseName
+                                                (GraphQL.Execution.completeValue
+                                                  schema resolvers variableValues
+                                                  (childDepth + 1)
+                                                  (.named typeName)
+                                                  ({
+                                                      fieldName := fieldName,
+                                                      arguments := arguments,
+                                                      selectionSet := selectionSet
+                                                    }
+                                                    :: fields)
+                                                  (.object runtimeType
+                                                    identity)))).fst := by
                                     cases hprefixCompleted
                                           : GraphQL.Execution.completeValue
                                               schema resolvers variableValues
@@ -593,42 +609,59 @@ theorem ExecutableFieldsMergedRaw_append_one_of_prefix
                                           hlookup] using hincludes))
                               have hspecAppend := happend.left
                               have hrightNeutral := happend.right.left
-                              have htailVisit :
-                                  visitSubfields schema resolvers
-                                    variableValues (childDepth + 2)
-                                    parentType source
-                                    (executableFieldSelections responseName
-                                      [{ fieldName := fieldName, arguments := laterArguments, selectionSet := laterSelectionSet  }])
-                                    (groupedFieldVisitResult responseName
-                                      (GraphQL.Execution.singleFieldResult
-                                        responseName
-                                        (GraphQL.Execution.completeValue
-                                          schema resolvers variableValues
-                                          (childDepth + 1) (.list inner)
-                                          ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                            fields)
-                                          resolvedValue))).fst =
-                                  mergeResponseFieldResult responseName
-                                    (completeResolvedValue schema resolvers
-                                      variableValues (childDepth + 1)
-                                      (.list inner) laterSelectionSet
-                                      resolvedValue
-                                      (some (resultValueOrNull
-                                        (GraphQL.Execution.completeValue
-                                          schema resolvers variableValues
-                                          (childDepth + 1) (.list inner)
-                                          ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                            fields)
-                                          resolvedValue))))
-                                    (groupedFieldVisitResult responseName
-                                      (GraphQL.Execution.singleFieldResult
-                                        responseName
-                                        (GraphQL.Execution.completeValue
-                                          schema resolvers variableValues
-                                          (childDepth + 1) (.list inner)
-                                          ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                            fields)
-                                          resolvedValue))).fst := by
+                              have htailVisit
+                                  : visitSubfields schema resolvers
+                                      variableValues (childDepth + 2)
+                                      parentType source
+                                      (executableFieldSelections responseName
+                                        [{
+                                          fieldName := fieldName,
+                                          arguments := laterArguments,
+                                          selectionSet := laterSelectionSet
+                                        }])
+                                      (groupedFieldVisitResult responseName
+                                        (GraphQL.Execution.singleFieldResult
+                                          responseName
+                                          (GraphQL.Execution.completeValue
+                                            schema resolvers variableValues
+                                            (childDepth + 1) (.list inner)
+                                            ({
+                                                fieldName := fieldName,
+                                                arguments := arguments,
+                                                selectionSet := selectionSet
+                                              }
+                                              :: fields)
+                                            resolvedValue))).fst
+                                    = mergeResponseFieldResult responseName
+                                        (completeResolvedValue schema resolvers
+                                          variableValues (childDepth + 1)
+                                          (.list inner) laterSelectionSet
+                                          resolvedValue
+                                          (some
+                                            (resultValueOrNull
+                                              (GraphQL.Execution.completeValue
+                                                schema resolvers variableValues
+                                                (childDepth + 1) (.list inner)
+                                                ({
+                                                    fieldName := fieldName,
+                                                    arguments := arguments,
+                                                    selectionSet := selectionSet
+                                                  }
+                                                  :: fields)
+                                                resolvedValue))))
+                                        (groupedFieldVisitResult responseName
+                                          (GraphQL.Execution.singleFieldResult
+                                            responseName
+                                            (GraphQL.Execution.completeValue
+                                              schema resolvers variableValues
+                                              (childDepth + 1) (.list inner)
+                                              ({
+                                                  fieldName := fieldName,
+                                                  arguments := arguments,
+                                                  selectionSet := selectionSet
+                                                }
+                                                :: fields)
+                                              resolvedValue))).fst := by
                                 cases hprefixCompleted
                                       : GraphQL.Execution.completeValue schema
                                           resolvers variableValues
@@ -747,42 +780,59 @@ theorem ExecutableFieldsMergedRaw_append_one_of_prefix
                                           hlookup] using hincludes))
                               have hspecAppend := happend.left
                               have hrightNeutral := happend.right.left
-                              have htailVisit :
-                                  visitSubfields schema resolvers
-                                    variableValues (childDepth + 2)
-                                    parentType source
-                                    (executableFieldSelections responseName
-                                      [{ fieldName := fieldName, arguments := laterArguments, selectionSet := laterSelectionSet  }])
-                                    (groupedFieldVisitResult responseName
-                                      (GraphQL.Execution.singleFieldResult
-                                        responseName
-                                        (GraphQL.Execution.completeValue
-                                          schema resolvers variableValues
-                                          (childDepth + 1) (.nonNull inner)
-                                          ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                            fields)
-                                          resolvedValue))).fst =
-                                  mergeResponseFieldResult responseName
-                                    (completeResolvedValue schema resolvers
-                                      variableValues (childDepth + 1)
-                                      (.nonNull inner) laterSelectionSet
-                                      resolvedValue
-                                      (some (resultValueOrNull
-                                        (GraphQL.Execution.completeValue
-                                          schema resolvers variableValues
-                                          (childDepth + 1) (.nonNull inner)
-                                          ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                            fields)
-                                          resolvedValue))))
-                                    (groupedFieldVisitResult responseName
-                                      (GraphQL.Execution.singleFieldResult
-                                        responseName
-                                        (GraphQL.Execution.completeValue
-                                          schema resolvers variableValues
-                                          (childDepth + 1) (.nonNull inner)
-                                          ({ fieldName := fieldName, arguments := arguments, selectionSet := selectionSet  } ::
-                                            fields)
-                                          resolvedValue))).fst := by
+                              have htailVisit
+                                  : visitSubfields schema resolvers
+                                      variableValues (childDepth + 2)
+                                      parentType source
+                                      (executableFieldSelections responseName
+                                        [{
+                                          fieldName := fieldName,
+                                          arguments := laterArguments,
+                                          selectionSet := laterSelectionSet
+                                        }])
+                                      (groupedFieldVisitResult responseName
+                                        (GraphQL.Execution.singleFieldResult
+                                          responseName
+                                          (GraphQL.Execution.completeValue
+                                            schema resolvers variableValues
+                                            (childDepth + 1) (.nonNull inner)
+                                            ({
+                                                fieldName := fieldName,
+                                                arguments := arguments,
+                                                selectionSet := selectionSet
+                                              }
+                                              :: fields)
+                                            resolvedValue))).fst
+                                    = mergeResponseFieldResult responseName
+                                        (completeResolvedValue schema resolvers
+                                          variableValues (childDepth + 1)
+                                          (.nonNull inner) laterSelectionSet
+                                          resolvedValue
+                                          (some
+                                            (resultValueOrNull
+                                              (GraphQL.Execution.completeValue
+                                                schema resolvers variableValues
+                                                (childDepth + 1) (.nonNull inner)
+                                                ({
+                                                    fieldName := fieldName,
+                                                    arguments := arguments,
+                                                    selectionSet := selectionSet
+                                                  }
+                                                  :: fields)
+                                                resolvedValue))))
+                                        (groupedFieldVisitResult responseName
+                                          (GraphQL.Execution.singleFieldResult
+                                            responseName
+                                            (GraphQL.Execution.completeValue
+                                              schema resolvers variableValues
+                                              (childDepth + 1) (.nonNull inner)
+                                              ({
+                                                  fieldName := fieldName,
+                                                  arguments := arguments,
+                                                  selectionSet := selectionSet
+                                                }
+                                                :: fields)
+                                              resolvedValue))).fst := by
                                 cases hprefixCompleted
                                       : GraphQL.Execution.completeValue schema
                                           resolvers variableValues
@@ -1069,30 +1119,36 @@ theorem
                           (handleFieldError fieldDefinition.outputType)) := by
                     simpa [GraphQL.Execution.executeField, hlookup, hresolveFirst]
                       using hprefixAligned
-                  have htail :
-                      visitSubfields schema resolvers variableValues
-                        (completionDepth + 2) parentType source
-                        (executableFieldSelections responseName
-                          [{ fieldName := fieldName
-                             arguments := laterArguments
-                             selectionSet := laterSelectionSet }])
-                        (visitSubfields schema resolvers variableValues
+                  have htail
+                      : visitSubfields schema resolvers variableValues
                           (completionDepth + 2) parentType source
                           (executableFieldSelections responseName
-                            ({ fieldName := fieldName
-                               arguments := arguments
-                               selectionSet := selectionSet } ::
-                              fields))
-                          (.object [])).fst =
-                      mergeResponseFieldResult responseName (.ok (.null, 0))
-                        (visitSubfields schema resolvers variableValues
-                          (completionDepth + 2) parentType source
-                          (executableFieldSelections responseName
-                            ({ fieldName := fieldName
-                               arguments := arguments
-                               selectionSet := selectionSet } ::
-                              fields))
-                          (.object [])).fst := by
+                            [{
+                              fieldName := fieldName
+                              arguments := laterArguments
+                              selectionSet := laterSelectionSet
+                            }])
+                          (visitSubfields schema resolvers variableValues
+                            (completionDepth + 2) parentType source
+                            (executableFieldSelections responseName
+                              ({
+                                  fieldName := fieldName
+                                  arguments := arguments
+                                  selectionSet := selectionSet
+                                }
+                                :: fields))
+                            (.object [])).fst
+                        = mergeResponseFieldResult responseName (.ok (.null, 0))
+                            (visitSubfields schema resolvers variableValues
+                              (completionDepth + 2) parentType source
+                              (executableFieldSelections responseName
+                                ({
+                                    fieldName := fieldName
+                                    arguments := arguments
+                                    selectionSet := selectionSet
+                                  }
+                                  :: fields))
+                              (.object [])).fst := by
                     rw [hprefix.1]
                     cases fieldDefinition with
                     | mk definitionName outputType definitionArguments =>
@@ -1104,12 +1160,12 @@ theorem
                             mergeResponseField, mergeResponse,
                             resultValueOrNull, resultStatus, visitOk,
                             htailNull]
-                  have haligned :
-                      ResponseValueResultAlignedEquivalent
-                        (GraphQL.Execution.Result.combine mergeResponse
-                          (handleFieldError fieldDefinition.outputType)
-                          (.ok (.null, 0)))
-                        (handleFieldError fieldDefinition.outputType) := by
+                  have haligned
+                      : ResponseValueResultAlignedEquivalent
+                          (GraphQL.Execution.Result.combine mergeResponse
+                            (handleFieldError fieldDefinition.outputType)
+                            (.ok (.null, 0)))
+                          (handleFieldError fieldDefinition.outputType) := by
                     cases fieldDefinition with
                     | mk definitionName outputType definitionArguments =>
                         cases outputType <;>

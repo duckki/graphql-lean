@@ -973,8 +973,8 @@ This supplies the broader report required by the revised terminal contract.
 theorem reference_reports_broad_failure
     : ReferenceWorkQueue.inputsStarted work [[failed], [succeeded]] = true
       ∧ ((ReferenceWorkQueue.State.initialize
-            (ReferenceWorkQueue.Work.fromExecution work)).runNormalized
-          [[failed], [succeeded]]).2
+            (ReferenceWorkQueue.Work.fromExecution
+              work)).runNormalized [[failed], [succeeded]]).2
         = [
           [.groupFailure deep 1],
           [

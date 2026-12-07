@@ -600,8 +600,7 @@ theorem Tree.fieldEntries_insertField_mem
         | some path =>
             if pathEnd sourcePrefix.1 path = target then path else sourcePrefix.2
         | none => sourcePrefix.2
-      have hretainedEnd :
-          pathEnd sourcePrefix.1 retainedPath = target := by
+      have hretainedEnd : pathEnd sourcePrefix.1 retainedPath = target := by
         unfold retainedPath
         cases hshrunk
               : pathForBranches? schema inheritedBooleanCondition sourcePrefix.1
@@ -1186,8 +1185,7 @@ theorem collectConditionEntries_runtimeFields
           cases hbranches
                 : branchConditionsForInlineFragment? typeCondition directives with
           | none =>
-              have hboolean :
-                  branchConditionsForDirectives? directives = none := by
+              have hboolean : branchConditionsForDirectives? directives = none := by
                 cases hcandidate : branchConditionsForDirectives? directives with
                 | none => rfl
                 | some booleanBranches =>

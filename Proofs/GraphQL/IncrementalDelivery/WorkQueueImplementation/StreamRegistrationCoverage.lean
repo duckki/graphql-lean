@@ -49,8 +49,10 @@ theorem State.addStreams_selection_covers (queue : State) (streams : List Stream
     · rw [List.map_append]
       exact List.mem_append_right _ List.mem_cons_self
   have loop (more selected : List Stream)
-      (present : stream ∈ more ∨ stream.node.ref ∈ selected.map (fun known => known.node.ref))
-      : stream.node.ref ∈ (more.foldl step selected).map (fun known => known.node.ref) := by
+      (present
+        : stream ∈ more ∨ stream.node.ref ∈ selected.map (fun known => known.node.ref))
+      : stream.node.ref
+        ∈ (more.foldl step selected).map (fun known => known.node.ref) := by
     induction more generalizing selected with
     | nil =>
         rcases present with impossible | included

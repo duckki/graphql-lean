@@ -32,8 +32,9 @@ private def streamOperation (count : InputValue) (condition : InputValue := .boo
   ¬(streamOperation (.variable "count")).incrementalArgumentsValid [("count", .int (-1))]
 #guard ¬(streamOperation (.int (-1)) (.variable "enabled")).incrementalArgumentsValid []
 #guard
-  (streamOperation (.int (-1)) (.variable "enabled")).incrementalArgumentsValid
-    [("enabled", .boolean false)]
+  (streamOperation (.int (-1)) (.variable "enabled")).incrementalArgumentsValid [
+    ("enabled", .boolean false)
+  ]
 
 private def countDefault : Operation :=
   streamOperation (.variable "count") (.boolean true)

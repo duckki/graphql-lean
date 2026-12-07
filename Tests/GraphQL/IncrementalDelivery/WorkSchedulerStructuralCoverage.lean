@@ -92,8 +92,10 @@ value, a parent completion notice, or any new source-order requirement.
 theorem active_child_ancestor_published
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = queue.nonterminalAtoms
-              [[.taskSuccess parentTask result], [.taskSuccess childTask childResult]]
+          = queue.nonterminalAtoms [
+            [.taskSuccess parentTask result],
+            [.taskSuccess childTask childResult]
+          ]
         ∧ Published w.matching (w.events.take 2) parentTask := by
   let inputs := [[GraphEvent.taskSuccess parentTask result], [.taskSuccess childTask childResult]]
   have source : ValidGraphEvents work inputs.flatten := valid
@@ -211,8 +213,10 @@ facts, and the same matching publishes the child strictly before that closure.
 theorem produced_group_atomic_admission
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = (ConformancePlan.initialQueue work).nonterminalAtoms
-              [[.taskSuccess parentTask result], [.taskSuccess childTask childResult]]
+          = (ConformancePlan.initialQueue work).nonterminalAtoms [
+            [.taskSuccess parentTask result],
+            [.taskSuccess childTask childResult]
+          ]
         ∧ FailureWitness work (ConformancePlan.initialRefs work) w.matching w.events
             w.failures
         ∧ ConformancePlan.GroupSuccessesAccounted work w
@@ -243,8 +247,10 @@ Neither absence conclusion is obtained by evaluating the fixture's concrete queu
 theorem published_memberships_stay_absent
     : ∃ w : ConformancePlan.Witness,
         w.events
-          = queue.nonterminalAtoms
-              [[.taskSuccess parentTask result], [.taskSuccess childTask childResult]]
+          = queue.nonterminalAtoms [
+            [.taskSuccess parentTask result],
+            [.taskSuccess childTask childResult]
+          ]
         ∧ ConformancePlan.GroupPublicationAdmission work w
         ∧ (queue.replayGraphEvents [.taskSuccess parentTask result]).TaskMembershipAbsent
             (w.matching 0)

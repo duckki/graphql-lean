@@ -25,8 +25,10 @@ theorem IncrementalPublisher.normalizeBatch_cons (publisher : IncrementalPublish
   have accumulator (events : List WorkQueueEvent) (current : IncrementalPublisher)
       (before : List Execution.WorkQueueEvent)
       : events.foldl step (current, before)
-        = ((current.normalizeBatch events).1,
-            before ++ (current.normalizeBatch events).2) := by
+        = (
+          (current.normalizeBatch events).1,
+          before ++ (current.normalizeBatch events).2
+        ) := by
     induction events generalizing current before with
     | nil => simp [IncrementalPublisher.normalizeBatch]
     | cons head rest ih =>
@@ -232,8 +234,9 @@ theorem createWorkQueue_runNormalized_streamReleasePublications {work : Executio
       (before : List GraphEvent) (published : List ObjectPublication)
       (inventory : acc.1.PublicationInventory (ObjectValueFrom before) published)
       (settled : acc.1.ChildStreamsSettled) (links : acc.1.ChildStreamsMatchWork work)
-      (values : published.map (fun publication => publication.2)
-        = acc.2.2.flatten.flatMap normalizedObjectValues)
+      (values
+        : published.map (fun publication => publication.2)
+          = acc.2.2.flatten.flatMap normalizedObjectValues)
       (supported : NormalizedStreamReleasePublications work published acc.2.2.flatten)
       (valid : ValidGraphEvents work (before ++ more.flatten))
       : ∃ final : List ObjectPublication,

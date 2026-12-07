@@ -190,8 +190,11 @@ theorem State.CancelledRecordsReported.streamItems {queue : State} {work events 
     (pruned.startNewWork { more with newGroups := nonempty }, groups ++ nonempty,
       streams ++ more.newStreams, values ++ [item.value])
   have fold (more : List StreamItem) (included : more.Subset items)
-      (acc : State × List Execution.DeliveryNode × List Execution.DeliveryNode
-        × List StreamItemValue) (valid : acc.1.ReportingContext work parents events)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue) (valid : acc.1.ReportingContext work parents events)
       : (more.foldl step acc).1.ReportingContext work parents events := by
     induction more generalizing acc with
     | nil => exact valid

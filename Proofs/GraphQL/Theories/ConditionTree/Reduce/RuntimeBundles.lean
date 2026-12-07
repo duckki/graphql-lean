@@ -838,19 +838,18 @@ theorem RuntimeFieldBundle.reduced_wellFormed
   · exact ⟨Field.toExecutable group.first,
       by simp [RuntimeFieldBundle.reduced, FieldGroup.fields, Field.toExecutable]⟩
   · simp [RuntimeFieldBundle.reduced, ReductionUnit.outputSelectionSet]
-  · have hchildren :
-        (group.fields.map
-            Field.toExecutable).flatMap
-            ExecutableField.selectionSet
+  · have hchildren
+        : (group.fields.map Field.toExecutable).flatMap ExecutableField.selectionSet
           = group.fields.flatMap Field.selectionSet := by
       induction group.fields with
       | nil => rfl
       | cons field rest ih =>
           simp [Field.toExecutable, ih]
-    have hmerge : ∀ fields : List Field,
-        SelectionSet.mergeSelectionSets
-            (fields.map (Field.toSelection group.responseName))
-          = fields.flatMap Field.selectionSet := by
+    have hmerge
+        : ∀ fields : List Field,
+            SelectionSet.mergeSelectionSets
+              (fields.map (Field.toSelection group.responseName))
+            = fields.flatMap Field.selectionSet := by
       intro fields
       induction fields with
       | nil => rfl
@@ -940,14 +939,15 @@ theorem RuntimeFieldBundleGroupsKeyed.add
 theorem groupRuntimeFieldBundles_keyed (bundles : List RuntimeFieldBundle)
     : RuntimeFieldBundleGroupsKeyed (groupRuntimeFieldBundles bundles) := by
   unfold groupRuntimeFieldBundles
-  have hgeneral : ∀ (rest : List RuntimeFieldBundle)
-      (groups : List (Name × List RuntimeFieldBundle)),
-      RuntimeFieldBundleGroupsKeyed groups ->
-      RuntimeFieldBundleGroupsKeyed
-        (rest.foldl
-          (fun groups bundle =>
-            addRuntimeFieldBundleGroup (bundle.responseName, [bundle]) groups)
-          groups) := by
+  have hgeneral
+      : ∀ (rest : List RuntimeFieldBundle)
+          (groups : List (Name × List RuntimeFieldBundle)),
+          RuntimeFieldBundleGroupsKeyed groups
+          -> RuntimeFieldBundleGroupsKeyed
+              (rest.foldl
+                (fun groups bundle =>
+                  addRuntimeFieldBundleGroup (bundle.responseName, [bundle]) groups)
+                groups) := by
     intro rest
     induction rest with
     | nil => exact fun groups hgroups => hgroups
@@ -1080,12 +1080,16 @@ theorem flatten_sourceBundleGroups
           ∀ bundle, bundle ∈ tailBundles -> bundle.responseName = name := by
         intro name tailBundles hgroup bundle hbundle
         exact hkeyed name tailBundles (by simp [hgroup]) bundle hbundle
-      have hlocalGeneral : ∀ current : List RuntimeFieldBundle,
-          (∀ bundle, bundle ∈ current -> bundle.responseName = responseName) ->
-          (current.flatMap fun bundle =>
-              bundle.sourceFields.map fun field => (responseName, field))
-            = current.flatMap fun bundle =>
-                bundle.sourceFields.map fun field => (bundle.responseName, field) := by
+      have hlocalGeneral
+          : ∀ current : List RuntimeFieldBundle,
+              (∀ bundle, bundle ∈ current -> bundle.responseName = responseName)
+              -> (current.flatMap
+                    fun bundle =>
+                      bundle.sourceFields.map fun field => (responseName, field))
+                  = current.flatMap
+                      fun bundle =>
+                        bundle.sourceFields.map
+                          fun field => (bundle.responseName, field) := by
         intro current hcurrent
         induction current with
         | nil => rfl

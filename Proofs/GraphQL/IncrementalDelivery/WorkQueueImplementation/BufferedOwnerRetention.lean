@@ -26,11 +26,13 @@ theorem State.pruneEmptyGroups_linkedOwner_present {queue : State} {task : TaskN
       ∈ (queue.pruneEmptyGroups groups).1.groupNodes.map
           (fun node => node.group.node.ref) := by
   have loop (fuel : Nat) (current : State) (more kept : List Execution.DeliveryNode)
-      (links : current.TaskLinkedOn task.task.occurrence
-        (task.task.groups.map Execution.DeliveryNode.ref))
+      (links
+        : current.TaskLinkedOn task.task.occurrence
+            (task.task.groups.map Execution.DeliveryNode.ref))
       (present : ref ∈ current.groupNodes.map (fun node => node.group.node.ref))
-      : ref ∈ (State.pruneEmptyGroups.go fuel current more kept).1.groupNodes.map
-          (fun node => node.group.node.ref) := by
+      : ref
+        ∈ (State.pruneEmptyGroups.go fuel current more kept).1.groupNodes.map
+            (fun node => node.group.node.ref) := by
     induction fuel generalizing current more kept with
     | zero => exact present
     | succ fuel ih =>
@@ -127,10 +129,13 @@ theorem State.finishGroupSuccess_linkedOwner_present {queue : State}
     intro same
     exact unlisted (links group live (same ▸ contributes))
   let flushed := (group.tasks.foldl flushGroupTask (queue, [], [])).1
-  have flushedRefs : flushed.groupNodes.map (fun node => node.group.node.ref)
-      = queue.groupNodes.map (fun node => node.group.node.ref) := by
-    have loop (tasks : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
-        : (tasks.foldl flushGroupTask acc).1.groupNodes.map (fun node => node.group.node.ref)
+  have flushedRefs
+      : flushed.groupNodes.map (fun node => node.group.node.ref)
+        = queue.groupNodes.map (fun node => node.group.node.ref) := by
+    have loop (tasks : List Occurrence)
+        (acc : State × List ExecutionGroupValue × NodeRefs)
+        : (tasks.foldl flushGroupTask acc).1.groupNodes.map
+            (fun node => node.group.node.ref)
           = acc.1.groupNodes.map (fun node => node.group.node.ref) := by
       induction tasks generalizing acc with
       | nil => rfl
@@ -141,12 +146,15 @@ theorem State.finishGroupSuccess_linkedOwner_present {queue : State}
           · rfl
           · simp only [State.removeTask, List.map_map]; rfl
     exact loop group.tasks (queue, [], [])
-  have flushedLinks : flushed.TaskLinkedOn task.task.occurrence
-      (task.task.groups.map Execution.DeliveryNode.ref) := by
-    have loop (tasks : List Occurrence) (acc : State × List ExecutionGroupValue × NodeRefs)
+  have flushedLinks
+      : flushed.TaskLinkedOn task.task.occurrence
+          (task.task.groups.map Execution.DeliveryNode.ref) := by
+    have loop (tasks : List Occurrence)
+        (acc : State × List ExecutionGroupValue × NodeRefs)
         (included : tasks.Subset group.tasks)
-        (prior : acc.1.TaskLinkedOn task.task.occurrence
-          (task.task.groups.map Execution.DeliveryNode.ref))
+        (prior
+          : acc.1.TaskLinkedOn task.task.occurrence
+              (task.task.groups.map Execution.DeliveryNode.ref))
         : (tasks.foldl flushGroupTask acc).1.TaskLinkedOn task.task.occurrence
             (task.task.groups.map Execution.DeliveryNode.ref) := by
       induction tasks generalizing acc with

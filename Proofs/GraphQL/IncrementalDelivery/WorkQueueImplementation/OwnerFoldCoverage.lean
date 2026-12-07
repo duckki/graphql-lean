@@ -113,8 +113,9 @@ private theorem successGroupFold_retained_coverage {queue : State} {parents targ
           ⟨child, lookup⟩
         simpa only [List.map_append, List.append_assoc] using next
       · exact ⟨updatedRefs, updatedForest, fun ⟨child, found⟩ => updatedCoverage child found⟩
-  have loop (more : List Execution.DeliveryNode) (acc : State × List WorkQueueEvent × NewWork)
-      (prior : property acc) : property (more.foldl successGroupStep acc) := by
+  have loop (more : List Execution.DeliveryNode)
+      (acc : State × List WorkQueueEvent × NewWork) (prior : property acc)
+      : property (more.foldl successGroupStep acc) := by
     induction more generalizing acc with
     | nil => exact prior
     | cons group rest ih => exact ih _ (step acc group prior)

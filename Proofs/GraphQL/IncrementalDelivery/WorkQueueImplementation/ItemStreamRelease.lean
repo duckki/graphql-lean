@@ -54,10 +54,15 @@ theorem State.streamItems_noticeSource (queue : State) (stream : Execution.Deliv
     let pruned := integrated.1.pruneEmptyGroups integrated.2.newGroups
     (pruned.1.startNewWork { integrated.2 with newGroups := pruned.2 },
       acc.2.1 ++ pruned.2, acc.2.2.1 ++ integrated.2.newStreams, acc.2.2.2 ++ [item.value])
-  have loop (more : List StreamItem) (acc : State × List Execution.DeliveryNode
-      × List Execution.DeliveryNode × List StreamItemValue)
+  have loop (more : List StreamItem)
+      (acc
+        : State
+          × List Execution.DeliveryNode
+          × List Execution.DeliveryNode
+          × List StreamItemValue)
       : (more.foldl step acc).2.2.1.Subset
-          (acc.2.2.1 ++ more.flatMap (fun item => item.work.streams.map Stream.node)) := by
+          (acc.2.2.1
+            ++ more.flatMap (fun item => item.work.streams.map Stream.node)) := by
     induction more generalizing acc with
     | nil => intro node member; exact List.mem_append_left _ member
     | cons item rest ih =>

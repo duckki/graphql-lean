@@ -313,9 +313,9 @@ theorem semanticEquivalent_object_field_canonical_eq
         =
       some (name, ResponseValue.canonical rightValue) :=
     sort_canonicalObjectFields_find?_eq_some hrightMem hrightNodup
-  have hfindEq :
-      some (name, ResponseValue.canonical leftValue) =
-        some (name, ResponseValue.canonical rightValue) := by
+  have hfindEq
+      : some (name, ResponseValue.canonical leftValue)
+        = some (name, ResponseValue.canonical rightValue) := by
     calc
       some (name, ResponseValue.canonical leftValue)
           = (ResponseValue.sortObjectFieldsByName
