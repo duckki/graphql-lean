@@ -1257,13 +1257,10 @@ theorem guardedFieldGroupIncludesWithFuel_complete
                               baseLeftGroups baseRightGroups
                             = true := by
                   intro parentType hparent
-                  obtain ⟨runtimeType, hruntime, hexecutionParent⟩ : ∃ runtimeType,
-                                                                      runtimeType
-                                                                        ∈ representativeRuntimeType
-                                                                          :: rest
-                                                                      ∧ fixedExecutionParentType.getD
-                                                                          runtimeType
-                                                                        = parentType := by
+                  obtain ⟨runtimeType, hruntime, hexecutionParent⟩
+                      : ∃ runtimeType,
+                          runtimeType ∈ representativeRuntimeType :: rest
+                          ∧ fixedExecutionParentType.getD runtimeType = parentType := by
                     cases fixedExecutionParentType with
                     | none => exact ⟨parentType, hparent, rfl⟩
                     | some fixedParentType =>

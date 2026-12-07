@@ -8,7 +8,7 @@ lintDriver = "lint"
 [[require]]
 name = "leanfmt"
 scope = "duckki"
-rev = "v1.0.2"
+rev = "v1.0.3"
 
 [[lean_lib]]
 name = "GraphQL"
