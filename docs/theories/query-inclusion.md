@@ -146,8 +146,10 @@ soundness proofs; the complete response-local search remains the fallback.
 Scalar response groups also have a symbolic condition shortcut. Cumulative
 `@include`/`@skip` conditions are conjunctions of Boolean literals; the checker subtracts
 the union of matching left clauses from each right clause and accepts when no assignment
-remains. This recognizes complementary coverage such as `$x` together with `!$x` without
-enumerating unrelated variables. Because selection conditions are flattened before this
+remains. The subtraction is sound (`booleanConditionCoveredByBool_sound`) and, for a right
+clause holding no literal beside its complement, complete
+(`booleanConditionCoveredByBool_complete`). This recognizes complementary coverage such as
+`$x` together with `!$x` without enumerating unrelated variables. Because selection conditions are flattened before this
 check, a broader left type condition can directly cover a narrower right type region even
 when their inline-fragment syntax differs.
 
