@@ -74,7 +74,9 @@ The supplied-variable entry points of both backends extract through the request-
 condition-tree path after applying operation defaults. Only known-inactive `@include`
 and `@skip` selections are removed. Known-active, missing, and unavailable conditions
 remain explicit, and every recursively summarized field selection set repeats the same
-boundary-local pruning.
+boundary-local pruning. The backends then differ on a remaining condition whose value is
+missing, null, or non-Boolean: the batched ExactCases evaluator selects false, as
+execution does, while Syntactic treats it as unknown and joins both branches.
 
 The ExactCases cursor contributes no pruning values, even after a speculative case
 choice is recorded. The batched forest carries the coerced request values directly. A
@@ -207,6 +209,20 @@ soundness contract relating its concrete and abstract transfer steps.
 child fields, an object contributes one child summary, and a list combines its element
 shapes. The framework defines no numeric response-size or cost multiplicity; individual
 analyses own those measures and prove the bridge they require.
+
+Both algebras have an `object` hook, the identity by default, that closes the summary of
+one returned object at its runtime type. The traversals never call it; only the response
+folds replay it, once per returned object, so `combine` across list elements adds whole
+objects. The root object is not closed, matching the operation summary. The shared
+`SoundnessCore.object_sound` law receives that every folded field was resolved at the
+object's runtime type, and each backend's `field_sound` receives that every returned
+object's runtime type is one its field's named output type includes
+(`responseValueObjectTypesIncluded`). Execution supplies both facts. An analysis whose
+summaries distinguish parent runtime types uses them; with identity hooks the law needs
+no proof and the premise can be ignored. The concrete children in `field_sound` are the
+response fold of the field's own completed value rather than an arbitrary summary, so a
+concrete relation may rely on facts that fold establishes, such as every returned
+object having been closed.
 
 The exact-case backend has generic execution soundness. The framework handles runtime
 conditions, global response-name grouping, nested selections, null bubbling, lists, and
@@ -436,19 +452,23 @@ direct `Int` slicing arguments, schema and operation defaults, and direct
 complete field-call boundary; signed type weights remain visible to concrete response
 costs.
 
-The summary is a function from inherited resolved direct-child sizes to a nonnegative
-static `Bound`; that
-context is what lets a bottom-up fold apply a parent field's list size to its named
-child list. Both `StaticCost.ExactCases` and `StaticCost.Syntactic` expose
+The summary is a function from inherited resolved direct-child sizes and a parent
+runtime object type to a nonnegative static `Bound`. The sizing context is what lets a
+bottom-up fold apply a parent field's list size to its named child list. The runtime type
+lets sibling fields add per type before an abstract return takes its maximum over
+possible types, which can be tighter than IBM's separately maximized rule.
+
+Both `StaticCost.ExactCases` and `StaticCost.Syntactic` expose
 `estimateOperationWithVariables`, which schema-coerces resolver arguments and prunes
-Boolean directive branches fixed by the coerced request variables. There is no
-variable-free StaticCost estimator: arbitrary later slicing integers and recursive input
-values have no finite `Nat` upper bound.
+Boolean directive branches fixed by the coerced request variables. A condition that does
+not resolve to a Boolean is false for ExactCases, as in execution, and joined across both
+branches by Syntactic. There is no variable-free StaticCost estimator: arbitrary later
+slicing integers and recursive input values have no finite `Nat` upper bound.
 
 The syntactic estimator always uses its fast factored traversal. Its soundness witness
-assumes nonnegative schema type costs because duplicating signed return-type
-contributions across factored field transfers is not sound in general. ExactCases has
-no such restriction.
+assumes nonnegative type weights, including those charged to returned objects, because
+duplicating signed return-type contributions across factored field transfers is not
+sound in general. ExactCases has no such restriction.
 
 `actualCost` folds the annotated response, using its concrete resolver-call
 definitions and completed values. The public

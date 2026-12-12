@@ -10,10 +10,12 @@ weights are outside the scoped analysis.
 
 ## Conformance profile
 
-Within that scope, the reference `ExactCases` backend implements the IBM rules directly:
+Within that scope, the reference `ExactCases` backend implements the IBM rules, with one
+deliberate tightening for abstract types described under
+[Per-runtime-type bounds](#per-runtime-type-bounds):
 
-- object, scalar, and enum type weights contribute to type cost, while abstract output
-  types use the maximum weight of their possible concrete object types;
+- object, scalar, and enum type weights contribute to type cost, and an abstract output
+  type is charged per possible concrete object type;
 - field cost is the field weight plus its supplied argument and recursive input-field
   costs, with only the complete field-call cost clamped at zero;
 - omitted weights use IBM's scalar/enum zero and composite one defaults;
@@ -35,11 +37,31 @@ it. For nested list wrappers, the soundness precondition conservatively requires
 selected size to bound the total non-null cost-bearing values; the IBM directive does
 not provide independent bounds for nested list dimensions.
 
-The response fold uses the maximum possible object weight for an abstract declared
-return type. This is IBM's conservative Query Response Analysis mode for responses whose
-concrete object type is not otherwise available. `AnnotatedResponse` retains a runtime
-type for execution matching, but the StaticCost proof deliberately does not require that
-extra provenance to calculate a sound response upper bound.
+### Per-runtime-type bounds
+
+IBM's static analysis charges an abstract return the maximum weight of its possible
+object types plus a separately maximized child cost, and fields selected on an abstract
+parent each contribute their own maximum over its possible types. The estimate here
+keeps bounds per possible runtime object type instead. Sibling fields add their costs
+for the same runtime type, and a field returning an abstract type takes the maximum over
+its possible types of that type's weight plus that type's own child costs.
+
+A maximum of sums never exceeds the sum of the maxima, so the estimate is never above
+the separately maximized rule, and it can be strictly lower; this comparison is not
+itself a formal theorem. For example, if `Movie` prices `preview` at 10 and `stream` at
+1 while `Song` prices them the other way round, `media { preview stream }` on interface
+`Media` gets field cost `1 + max(10 + 1, 1 + 10) = 12` rather than `1 + 10 + 10 = 21`.
+Likewise, if `Publication` has implementations `Book` (weight 1) and `Magazine`
+(weight 7), `publication { ... on Book { author { name } } }` gets type cost
+`1 + max(1 + 1, 7 + 0) = 8` rather than `1 + 7 + 1 = 9`.
+
+Correspondingly, the response fold charges a returned object its runtime type's weight,
+`objectTypeCost`: that type's modeled `@cost` weight, or the composite default of one.
+`AnnotatedResponse` retains the runtime type, so this is IBM's Query Response Analysis
+with the concrete object type available, not its conservative mode that charges the
+maximum possible weight. The static bound charges each possible object type the same
+weight, and computes the possible types and the declared type's weight from one schema
+lookup per field use.
 
 ## External model
 
@@ -101,9 +123,13 @@ taken.
 For a field whose estimated response cardinality is `n`, the static rule is:
 
 ```text
-typeCost  = max(0, n * (return-type cost + child typeCost))
-fieldCost = field-call cost + n * child fieldCost
+typeCost  = max(0, n * max_u (weight(u) + child typeCost at u))
+fieldCost = field-call cost + n * max_u (child fieldCost at u)
 ```
+
+Here `u` ranges over the possible object types of the return type: one type for an
+object return, and every implementation or member for an abstract return. A scalar or
+enum return has no children and pays its own type weight.
 
 The field-call cost is the field-definition weight plus the costs of effective
 arguments, clamped at zero. Effective arguments include supplied values and schema
@@ -112,9 +138,10 @@ object, interface, or union defaults to field cost 1; a field returning a scalar
 defaults to 0. An explicit field weight overrides that default.
 
 Object type values default to type cost 1 and scalar or enum values default to 0. An
-explicit type weight overrides that default. Interface and union returns use the maximum
-weight of their possible concrete object types, as required by IBM's static analysis.
-That maximum is signed: exclusively negative possible-object weights remain negative.
+explicit type weight overrides that default. Interface and union returns are charged per
+possible object type, as above, and the bound is never below the abstract type's own
+weight: the maximum weight of its possible object types. That maximum is signed:
+exclusively negative possible-object weights remain negative.
 Null contributes no type instance, but its enclosing response field is still analyzed
 and pays the field-call cost.
 
@@ -156,12 +183,11 @@ bound. Soundness therefore requires the executed response to respect whichever b
 the model selects.
 
 The algebra's synthesized `Summary` is a function from resolved direct-child sizing
-metadata to nonnegative `Bound`. This context lets the bottom-up fold transfer a parent field's
-`sizedFields` cardinality to the named child list. Simultaneous condition-tree
-contributions add, while alternative branches take componentwise maxima. The exact-case
-backend fixes every unresolved Boolean variable once for the whole selection hierarchy,
-prunes `@skip` and `@include` branches under each resulting environment, and joins those
-environments and the possible runtime object types.
+metadata and a parent runtime object type to nonnegative `Bound`. The sizing context lets
+the bottom-up fold transfer a parent field's `sizedFields` cardinality to the named child
+list. Simultaneous condition-tree contributions add, while alternative branches take
+componentwise maxima, separately at each runtime type. A field group contributes only at
+the runtime types its type condition includes.
 
 Both backends expose a variable-aware estimator:
 
@@ -170,13 +196,21 @@ Both backends expose a variable-aware estimator:
 
 `estimateOperationWithVariables` applies supplied values plus operation defaults for
 argument, input, list-size, and Boolean-condition costs. Passing an explicit empty
-supplied-variable map still materializes operation defaults. A Boolean condition with
-no supplied value or default remains unknown and is maximized across its feasible
-branches.
+supplied-variable map still materializes operation defaults. The backends differ on a
+`@skip` or `@include` condition that does not resolve to a Boolean, for example because
+its variable has no supplied value or default, or is null:
+
+- ExactCases resolves every condition from the request, as execution does, so such a
+  condition is false: `@include` drops the selection and `@skip` keeps it. It performs
+  no Boolean splitting; the only alternatives it joins are type regions.
+- Syntactic leaves such a condition unknown and joins both of its branches. That is a
+  sound over-approximation of execution's false, and it can exceed the ExactCases
+  estimate.
 
 The syntactic backend always runs its own factored traversal; it never silently selects
 ExactCases. Duplicating a negative return-type contribution is not order-preserving, so
-its execution-soundness statement assumes that all schema type costs are nonnegative.
+its execution-soundness statement assumes `TypeCostsNonnegative`: every named type's
+weight and every weight charged to a returned object is nonnegative.
 This restriction does not apply to ExactCases. It also does not reject negative
 argument or input-field weights, whose complete field-call cost is clamped at zero.
 
@@ -245,14 +279,18 @@ fallback bound, recursively through the response. This is necessary: six returne
 cost-bearing values cannot be bounded by a static estimate that assumes five.
 
 The concrete algebra observes only annotated field values. It defines empty,
-simultaneous combination, and field folding; it has no join and cannot observe
-conditions. Componentwise maximum exists only in the abstract static analysis.
+simultaneous combination, field folding, and object closing; it has no join and cannot
+observe conditions. Componentwise maximum exists only in the abstract static analysis.
+An observation records the parent runtime types of the fields folded directly into it,
+and closing a returned object clears them, so the proof compares an executed object's
+fields with the summary entry for that object's runtime type.
 
 ## Exact-case optimality
 
 `ExactCases.AnalysisWithVariablesOptimal` states that the synthesized summary function
-is the pointwise least bound of every recursively feasible modeled outcome after
-applying supplied variable values and operation defaults. The statement mentions only
+is the pointwise least bound, at every inherited sizing context and parent runtime type,
+of every recursively feasible modeled outcome after applying supplied variable values and
+operation defaults. The statement mentions only
 the pointwise `SummaryBound`, the relational outcome semantics, and the
 computed summary.
 Its theorem witness is `ExactCases.analysisWithVariablesOptimal`; the localized
@@ -267,4 +305,6 @@ The regression suite in
 includes IBM's published static and query-response examples, assumed and
 argument-derived list sizes, schema and operation defaults, nested weighted-input
 defaults, undefined-versus-null input behavior, direct `sizedFields` transfer, signed
-input costs, collected-field deduplication, and execution-derived actual costs.
+input costs, collected-field deduplication, per-runtime-type sibling and abstract-return
+bounds, the backends' treatment of an unresolved condition variable, and
+execution-derived actual costs.

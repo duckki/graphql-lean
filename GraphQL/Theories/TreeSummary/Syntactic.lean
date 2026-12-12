@@ -438,7 +438,8 @@ def conditionsAllowGroupsAt (variableValues : VariableValues) (runtimeType : Nam
 
 /-- Direct local soundness contract for the syntactic backend. Unlike the exact backend's
 single-group field obligation, `field_sound` may summarize several syntactic groups that
-jointly represent one executed response field. -/
+jointly represent one executed response field. As in the exact backend, the concrete
+children are the response fold of the field's completed value. -/
 structure Soundness
     (concrete : ConcreteAlgebra.{u}) (abstract : Algebra.{v})
     (schema : Schema) (variableValues : VariableValues)
@@ -446,7 +447,7 @@ structure Soundness
   field_sound
     : ∀ (parentType : Name) (field : ExecutableField)
         (definition : FieldDefinition) (value : AnnotatedResponseValue)
-        (children : concrete.Summary) (groups : List CollectedFieldGroup)
+        (groups : List CollectedFieldGroup)
         (abstractChildren : CollectedFieldGroup -> abstract.Summary),
         groups ≠ []
         -> groupsRepresentField groups field
@@ -454,13 +455,14 @@ structure Soundness
         -> (∀ group, group ∈ groups -> group.FieldDefinitionsCompatible schema)
         -> (field.arguments.map Argument.name).Nodup
         -> schema.lookupField parentType field.fieldName = some definition
-        -> approximates children
+        -> responseValueObjectTypesIncluded schema definition.outputType.namedType value
+        -> approximates (foldAnnotatedResponseValue concrete value)
             (foldChildSummaryForValue abstract
               (foldChildSummaries abstract abstractChildren groups) value)
         -> approximates
             (concrete.field
               (resolvedFieldProvenance schema variableValues parentType definition field)
-              value children)
+              value (foldAnnotatedResponseValue concrete value))
             (foldFieldGroups abstract abstractChildren groups)
 
 /-- Per-operation soundness of a syntactic analysis. Its theorem witness is

@@ -16,14 +16,14 @@ universe u v
 
 -- Replays only the child-response shape of one completed field value in an abstract
 -- algebra. Null and scalar values have no child fields, objects contribute one child
--- summary, and lists combine the child shapes of their elements. Analyses define any
--- numeric cardinality or cost measure separately.
+-- summary closed at their runtime type, and lists combine the child shapes of their
+-- elements. Analyses define any numeric cardinality or cost measure separately.
 mutual
   def foldChildSummaryForValue (algebra : Algebra) (childSummary : algebra.Summary)
       : AnnotatedResponseValue -> algebra.Summary
     | .null => algebra.empty
     | .scalar _value => algebra.empty
-    | .object _runtimeType _fields => childSummary
+    | .object runtimeType _fields => algebra.object runtimeType childSummary
     | .list values => foldChildSummaryForValues algebra childSummary values
 
   def foldChildSummaryForValues (algebra : Algebra) (childSummary : algebra.Summary)
@@ -41,13 +41,15 @@ end
 
 /-- A concrete algebra observes the exact resolver call selected by one execution.
 `child` is synthesized from the object fields contained in the completed value; lists
-combine the child summaries of all returned items. There is intentionally no concrete
-`join`: execution has already selected one runtime path. -/
+combine the child summaries of all returned items. `object` closes the fields of one
+returned object at its runtime type, defaulting to the identity. There is intentionally
+no concrete `join`: execution has already selected one runtime path. -/
 structure ConcreteAlgebra where
   Summary : Type u
   empty : Summary
   combine : Summary -> Summary -> Summary
   field : ResolvedFieldProvenance -> AnnotatedResponseValue -> Summary -> Summary
+  object : Name -> Summary -> Summary := fun _runtimeType summary => summary
 
 /-- Concrete response folds form a monoid. A value is the witness used when execution
 regrouping changes only the association of simultaneously returned fields. -/
@@ -64,13 +66,15 @@ structure ConcreteAlgebra.Lawful (algebra : ConcreteAlgebra.{u}) : Prop where
 -----------------------------------------------------------------------------------------
 
 -- Folds an annotated response. Lists combine the summaries of their returned items, and
--- object fields combine the summaries of response-name groups executed together.
+-- object fields combine the summaries of response-name groups executed together before
+-- the object closes them at its runtime type.
 mutual
   def foldAnnotatedResponseValue (algebra : ConcreteAlgebra)
       : AnnotatedResponseValue -> algebra.Summary
     | .null => algebra.empty
     | .scalar _value => algebra.empty
-    | .object _runtimeType fields => foldAnnotatedResponseFields algebra fields
+    | .object runtimeType fields =>
+        algebra.object runtimeType (foldAnnotatedResponseFields algebra fields)
     | .list values => foldAnnotatedResponseValues algebra values
 
   def foldAnnotatedResponseValues (algebra : ConcreteAlgebra)
@@ -97,10 +101,33 @@ def foldAnnotatedResponseFieldsResult (algebra : ConcreteAlgebra)
   | .error _errors => algebra.empty
   | .ok (fields, _errors) => foldAnnotatedResponseFields algebra fields
 
-/-- Folds a completed annotated response through a concrete algebra. -/
+/-- Folds a completed annotated response through a concrete algebra. The root object's
+fields are folded without closing the object: they correspond to the operation summary,
+which no field transfer closes either. -/
 def foldAnnotatedResponse (algebra : ConcreteAlgebra) (annotated : AnnotatedResponse)
     : algebra.Summary :=
-  foldAnnotatedResponseValue algebra annotated.data
+  match annotated.data with
+  | .object _runtimeType fields => foldAnnotatedResponseFields algebra fields
+  | data => foldAnnotatedResponseValue algebra data
+
+-- Every object returned directly by a field value, through any list wrappers, has a
+-- runtime type the named output type includes. Execution checks this before completing
+-- an object (`completeAnnotatedResponseValue`).
+mutual
+  def responseValueObjectTypesIncluded (schema : Schema) (typeName : Name)
+      : AnnotatedResponseValue -> Prop
+    | .null => True
+    | .scalar _value => True
+    | .object runtimeType _fields => schema.typeIncludesObjectBool typeName runtimeType
+    | .list values => responseValuesObjectTypesIncluded schema typeName values
+
+  def responseValuesObjectTypesIncluded (schema : Schema) (typeName : Name)
+      : List AnnotatedResponseValue -> Prop
+    | [] => True
+    | value :: rest =>
+        responseValueObjectTypesIncluded schema typeName value
+        ∧ responseValuesObjectTypesIncluded schema typeName rest
+end
 
 -----------------------------------------------------------------------------------------
 -- Core soundness contract
@@ -108,7 +135,12 @@ def foldAnnotatedResponse (algebra : ConcreteAlgebra) (annotated : AnnotatedResp
 
 /-- Backend-independent obligations relating one concrete response fold to one abstract
 summary algebra. Exact and syntactic traversal contracts extend this core with only the
-field-transfer obligation specific to their grouping strategy. -/
+field-transfer obligation specific to their grouping strategy.
+
+`object_sound` closes the fields of one returned object. Execution resolves all of them
+at the object's runtime type, which the premise records; an analysis whose summaries
+distinguish parent runtime types needs it to close per type. With the default identity
+hooks the law is the premise itself and need not be supplied. -/
 structure SoundnessCore (concrete : ConcreteAlgebra.{u}) (abstract : Algebra.{v})
     : Type (max u v) where
   approximates : concrete.Summary -> abstract.Summary -> Prop
@@ -126,6 +158,15 @@ structure SoundnessCore (concrete : ConcreteAlgebra.{u}) (abstract : Algebra.{v}
         approximates concreteValue abstractLower
         -> abstractLawful.le abstractLower abstractUpper
         -> approximates concreteValue abstractUpper
+  object_sound
+    : ∀ runtimeType (fields : List AnnotatedResponseField) abstractFields,
+        (∀ field, field ∈ fields -> field.provenance.parentType = runtimeType)
+        -> approximates (foldAnnotatedResponseFields concrete fields) abstractFields
+        -> approximates
+            (concrete.object runtimeType (foldAnnotatedResponseFields concrete fields))
+            (abstract.object runtimeType abstractFields) := by
+    intro _runtimeType _fields _abstractFields _hparents hfields
+    exact hfields
 
 end TreeSummary
 end GraphQL

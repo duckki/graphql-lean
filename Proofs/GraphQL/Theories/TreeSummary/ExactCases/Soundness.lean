@@ -851,6 +851,9 @@ theorem Soundness.singleFieldResult_sound
     (hlookup : schema.lookupField parentType field.fieldName = some schemaDefinition)
     (houtput : schemaDefinition.outputType ∈ group.fieldOutputTypes schema)
     (hdefinitions : group.FieldDefinitionsCompatible schema)
+    (hobjects
+      : responseValueResultObjectTypesIncluded schema
+          schemaDefinition.outputType.namedType completed)
     (hcompleted
       : soundness.approximates
           (foldAnnotatedResponseValueResult concrete completed)
@@ -867,9 +870,10 @@ theorem Soundness.singleFieldResult_sound
   | ok completed =>
       rcases completed with ⟨value, errors⟩
       have hfield := soundness.field_sound group parentType field schemaDefinition
-        value (foldAnnotatedResponseValue concrete value)
+        value
         (summarizedChildren abstract schema variableValues group fixedVariableValues)
-        hrepresentative hparent hargumentsNodup hlookup houtput hdefinitions hcompleted
+        hrepresentative hparent hargumentsNodup hlookup houtput hdefinitions hobjects
+        hcompleted
       simpa [singleAnnotatedResponseFieldResult,
         resolvedFieldProvenance,
         foldAnnotatedResponseFieldsResult, foldAnnotatedResponseFields,
@@ -1040,7 +1044,9 @@ private theorem annotatedResponseExecution_related_all
     have hsingle := soundness.singleFieldResult_sound variableValues
       fixedVariableValues runtimeType responseName field definition completed group
       halignment.parentPossible halignment.representative halignment.argumentsNodup
-      hlookup halignment.outputType hdefinitions.definitionsCompatible hcompleted
+      hlookup halignment.outputType hdefinitions.definitionsCompatible
+      (nullOrErrorResult_objectTypesIncluded schema definition.outputType)
+      hcompleted
     simp only [executeQueryAnnotatedField, hlookup]
     rw [hcoerce]
     exact hsingle
@@ -1068,7 +1074,9 @@ private theorem annotatedResponseExecution_related_all
     have hsingle := soundness.singleFieldResult_sound variableValues
       fixedVariableValues runtimeType responseName field definition completed group
       halignment.parentPossible halignment.representative halignment.argumentsNodup
-      hlookup halignment.outputType hdefinitions.definitionsCompatible hcompleted
+      hlookup halignment.outputType hdefinitions.definitionsCompatible
+      (nullOrErrorResult_objectTypesIncluded schema definition.outputType)
+      hcompleted
     simp only [executeQueryAnnotatedField, hlookup, hcoerce]
     rw [hresolve]
     exact hsingle
@@ -1088,7 +1096,10 @@ private theorem annotatedResponseExecution_related_all
         definition.outputType (field :: rest) resolved)
       group halignment.parentPossible halignment.representative
       halignment.argumentsNodup hlookup halignment.outputType
-      hdefinitions.definitionsCompatible hcompleted
+      hdefinitions.definitionsCompatible
+      (completeAnnotatedResponseValue_objectTypesIncluded schema resolvers variableValues
+        fuel definition.outputType (field :: rest) resolved)
+      hcompleted
     simpa [executeQueryAnnotatedField, hlookup, hcoerce, hresolve] using hsingle
   case case9 =>
     intro fieldType fields value runtimeType ref fieldName definition group
@@ -1304,11 +1315,14 @@ private theorem annotatedResponseExecution_related_all
             (summarizedChildren abstract schema variableValues group
               fixedVariableValues) := by
           simpa [foldAnnotatedResponseFieldsResult] using hchild'
+        have hparents := executeQueryAnnotatedCollectedFields_parentTypes schema resolvers
+          variableValues hresult'
         simpa [completeAnnotatedResponseValue, hinclude, hresult',
           catchAnnotatedResponseBubbleAsNull, foldAnnotatedResponseValueResult,
           foldAnnotatedResponseValue, foldChildSummaryForValueResult,
           foldChildSummaryForValue, soundness.abstractLawful.combine_empty]
-          using hchildFields
+          using soundness.object_sound childRuntimeType childFields _ hparents
+            hchildFields
   case case15 =>
     intro fuel parentType fields childRuntimeType childRef hnotInclude runtimeType ref
       fieldName definition group _hnamed _hlookup _houtput _hwitness

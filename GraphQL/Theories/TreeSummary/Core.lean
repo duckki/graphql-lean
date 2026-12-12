@@ -174,13 +174,16 @@ def possibleTypeRegions (scope : PossibleTypes) (conditions : List PossibleTypes
 `field` receives one statically collected response-name group and the synthesized
 summary of its merged child selection set. `combine` composes contributions that may
 occur together; `join` merges alternative Boolean assignments and type-condition
-possible-type cases. -/
+possible-type cases. `object` closes a child summary at one returned object of a
+runtime type; the traversals never call it, but soundness replays it once per returned
+object, so `combine` then adds whole objects. It defaults to the identity. -/
 structure Algebra where
   Summary : Type u
   empty : Summary
   field : CollectedFieldGroup -> Summary -> Summary
   combine : Summary -> Summary -> Summary
   join : Summary -> Summary -> Summary
+  object : Name -> Summary -> Summary := fun _runtimeType summary => summary
 
 /-- Proof-facing order and algebraic laws for soundness and refinement. The order remains
 outside `Algebra` so executable summaries pay no extra contract. -/

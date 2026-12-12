@@ -36,6 +36,9 @@ theorem Soundness.singleFieldResult_sound
     (hconditions : conditionsAllowGroupsAt variableValues parentType groups)
     (hmatch : groupsRepresentField groups field)
     (hdefinitions : ∀ group, group ∈ groups -> group.FieldDefinitionsCompatible schema)
+    (hobjects
+      : responseValueResultObjectTypesIncluded schema definition.outputType.namedType
+          completed)
     (hcompleted
       : soundness.approximates (foldAnnotatedResponseValueResult concrete completed)
           (foldChildSummaryForValueResult abstract
@@ -57,10 +60,9 @@ theorem Soundness.singleFieldResult_sound
         rw [foldChildSummaries_eq_summarizeCollectedChildren]
         simpa [foldAnnotatedResponseValueResult,
           foldChildSummaryForValueResult] using hcompleted
-      have hfield := soundness.field_sound parentType field definition value
-        (foldAnnotatedResponseValue concrete value) groups
+      have hfield := soundness.field_sound parentType field definition value groups
         (summarizedChildren abstract schema traversal)
-        hnonempty hmatch hconditions hdefinitions harguments hlookup hcompleted'
+        hnonempty hmatch hconditions hdefinitions harguments hlookup hobjects hcompleted'
       rw [foldFieldGroups_eq_summarizeCollectedGroups] at hfield
       simpa [singleAnnotatedResponseFieldResult, resolvedFieldProvenance,
         foldAnnotatedResponseFieldsResult, foldAnnotatedResponseFields,
@@ -368,7 +370,9 @@ private theorem annotatedResponseExecution_related_all
       runtimeType responseName field definition completed groups traversal hlookup
       (hvalid.argumentsNodup field (by simp)) hgroups
       hconditions hmatch (fun group hgroup =>
-        (hdefinitions group hgroup).definitionsCompatible) hcompleted
+        (hdefinitions group hgroup).definitionsCompatible)
+      (nullOrErrorResult_objectTypesIncluded schema definition.outputType)
+      hcompleted
     simp only [executeQueryAnnotatedField, hlookup]
     rw [hcoerce]
     exact hsingle
@@ -399,7 +403,9 @@ private theorem annotatedResponseExecution_related_all
       runtimeType responseName field definition completed groups traversal hlookup
       (hvalid.argumentsNodup field (by simp)) hgroups
       hconditions hmatch (fun group hgroup =>
-        (hdefinitions group hgroup).definitionsCompatible) hcompleted
+        (hdefinitions group hgroup).definitionsCompatible)
+      (nullOrErrorResult_objectTypesIncluded schema definition.outputType)
+      hcompleted
     simp only [executeQueryAnnotatedField, hlookup, hcoerce]
     rw [hresolve]
     exact hsingle
@@ -426,7 +432,10 @@ private theorem annotatedResponseExecution_related_all
         definition.outputType (field :: rest) resolved)
       groups traversal hlookup (hvalid.argumentsNodup field (by simp)) hgroups
       hconditions hmatch (fun group hgroup =>
-        (hdefinitions group hgroup).definitionsCompatible) hcompleted
+        (hdefinitions group hgroup).definitionsCompatible)
+      (completeAnnotatedResponseValue_objectTypesIncluded schema resolvers variableValues
+        fuel definition.outputType (field :: rest) resolved)
+      hcompleted
     simpa [executeQueryAnnotatedField, hlookup, hcoerce, hresolve] using hsingle
   case case9 =>
     intro fieldType fields value runtimeType ref responseName fieldName definition
@@ -648,11 +657,14 @@ private theorem annotatedResponseExecution_related_all
             soundness.approximates (foldAnnotatedResponseFields concrete childFields)
               (summarizeCollectedChildren abstract schema traversal groups) := by
           simpa [foldAnnotatedResponseFieldsResult] using hchild'
+        have hparents := executeQueryAnnotatedCollectedFields_parentTypes schema resolvers
+          variableValues hresult'
         simpa [completeAnnotatedResponseValue, hinclude, hresult',
           catchAnnotatedResponseBubbleAsNull, foldAnnotatedResponseValueResult,
           foldAnnotatedResponseValue, foldChildSummaryForValueResult,
           foldChildSummaryForValue, soundness.abstractLawful.combine_empty]
-          using hchildFields
+          using soundness.object_sound childRuntimeType childFields _ hparents
+            hchildFields
   case case15 =>
     intro fuel parentType fields childRuntimeType childRef hnotInclude runtimeType ref
       responseName fieldName definition groups _hnamed _hlookup _hwitness

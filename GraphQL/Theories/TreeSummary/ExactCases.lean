@@ -1153,26 +1153,30 @@ def summarizeOperationWithVariables
 /-- Local soundness contract shared by both evaluators. It relates one concrete response
 fold to one abstract tree-fold constructor and imposes no factoring requirements.
 Field compatibility and argument-name uniqueness are supplied by valid operation
-execution. -/
+execution, and execution supplies that each returned object's runtime type is one its
+field's output type includes. The concrete children are the response fold of the
+field's completed value. -/
 structure Soundness
     (concrete : ConcreteAlgebra.{u}) (abstract : Algebra.{v})
     (schema : Schema) (variableValues : VariableValues)
     extends SoundnessCore concrete abstract where
   field_sound
-    : ∀ group parentType field fieldDefinition value children abstractChildren,
+    : ∀ group parentType field fieldDefinition value abstractChildren,
         group.representativeMatches field
         -> parentType ∈ group.condition.possibleTypes
         -> (field.arguments.map Argument.name).Nodup
         -> schema.lookupField parentType field.fieldName = some fieldDefinition
         -> fieldDefinition.outputType ∈ group.fieldOutputTypes schema
         -> group.FieldDefinitionsCompatible schema
-        -> approximates children
+        -> responseValueObjectTypesIncluded schema fieldDefinition.outputType.namedType
+            value
+        -> approximates (foldAnnotatedResponseValue concrete value)
             (foldChildSummaryForValue abstract abstractChildren value)
         -> approximates
             (concrete.field
               (resolvedFieldProvenance schema variableValues parentType fieldDefinition
                 field)
-              value children)
+              value (foldAnnotatedResponseValue concrete value))
             (abstract.field group abstractChildren)
 
 /-- ExactCases-specific extension of the core algebra laws. The core witness is an index,

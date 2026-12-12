@@ -939,6 +939,135 @@ theorem syntacticAnalysisSoundnessWitnessSmoke
     staticCostSchema staticCostModel
     (operation [field "bestsellers" [] bookSelections])
 
+-- Per-runtime-type regressions. Implementations of `Media` price the same two fields in
+-- opposite ways, so no runtime type pays both maxima.
+def mediaSchema : Schema :=
+  {
+    queryType := "Query"
+    types :=
+      [
+        .object
+          {
+            name := "Query"
+            fields := [{ name := "media", outputType := .named "Media" }]
+          },
+        .interface
+          {
+            name := "Media"
+            fields :=
+              [
+                { name := "preview", outputType := .named "Int" },
+                { name := "stream", outputType := .named "Int" }
+              ]
+          },
+        .object
+          {
+            name := "Movie"
+            interfaces := ["Media"]
+            fields :=
+              [
+                { name := "preview", outputType := .named "Int" },
+                { name := "stream", outputType := .named "Int" }
+              ]
+          },
+        .object
+          {
+            name := "Song"
+            interfaces := ["Media"]
+            fields :=
+              [
+                { name := "preview", outputType := .named "Int" },
+                { name := "stream", outputType := .named "Int" }
+              ]
+          }
+      ]
+  }
+
+def mediaCostModel : CostModel :=
+  {
+    defaultListSize := 10
+    cost :=
+      fun coordinate =>
+        match coordinate with
+        | .fieldDefinition { parentType := "Movie", fieldName := "preview" } => some 10
+        | .fieldDefinition { parentType := "Movie", fieldName := "stream" } => some 1
+        | .fieldDefinition { parentType := "Song", fieldName := "preview" } => some 1
+        | .fieldDefinition { parentType := "Song", fieldName := "stream" } => some 10
+        | _ => none
+  }
+
+def mediaOperation : Operation :=
+  operation [field "media" [] [field "preview", field "stream"]]
+
+def mediaResolvers : Execution.Resolvers PUnit :=
+  {
+    resolve :=
+      fun parentType fieldName _arguments _source =>
+        match parentType, fieldName with
+        | "Query", "media" => some (.object "Movie" ())
+        | _, _ => some (.scalar "1")
+    resolve_argumentsEquivalent := by
+      intro parentType fieldName firstArguments laterArguments source _hequivalent
+      rfl
+  }
+
+-- Sibling fields are summed per runtime type before the maximum over `Media`'s
+-- implementations: 1 + max(10 + 1, 1 + 10), not 1 + max(10, 1) + max(1, 10).
+theorem siblingFieldCostsSumPerRuntimeTypeRegression
+    : estimateOperationWithVariables mediaSchema mediaCostModel [] mediaOperation
+        = { typeCost := 2, fieldCost := 12 }
+      ∧ GraphQL.TreeSummary.StaticCost.Syntactic.estimateOperationWithVariables
+          mediaSchema mediaCostModel [] mediaOperation
+        = { typeCost := 2, fieldCost := 12 } := by
+  native_decide
+
+theorem siblingFieldCostsSumPerRuntimeTypeIsAttainedRegression
+    : actualCost mediaSchema mediaCostModel
+        (executeQueryAnnotated mediaSchema mediaResolvers [] mediaOperation
+          (.object "Query" ()))
+      = { typeCost := 2, fieldCost := 12 } := by
+  native_decide
+
+def publicationBookAuthorOperation : Operation :=
+  operation
+    [field "publication" []
+      [.inlineFragment (some "Book") [] [field "author" [] [field "name"]]]]
+
+-- An abstract return type pays each runtime type's weight with that type's own children:
+-- 1 + max(Book 1 + Author 1, Magazine 7 + 0), not 1 + max(1, 7) + max(1, 0).
+theorem abstractOutputWeightPairsWithRuntimeChildrenRegression
+    : estimateOperationWithVariables staticCostSchema staticCostModel []
+          publicationBookAuthorOperation
+        = { typeCost := 8, fieldCost := 2 }
+      ∧ GraphQL.TreeSummary.StaticCost.Syntactic.estimateOperationWithVariables
+          staticCostSchema staticCostModel [] publicationBookAuthorOperation
+        = { typeCost := 8, fieldCost := 2 } := by
+  native_decide
+
+def mediaConditionalPreviewOperation : Operation :=
+  {
+    variableDefinitions := [{ name := "withPreview", typeRef := .named "Boolean" }]
+    selectionSet :=
+      [field "media" []
+        [
+          field "stream",
+          .field "preview" "preview" [] [.include (.variable "withPreview")] []
+        ]]
+  }
+
+-- With no supplied value or default, `$withPreview` does not resolve to a Boolean, so
+-- execution drops the `@include` selection. ExactCases resolves it the same way:
+-- 1 + max(Movie 1, Song 10). Syntactic keeps it unknown and joins both branches:
+-- 1 + max(10 + 1, 1 + 10), which is sound but looser.
+theorem missingConditionVariableRegression
+    : estimateOperationWithVariables mediaSchema mediaCostModel []
+          mediaConditionalPreviewOperation
+        = { typeCost := 2, fieldCost := 11 }
+      ∧ GraphQL.TreeSummary.StaticCost.Syntactic.estimateOperationWithVariables
+          mediaSchema mediaCostModel [] mediaConditionalPreviewOperation
+        = { typeCost := 2, fieldCost := 12 } := by
+  native_decide
+
 theorem analysisWithVariablesOptimalApiSmoke (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : ExactCases.AnalysisWithVariablesOptimal schema model variableValues operation :=

@@ -694,34 +694,23 @@ private theorem fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent
       exact fieldUseCostAtParentType_eq_of_argumentsEquivalent schema model parentType
         childSummary inheritedSizedFields fieldName harguments
 
-private theorem fieldUseCost_eq_of_argumentsEquivalent
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    (childSummary : Summary) (inheritedSizedFields : List SizedField)
-    (fieldName : Name) {left right : List Argument}
-    (hright : (right.map Argument.name).Nodup)
-    (hequivalent : Argument.argumentsEquivalent left right)
-    : fieldUseCost schema model variableValues group childSummary inheritedSizedFields
-        fieldName left
-      = fieldUseCost schema model variableValues group childSummary inheritedSizedFields
-          fieldName right := by
-  unfold fieldUseCost
-  apply congrArg
-    (fun project : Name -> Bound =>
-      group.condition.possibleTypes.foldl
-        (fun cost parentType => Bound.max cost (project parentType)) .zero)
-  funext parentType
-  exact fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent schema model
-    variableValues parentType childSummary inheritedSizedFields fieldName hright hequivalent
+-----------------------------------------------------------------------------------------
+-- Concrete observations and their relation to per-type summaries
+-----------------------------------------------------------------------------------------
 
+/-- A concrete observation is within a per-type summary at every runtime type that all of
+its directly folded fields share. A closed observation has no such fields, so it is
+within the summary at every runtime type. -/
 def ResponseObservationBound (concrete : ResponseObservation) (abstract : Summary)
     : Prop :=
-  ∀ sizedFields,
-    concrete.admissible sizedFields
-    -> concrete.cost sizedFields ≤ (abstract sizedFields).toCost
+  ∀ sizedFields runtimeType,
+    (∀ parentType, parentType ∈ concrete.parentTypes -> parentType = runtimeType)
+    -> concrete.admissible sizedFields
+    -> concrete.cost sizedFields ≤ (abstract sizedFields runtimeType).toCost
 
-theorem empty_bound : ResponseObservationBound .empty (fun _sizedFields => .zero) := by
-  intro _sizedFields _hadmissible
+theorem empty_bound
+    : ResponseObservationBound .empty (fun _sizedFields _runtimeType => .zero) := by
+  intro _sizedFields _runtimeType _hparents _hadmissible
   exact actualCost_le_refl .zero
 
 theorem combine_bound
@@ -731,12 +720,20 @@ theorem combine_bound
     (hright : ResponseObservationBound concreteRight abstractRight)
     : ResponseObservationBound
         (concreteLeft.combine concreteRight)
-        (fun sizedFields =>
-          Bound.add (abstractLeft sizedFields) (abstractRight sizedFields)) := by
-  intro sizedFields hadmissible
+        (fun sizedFields runtimeType =>
+          Bound.add (abstractLeft sizedFields runtimeType)
+            (abstractRight sizedFields runtimeType)) := by
+  intro sizedFields runtimeType hparents hadmissible
   rw [bound_toCost_add]
   exact actualCost_add_le_add
-    (hleft sizedFields hadmissible.1) (hright sizedFields hadmissible.2)
+    (hleft sizedFields runtimeType
+      (fun parentType hparent =>
+        hparents parentType (List.mem_append_left _ hparent))
+      hadmissible.1)
+    (hright sizedFields runtimeType
+      (fun parentType hparent =>
+        hparents parentType (List.mem_append_right _ hparent))
+      hadmissible.2)
 
 theorem concreteAlgebra_lawful (schema : Schema) (model : CostModel)
     : (concreteAlgebra schema model).Lawful := by
@@ -746,8 +743,7 @@ theorem concreteAlgebra_lawful (schema : Schema) (model : CostModel)
     cases middle
     cases right
     simp [concreteAlgebra, ResponseObservation.combine, Cost.add, Int.add_assoc,
-      Nat.add_assoc,
-      and_assoc]
+      Nat.add_assoc, and_assoc]
   · intro value
     cases value
     simp [concreteAlgebra, ResponseObservation.empty, ResponseObservation.combine,
@@ -757,190 +753,699 @@ theorem concreteAlgebra_lawful (schema : Schema) (model : CostModel)
     simp [concreteAlgebra, ResponseObservation.empty, ResponseObservation.combine,
       actualCost_add_zero]
 
-private def fieldBound (instanceCount : Nat) (outputCost : Int)
-    (callCost : Nat) (childCost : Bound)
-    : Bound :=
+-- Folding one returned value closes every object it contains.
+mutual
+  private theorem foldAnnotatedResponseValue_parentTypes
+      (schema : Schema) (model : CostModel) (value : AnnotatedResponseValue)
+      : (foldAnnotatedResponseValue (concreteAlgebra schema model) value).parentTypes
+        = [] := by
+    cases value with
+    | null =>
+        simp [foldAnnotatedResponseValue, concreteAlgebra, ResponseObservation.empty]
+    | scalar _value =>
+        simp [foldAnnotatedResponseValue, concreteAlgebra, ResponseObservation.empty]
+    | object _runtimeType _fields =>
+        simp [foldAnnotatedResponseValue, concreteAlgebra, ResponseObservation.close]
+    | list values =>
+        simpa [foldAnnotatedResponseValue]
+          using foldAnnotatedResponseValues_parentTypes schema model values
+
+  private theorem foldAnnotatedResponseValues_parentTypes
+      (schema : Schema) (model : CostModel) (values : List AnnotatedResponseValue)
+      : (foldAnnotatedResponseValues (concreteAlgebra schema model) values).parentTypes
+        = [] := by
+    cases values with
+    | nil =>
+        simp [foldAnnotatedResponseValues, concreteAlgebra, ResponseObservation.empty]
+    | cons value rest =>
+        have hvalue := foldAnnotatedResponseValue_parentTypes schema model value
+        have hrest := foldAnnotatedResponseValues_parentTypes schema model rest
+        simp only [foldAnnotatedResponseValues]
+        change (foldAnnotatedResponseValue (concreteAlgebra schema model)
+                  value).parentTypes
+                ++ (foldAnnotatedResponseValues (concreteAlgebra schema model)
+                      rest).parentTypes
+        = []
+        rw [hvalue, hrest]
+        rfl
+end
+
+private theorem foldAnnotatedResponseFields_parentTypes
+    (schema : Schema) (model : CostModel) (fields : List AnnotatedResponseField)
+    : (foldAnnotatedResponseFields (concreteAlgebra schema model) fields).parentTypes
+      = fields.map fun field => field.provenance.parentType := by
+  induction fields with
+  | nil =>
+      simp [foldAnnotatedResponseFields, concreteAlgebra, ResponseObservation.empty]
+  | cons field rest ih =>
+      cases field with
+      | resolved responseName provenance value =>
+          simp only [foldAnnotatedResponseFields]
+          change [provenance.parentType]
+              ++ (foldAnnotatedResponseFields (concreteAlgebra schema model)
+                rest).parentTypes
+            = _
+          rw [ih]
+          rfl
+
+private theorem closed_bound_apply {concrete : ResponseObservation} {abstract : Summary}
+    (hbound : ResponseObservationBound concrete abstract)
+    (hclosed : concrete.parentTypes = [])
+    (sizedFields : List SizedField) (runtimeType : Name)
+    (hadmissible : concrete.admissible sizedFields)
+    : concrete.cost sizedFields ≤ (abstract sizedFields runtimeType).toCost :=
+  hbound sizedFields runtimeType
+    (by
+      intro parentType hparent
+      simp [hclosed] at hparent)
+    hadmissible
+
+private theorem object_bound (schema : Schema) (model : CostModel)
+    (runtimeType : Name) (fields : List AnnotatedResponseField) (abstract : Summary)
+    (hparents : ∀ field, field ∈ fields -> field.provenance.parentType = runtimeType)
+    (hfields
+      : ResponseObservationBound
+          (foldAnnotatedResponseFields (concreteAlgebra schema model) fields) abstract)
+    : ResponseObservationBound
+        ((foldAnnotatedResponseFields (concreteAlgebra schema model) fields).close)
+        (fun sizedFields _parentType => abstract sizedFields runtimeType) := by
+  intro sizedFields _parentType _hparents hadmissible
+  apply hfields sizedFields runtimeType _ hadmissible
+  intro parentType hparent
+  rw [foldAnnotatedResponseFields_parentTypes] at hparent
+  rcases List.mem_map.mp hparent with ⟨field, hfield, rfl⟩
+  exact hparents field hfield
+
+-----------------------------------------------------------------------------------------
+-- Maxima over possible types
+-----------------------------------------------------------------------------------------
+
+private theorem int_foldl_max_ge_init {α : Type} (project : α -> Int)
+    (values : List α) (initial : Int)
+    : initial
+      ≤ values.foldl (fun maximum value => max maximum (project value)) initial := by
+  induction values generalizing initial with
+  | nil => exact Int.le_refl _
+  | cons first rest ih => exact Int.le_trans (Int.le_max_left _ _) (ih _)
+
+private theorem int_foldl_max_ge_of_mem {α : Type} (project : α -> Int)
+    (values : List α) (initial : Int) {value : α} (hvalue : value ∈ values)
+    : project value
+      ≤ values.foldl (fun maximum value => max maximum (project value)) initial := by
+  induction values generalizing initial with
+  | nil => simp at hvalue
+  | cons first rest ih =>
+      rw [List.foldl_cons]
+      rcases List.mem_cons.mp hvalue with heq | hrest
+      · subst heq
+        exact Int.le_trans (Int.le_max_right _ _) (int_foldl_max_ge_init project rest _)
+      · exact ih _ hrest
+
+private theorem int_foldl_max_le {α : Type} (project : α -> Int)
+    (values : List α) (initial upper : Int)
+    (hinitial : initial ≤ upper)
+    (hproject : ∀ value, value ∈ values -> project value ≤ upper)
+    : values.foldl (fun maximum value => max maximum (project value)) initial
+      ≤ upper := by
+  induction values generalizing initial with
+  | nil => exact hinitial
+  | cons first rest ih =>
+      exact ih _ (Int.max_le.mpr ⟨hinitial, hproject first (by simp)⟩)
+        (fun value hvalue => hproject value (by simp [hvalue]))
+
+private theorem int_foldl_max_attains {α : Type} (project : α -> Int)
+    (values : List α) (initial : Int)
+    : values.foldl (fun maximum value => max maximum (project value)) initial = initial
+      ∨ ∃ value,
+          value ∈ values
+          ∧ values.foldl (fun maximum value => max maximum (project value)) initial
+            = project value := by
+  induction values generalizing initial with
+  | nil => exact Or.inl rfl
+  | cons first rest ih =>
+      rw [List.foldl_cons]
+      rcases ih (max initial (project first)) with heq | ⟨value, hvalue, heq⟩
+      · rw [heq]
+        by_cases hle : initial ≤ project first
+        · exact Or.inr ⟨first, by simp, Int.max_eq_right hle⟩
+        · exact Or.inl (Int.max_eq_left (Int.le_of_lt (Int.lt_of_not_ge hle)))
+      · exact Or.inr ⟨value, by simp [hvalue], heq⟩
+
+private theorem nat_foldl_max_ge_init {α : Type} (project : α -> Nat)
+    (values : List α) (initial : Nat)
+    : initial
+      ≤ values.foldl (fun maximum value => max maximum (project value)) initial := by
+  induction values generalizing initial with
+  | nil => exact Nat.le_refl _
+  | cons first rest ih => exact Nat.le_trans (Nat.le_max_left _ _) (ih _)
+
+private theorem nat_foldl_max_ge_of_mem {α : Type} (project : α -> Nat)
+    (values : List α) (initial : Nat) {value : α} (hvalue : value ∈ values)
+    : project value
+      ≤ values.foldl (fun maximum value => max maximum (project value)) initial := by
+  induction values generalizing initial with
+  | nil => simp at hvalue
+  | cons first rest ih =>
+      rw [List.foldl_cons]
+      rcases List.mem_cons.mp hvalue with heq | hrest
+      · subst heq
+        exact Nat.le_trans (Nat.le_max_right _ _) (nat_foldl_max_ge_init project rest _)
+      · exact ih _ hrest
+
+private theorem nat_foldl_max_le {α : Type} (project : α -> Nat)
+    (values : List α) (initial upper : Nat)
+    (hinitial : initial ≤ upper)
+    (hproject : ∀ value, value ∈ values -> project value ≤ upper)
+    : values.foldl (fun maximum value => max maximum (project value)) initial
+      ≤ upper := by
+  induction values generalizing initial with
+  | nil => exact hinitial
+  | cons first rest ih =>
+      exact ih _ (Nat.max_le.mpr ⟨hinitial, hproject first (by simp)⟩)
+        (fun value hvalue => hproject value (by simp [hvalue]))
+
+private theorem nat_foldl_max_attains {α : Type} (project : α -> Nat)
+    (values : List α) (initial : Nat)
+    : values.foldl (fun maximum value => max maximum (project value)) initial = initial
+      ∨ ∃ value,
+          value ∈ values
+          ∧ values.foldl (fun maximum value => max maximum (project value)) initial
+            = project value := by
+  induction values generalizing initial with
+  | nil => exact Or.inl rfl
+  | cons first rest ih =>
+      rw [List.foldl_cons]
+      rcases ih (max initial (project first)) with heq | ⟨value, hvalue, heq⟩
+      · rw [heq]
+        by_cases hle : initial ≤ project first
+        · exact Or.inr ⟨first, by simp, Nat.max_eq_right hle⟩
+        · exact Or.inl (Nat.max_eq_left (Nat.le_of_not_ge hle))
+      · exact Or.inr ⟨value, by simp [hvalue], heq⟩
+
+-- The type and field components of `returnedValueBound` are two independent maxima.
+private def returnedTypeCost (schema : Schema) (model : CostModel) (outputType : TypeRef)
+    (childCost : Name -> Bound)
+    : Int :=
+  (schema.getPossibleTypes outputType.namedType).foldl
+    (fun maximum runtimeType =>
+      max maximum
+        (objectTypeCost model runtimeType + Int.ofNat (childCost runtimeType).typeCost))
+    (outputTypeCost schema model outputType)
+
+private def returnedFieldCost (schema : Schema) (outputType : TypeRef)
+    (childCost : Name -> Bound)
+    : Nat :=
+  (schema.getPossibleTypes outputType.namedType).foldl
+    (fun maximum runtimeType => max maximum (childCost runtimeType).fieldCost)
+    0
+
+private theorem foldl_cost_projections {α : Type} (step : Cost -> α -> Cost)
+    (typeStep : Int -> α -> Int) (fieldStep : Nat -> α -> Nat)
+    (htype
+      : ∀ accumulator value,
+          (step accumulator value).typeCost = typeStep accumulator.typeCost value)
+    (hfield
+      : ∀ accumulator value,
+          (step accumulator value).fieldCost = fieldStep accumulator.fieldCost value)
+    (values : List α) (accumulator : Cost)
+    : (values.foldl step accumulator).typeCost
+        = values.foldl typeStep accumulator.typeCost
+      ∧ (values.foldl step accumulator).fieldCost
+        = values.foldl fieldStep accumulator.fieldCost := by
+  induction values generalizing accumulator with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons value rest ih =>
+      simp only [List.foldl_cons]
+      rw [← htype accumulator value, ← hfield accumulator value]
+      exact ih (step accumulator value)
+
+private theorem possibleTypesAndCost_eq (schema : Schema) (model : CostModel)
+    (typeName : Name)
+    : possibleTypesAndCost schema model typeName
+      = (schema.getPossibleTypes typeName, namedTypeCost schema model typeName) := by
+  unfold possibleTypesAndCost namedTypeCost Schema.getPossibleTypes
+  cases hlookup : schema.lookupType typeName with
+  | none => rfl
+  | some typeDefinition =>
+      cases typeDefinition <;> simp [objectTypeCost, defaultTypeCost]
+      all_goals (cases model.cost (.typeDefinition typeName) <;> rfl)
+
+-- The single-lookup returned-value bound is the fold over possible types seeded with the
+-- declared output type's weight.
+private theorem returnedValueBound_eq (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound)
+    : returnedValueBound schema model outputType childCost
+      = (schema.getPossibleTypes outputType.namedType).foldl
+          (fun bound runtimeType =>
+            let child := childCost runtimeType
+            {
+              typeCost :=
+                max bound.typeCost
+                  (objectTypeCost model runtimeType + Int.ofNat child.typeCost)
+              fieldCost := max bound.fieldCost child.fieldCost
+            })
+          { typeCost := outputTypeCost schema model outputType, fieldCost := 0 } := by
+  unfold returnedValueBound
+  rw [possibleTypesAndCost_eq]
+  rfl
+
+private theorem returnedValueBound_typeCost (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound)
+    : (returnedValueBound schema model outputType childCost).typeCost
+      = returnedTypeCost schema model outputType childCost := by
+  rw [returnedValueBound_eq]
+  exact (foldl_cost_projections _ _
+    (fun maximum runtimeType => max maximum (childCost runtimeType).fieldCost)
+    (fun _accumulator _value => rfl) (fun _accumulator _value => rfl) _ _).1
+
+private theorem returnedValueBound_fieldCost (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound)
+    : (returnedValueBound schema model outputType childCost).fieldCost
+      = returnedFieldCost schema outputType childCost := by
+  rw [returnedValueBound_eq]
+  exact (foldl_cost_projections _
+    (fun maximum runtimeType =>
+      max maximum
+        (objectTypeCost model runtimeType
+          + Int.ofNat (childCost runtimeType).typeCost))
+    _ (fun _accumulator _value => rfl) (fun _accumulator _value => rfl) _ _).2
+
+private theorem outputTypeCost_le_returnedTypeCost (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound)
+    : outputTypeCost schema model outputType
+      ≤ returnedTypeCost schema model outputType childCost :=
+  int_foldl_max_ge_init _ _ _
+
+private theorem objectCost_le_returnedTypeCost (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound) {runtimeType : Name}
+    (hruntimeType : runtimeType ∈ schema.getPossibleTypes outputType.namedType)
+    : objectTypeCost model runtimeType + Int.ofNat (childCost runtimeType).typeCost
+      ≤ returnedTypeCost schema model outputType childCost :=
+  int_foldl_max_ge_of_mem
+    (fun runtimeType =>
+      objectTypeCost model runtimeType + Int.ofNat (childCost runtimeType).typeCost)
+    _ _ hruntimeType
+
+private theorem childFieldCost_le_returnedFieldCost (schema : Schema)
+    (outputType : TypeRef) (childCost : Name -> Bound) {runtimeType : Name}
+    (hruntimeType : runtimeType ∈ schema.getPossibleTypes outputType.namedType)
+    : (childCost runtimeType).fieldCost ≤ returnedFieldCost schema outputType childCost :=
+  nat_foldl_max_ge_of_mem (fun runtimeType => (childCost runtimeType).fieldCost) _ _
+    hruntimeType
+
+private theorem returnedTypeCost_le (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound) (upper : Int)
+    (houtput : outputTypeCost schema model outputType ≤ upper)
+    (hobject
+      : ∀ runtimeType,
+          runtimeType ∈ schema.getPossibleTypes outputType.namedType
+          -> objectTypeCost model runtimeType + Int.ofNat (childCost runtimeType).typeCost
+              ≤ upper)
+    : returnedTypeCost schema model outputType childCost ≤ upper :=
+  int_foldl_max_le _ _ _ _ houtput hobject
+
+private theorem returnedFieldCost_le (schema : Schema)
+    (outputType : TypeRef) (childCost : Name -> Bound) (upper : Nat)
+    (hobject
+      : ∀ runtimeType,
+          runtimeType ∈ schema.getPossibleTypes outputType.namedType
+          -> (childCost runtimeType).fieldCost ≤ upper)
+    : returnedFieldCost schema outputType childCost ≤ upper :=
+  nat_foldl_max_le _ _ _ _ (Nat.zero_le _) hobject
+
+private theorem returnedCost_mono (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (lower upper : Name -> Bound)
+    (hle : ∀ runtimeType, lower runtimeType ≤ upper runtimeType)
+    : returnedTypeCost schema model outputType lower
+        ≤ returnedTypeCost schema model outputType upper
+      ∧ returnedFieldCost schema outputType lower
+        ≤ returnedFieldCost schema outputType upper := by
+  constructor
+  · apply returnedTypeCost_le _ _ _ _ _ (outputTypeCost_le_returnedTypeCost _ _ _ _)
+    intro runtimeType hruntimeType
+    exact Int.le_trans
+      (Int.add_le_add_left (Int.ofNat_le.mpr (hle runtimeType).1) _)
+      (objectCost_le_returnedTypeCost _ _ _ _ hruntimeType)
+  · apply returnedFieldCost_le
+    intro runtimeType hruntimeType
+    exact Nat.le_trans (hle runtimeType).2
+      (childFieldCost_le_returnedFieldCost _ _ _ hruntimeType)
+
+private theorem returnedCost_join_le (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (left right : Name -> Bound)
+    : returnedTypeCost schema model outputType
+          (fun runtimeType => Bound.max (left runtimeType) (right runtimeType))
+        ≤ max (returnedTypeCost schema model outputType left)
+            (returnedTypeCost schema model outputType right)
+      ∧ returnedFieldCost schema outputType
+          (fun runtimeType => Bound.max (left runtimeType) (right runtimeType))
+        ≤ max (returnedFieldCost schema outputType left)
+            (returnedFieldCost schema outputType right) := by
+  constructor
+  · apply returnedTypeCost_le
+    · exact Int.le_trans (outputTypeCost_le_returnedTypeCost _ _ _ left)
+        (Int.le_max_left _ _)
+    · intro runtimeType hruntimeType
+      have hleft := objectCost_le_returnedTypeCost schema model outputType left hruntimeType
+      have hright :=
+        objectCost_le_returnedTypeCost schema model outputType right hruntimeType
+      change objectTypeCost model runtimeType
+          + Int.ofNat (max (left runtimeType).typeCost (right runtimeType).typeCost)
+        ≤ _
+      by_cases hle : (left runtimeType).typeCost ≤ (right runtimeType).typeCost
+      · rw [Nat.max_eq_right hle]
+        exact Int.le_trans hright (Int.le_max_right _ _)
+      · rw [Nat.max_eq_left (Nat.le_of_not_ge hle)]
+        exact Int.le_trans hleft (Int.le_max_left _ _)
+  · apply returnedFieldCost_le
+    intro runtimeType hruntimeType
+    have hleft := childFieldCost_le_returnedFieldCost schema outputType left hruntimeType
+    have hright := childFieldCost_le_returnedFieldCost schema outputType right hruntimeType
+    change max (left runtimeType).fieldCost (right runtimeType).fieldCost ≤ _
+    exact Nat.max_le.mpr
+      ⟨Nat.le_trans hleft (Nat.le_max_left _ _), Nat.le_trans hright (Nat.le_max_right _ _)⟩
+
+private theorem returnedCost_combine_le (schema : Schema) (model : CostModel)
+    (hnonnegative : TypeCostsNonnegative schema model)
+    (outputType : TypeRef) (left right : Name -> Bound)
+    : returnedTypeCost schema model outputType
+          (fun runtimeType => Bound.add (left runtimeType) (right runtimeType))
+        ≤ returnedTypeCost schema model outputType left
+          + returnedTypeCost schema model outputType right
+      ∧ returnedFieldCost schema outputType
+          (fun runtimeType => Bound.add (left runtimeType) (right runtimeType))
+        ≤ returnedFieldCost schema outputType left
+          + returnedFieldCost schema outputType right := by
+  have houtput : 0 ≤ outputTypeCost schema model outputType :=
+    (hnonnegative outputType.namedType).1
+  have hleftOutput := outputTypeCost_le_returnedTypeCost schema model outputType left
+  have hrightOutput := outputTypeCost_le_returnedTypeCost schema model outputType right
+  constructor
+  · apply returnedTypeCost_le
+    · omega
+    · intro runtimeType hruntimeType
+      have hleft := objectCost_le_returnedTypeCost schema model outputType left hruntimeType
+      have hright :=
+        objectCost_le_returnedTypeCost schema model outputType right hruntimeType
+      have hweight := (hnonnegative runtimeType).2
+      change objectTypeCost model runtimeType
+          + Int.ofNat ((left runtimeType).typeCost + (right runtimeType).typeCost)
+        ≤ _
+      have hcast : Int.ofNat ((left runtimeType).typeCost + (right runtimeType).typeCost)
+          = Int.ofNat (left runtimeType).typeCost + Int.ofNat (right runtimeType).typeCost :=
+        Int.natCast_add _ _
+      rw [hcast]
+      omega
+  · apply returnedFieldCost_le
+    intro runtimeType hruntimeType
+    have hleft := childFieldCost_le_returnedFieldCost schema outputType left hruntimeType
+    have hright := childFieldCost_le_returnedFieldCost schema outputType right hruntimeType
+    change (left runtimeType).fieldCost + (right runtimeType).fieldCost ≤ _
+    omega
+
+private theorem returnedCost_attains (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound)
+    : (returnedTypeCost schema model outputType childCost
+          = outputTypeCost schema model outputType
+        ∨ ∃ runtimeType,
+            runtimeType ∈ schema.getPossibleTypes outputType.namedType
+            ∧ returnedTypeCost schema model outputType childCost
+              = objectTypeCost model runtimeType
+                + Int.ofNat (childCost runtimeType).typeCost)
+      ∧ (returnedFieldCost schema outputType childCost = 0
+          ∨ ∃ runtimeType,
+              runtimeType ∈ schema.getPossibleTypes outputType.namedType
+              ∧ returnedFieldCost schema outputType childCost
+                = (childCost runtimeType).fieldCost) :=
+  ⟨int_foldl_max_attains _ _ _, nat_foldl_max_attains _ _ _⟩
+
+-----------------------------------------------------------------------------------------
+-- Field transfers
+-----------------------------------------------------------------------------------------
+
+private def transferBound (instanceCount callCost : Nat) (returned : Cost) : Bound :=
   {
-    typeCost :=
-      (Int.ofNat instanceCount * (outputCost + Int.ofNat childCost.typeCost)).toNat
-    fieldCost := callCost + instanceCount * childCost.fieldCost
+    typeCost := (Int.ofNat instanceCount * returned.typeCost).toNat
+    fieldCost := callCost + instanceCount * returned.fieldCost
   }
 
-private theorem fieldBound_max (instanceCount : Nat) (outputCost : Int)
-    (callCost : Nat) (left right : Bound)
-    : fieldBound instanceCount outputCost callCost (Bound.max left right)
-      = Bound.max (fieldBound instanceCount outputCost callCost left)
-          (fieldBound instanceCount outputCost callCost right) := by
-  cases left with
-  | mk leftType leftField =>
-      cases right with
-      | mk rightType rightField =>
-          unfold fieldBound Bound.max
-          congr
-          · change (Int.ofNat instanceCount
-                      * (outputCost + Int.ofNat (max leftType rightType))).toNat
-                    = max
-                        ((Int.ofNat instanceCount
-                          * (outputCost + Int.ofNat leftType)).toNat)
-                        ((Int.ofNat instanceCount
-                          * (outputCost + Int.ofNat rightType)).toNat)
-            by_cases hle : leftType ≤ rightType
-            · have hmono :
-                  (Int.ofNat instanceCount
-                    * (outputCost + Int.ofNat leftType)).toNat
-                    ≤ (Int.ofNat instanceCount
-                      * (outputCost + Int.ofNat rightType)).toNat := by
-                apply Int.toNat_le_toNat
-                apply Int.mul_le_mul_of_nonneg_left
-                · exact Int.add_le_add_left (Int.ofNat_le.mpr hle) _
-                · exact Int.natCast_nonneg _
-              rw [Nat.max_eq_right hle, Nat.max_eq_right hmono]
-            · have hge : rightType ≤ leftType := Nat.le_of_not_ge hle
-              have hmono :
-                  (Int.ofNat instanceCount
-                    * (outputCost + Int.ofNat rightType)).toNat
-                    ≤ (Int.ofNat instanceCount
-                      * (outputCost + Int.ofNat leftType)).toNat := by
-                apply Int.toNat_le_toNat
-                apply Int.mul_le_mul_of_nonneg_left
-                · exact Int.add_le_add_left (Int.ofNat_le.mpr hge) _
-                · exact Int.natCast_nonneg _
-              rw [Nat.max_eq_left hge, Nat.max_eq_left hmono]
-          · change callCost + instanceCount * max leftField rightField
-              = max (callCost + instanceCount * leftField)
-                  (callCost + instanceCount * rightField)
-            by_cases hle : leftField ≤ rightField
-            · rw [Nat.max_eq_right hle,
-                Nat.max_eq_right (Nat.add_le_add_left
-                  (Nat.mul_le_mul_left instanceCount hle) callCost)]
-            · have hge : rightField ≤ leftField := Nat.le_of_not_ge hle
-              rw [Nat.max_eq_left hge,
-                Nat.max_eq_left (Nat.add_le_add_left
-                  (Nat.mul_le_mul_left instanceCount hge) callCost)]
+private theorem transferBound_mono (instanceCount callCost : Nat) {lower upper : Cost}
+    (htype : lower.typeCost ≤ upper.typeCost) (hfield : lower.fieldCost ≤ upper.fieldCost)
+    : transferBound instanceCount callCost lower
+      ≤ transferBound instanceCount callCost upper :=
+  ⟨
+    Int.toNat_le_toNat (Int.mul_le_mul_of_nonneg_left htype (Int.natCast_nonneg _)),
+    Nat.add_le_add_left (Nat.mul_le_mul_left _ hfield) _
+  ⟩
 
-private theorem fieldUseCostAtParentType_max
-    (schema : Schema) (model : CostModel) (parentType : Name)
-    (left right : Summary) (inheritedSizedFields : List SizedField)
-    (fieldName : Name) (arguments : List Argument)
-    : fieldUseCostAtParentType schema model parentType
-        (fun sizedFields => Bound.max (left sizedFields) (right sizedFields))
-        inheritedSizedFields fieldName arguments
-      = Bound.max
-          (fieldUseCostAtParentType schema model parentType left inheritedSizedFields
-            fieldName arguments)
-          (fieldUseCostAtParentType schema model parentType right inheritedSizedFields
-            fieldName arguments) := by
-  unfold fieldUseCostAtParentType
-  split
-  · rfl
-  · exact fieldBound_max _ _ _ _ _
+private theorem transferBound_join_le (instanceCount callCost : Nat)
+    {returned left right : Cost}
+    (htype : returned.typeCost ≤ max left.typeCost right.typeCost)
+    (hfield : returned.fieldCost ≤ max left.fieldCost right.fieldCost)
+    : transferBound instanceCount callCost returned
+      ≤ Bound.max (transferBound instanceCount callCost left)
+          (transferBound instanceCount callCost right) := by
+  constructor
+  · change (Int.ofNat instanceCount * returned.typeCost).toNat
+      ≤ max (Int.ofNat instanceCount * left.typeCost).toNat
+          (Int.ofNat instanceCount * right.typeCost).toNat
+    by_cases hle : left.typeCost ≤ right.typeCost
+    · rw [Int.max_eq_right hle] at htype
+      exact Nat.le_trans
+        (Int.toNat_le_toNat (Int.mul_le_mul_of_nonneg_left htype (Int.natCast_nonneg _)))
+        (Nat.le_max_right _ _)
+    · rw [Int.max_eq_left (Int.le_of_lt (Int.lt_of_not_ge hle))] at htype
+      exact Nat.le_trans
+        (Int.toNat_le_toNat (Int.mul_le_mul_of_nonneg_left htype (Int.natCast_nonneg _)))
+        (Nat.le_max_left _ _)
+  · change callCost + instanceCount * returned.fieldCost
+      ≤ max (callCost + instanceCount * left.fieldCost)
+          (callCost + instanceCount * right.fieldCost)
+    by_cases hle : left.fieldCost ≤ right.fieldCost
+    · rw [Nat.max_eq_right hle] at hfield
+      exact Nat.le_trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ hfield) _)
+        (Nat.le_max_right _ _)
+    · rw [Nat.max_eq_left (Nat.le_of_not_ge hle)] at hfield
+      exact Nat.le_trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ hfield) _)
+        (Nat.le_max_left _ _)
 
-private theorem fieldUseCostAtParentTypeWithVariables_max
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (parentType : Name)
-    (left right : Summary) (inheritedSizedFields : List SizedField)
-    (fieldName : Name) (arguments : List Argument)
-    : fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-        (fun sizedFields => Bound.max (left sizedFields) (right sizedFields))
-        inheritedSizedFields fieldName arguments
-      = Bound.max
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-            left inheritedSizedFields fieldName arguments)
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-            right inheritedSizedFields fieldName arguments) := by
-  unfold fieldUseCostAtParentTypeWithVariables
-  split
-  · rfl
-  · exact fieldUseCostAtParentType_max schema model parentType left right
-      inheritedSizedFields fieldName _
+private theorem transferBound_combine_le (instanceCount callCost : Nat)
+    {returned left right : Cost}
+    (hleftType : 0 ≤ left.typeCost) (hrightType : 0 ≤ right.typeCost)
+    (htype : returned.typeCost ≤ left.typeCost + right.typeCost)
+    (hfield : returned.fieldCost ≤ left.fieldCost + right.fieldCost)
+    : transferBound instanceCount callCost returned
+      ≤ Bound.add (transferBound instanceCount callCost left)
+          (transferBound instanceCount callCost right) := by
+  have hcount : 0 ≤ Int.ofNat instanceCount := Int.natCast_nonneg _
+  constructor
+  · change (Int.ofNat instanceCount * returned.typeCost).toNat
+      ≤ (Int.ofNat instanceCount * left.typeCost).toNat
+        + (Int.ofNat instanceCount * right.typeCost).toNat
+    have hscaled := Int.mul_le_mul_of_nonneg_left htype hcount
+    rw [Int.mul_add] at hscaled
+    rw [← Int.toNat_add (Int.mul_nonneg hcount hleftType)
+      (Int.mul_nonneg hcount hrightType)]
+    exact Int.toNat_le_toNat hscaled
+  · change callCost + instanceCount * returned.fieldCost
+      ≤ (callCost + instanceCount * left.fieldCost)
+        + (callCost + instanceCount * right.fieldCost)
+    have hscaled := Nat.mul_le_mul_left instanceCount hfield
+    rw [Nat.mul_add] at hscaled
+    omega
 
-private theorem fieldUseCost_max
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    (left right : Summary) (inheritedSizedFields : List SizedField)
+private theorem fieldUseCostAtParentTypeWithVariables_shape
+    (schema : Schema) (model : CostModel) (variableValues : Execution.VariableValues)
+    (parentType : Name) (inheritedSizedFields : List SizedField)
     (fieldName : Name) (arguments : List Argument)
-    : fieldUseCost schema model variableValues group
-        (fun sizedFields => Bound.max (left sizedFields) (right sizedFields))
-        inheritedSizedFields fieldName arguments
-      = Bound.max
-          (fieldUseCost schema model variableValues group left inheritedSizedFields
-            fieldName arguments)
-          (fieldUseCost schema model variableValues group right inheritedSizedFields
-            fieldName arguments) := by
-  unfold fieldUseCost
-  simpa [Bound.max, Bound.zero]
-    using foldl_project_max_pair
-      (fun parentType =>
+    : (∀ childSummary,
         fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-          (fun sizedFields => Bound.max (left sizedFields) (right sizedFields))
-          inheritedSizedFields fieldName arguments)
-      (fun parentType =>
-        fieldUseCostAtParentTypeWithVariables schema model variableValues parentType left
-          inheritedSizedFields fieldName arguments)
-      (fun parentType =>
-        fieldUseCostAtParentTypeWithVariables schema model variableValues parentType right
-          inheritedSizedFields fieldName arguments)
-      group.condition.possibleTypes .zero .zero
-      (by
-        intro parentType _hparentType
-        exact fieldUseCostAtParentTypeWithVariables_max schema model variableValues
-          parentType left right inheritedSizedFields fieldName arguments)
+          childSummary inheritedSizedFields fieldName arguments
+        = .zero)
+      ∨ ∃ (outputType : TypeRef) (childContext : List SizedField)
+          (instanceCount callCost : Nat),
+          ∀ childSummary,
+            fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+              childSummary inheritedSizedFields fieldName arguments
+            = transferBound instanceCount callCost
+                (returnedValueBound schema model outputType
+                  (childSummary childContext)) := by
+  unfold fieldUseCostAtParentTypeWithVariables
+  cases hlookup : schema.lookupField parentType fieldName with
+  | none => exact Or.inl (fun _childSummary => rfl)
+  | some definition =>
+      let coordinate := fieldCoordinate parentType fieldName
+      let coercedArguments :=
+        argumentCoercionResultArguments
+          (Execution.coerceArgumentValues schema variableValues definition.arguments
+            arguments)
+      let expectedSize := expectedListSize? model coordinate coercedArguments
+      refine Or.inr ⟨definition.outputType, childSizedFields model coordinate expectedSize,
+        staticInstanceCount model coordinate fieldName definition expectedSize
+          inheritedSizedFields,
+        fieldCallCost schema model coordinate definition coercedArguments,
+        fun childSummary => ?_⟩
+      simp only [fieldUseCostAtParentType, hlookup]
+      rfl
 
-private theorem groupCost_max
+private theorem groupCost_of_mem (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
+    (childSummary : Summary) (inheritedSizedFields : List SizedField) {parentType : Name}
+    (hparent : parentType ∈ group.condition.possibleTypes)
+    : groupCost schema model variableValues group childSummary inheritedSizedFields
+        parentType
+      = fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+          childSummary inheritedSizedFields group.representativeField.fieldName
+          group.representativeField.arguments := by
+  simp [groupCost, hparent]
+
+private theorem groupCost_of_not_mem (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
+    (childSummary : Summary) (inheritedSizedFields : List SizedField) {parentType : Name}
+    (hparent : parentType ∉ group.condition.possibleTypes)
+    : groupCost schema model variableValues group childSummary inheritedSizedFields
+        parentType
+      = .zero := by
+  simp [groupCost, hparent]
+
+private theorem groupCost_cases (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
+    (inheritedSizedFields : List SizedField) (parentType : Name)
+    : (∀ childSummary,
+        groupCost schema model variableValues group childSummary inheritedSizedFields
+          parentType
+        = .zero)
+      ∨ ∃ (outputType : TypeRef) (childContext : List SizedField)
+          (instanceCount callCost : Nat),
+          ∀ childSummary,
+            groupCost schema model variableValues group childSummary inheritedSizedFields
+              parentType
+            = transferBound instanceCount callCost
+                (returnedValueBound schema model outputType
+                  (childSummary childContext)) := by
+  by_cases hparent : parentType ∈ group.condition.possibleTypes
+  · rcases fieldUseCostAtParentTypeWithVariables_shape schema model variableValues
+        parentType inheritedSizedFields group.representativeField.fieldName
+        group.representativeField.arguments with hzero | ⟨outputType, childContext,
+          instanceCount, callCost, htransfer⟩
+    · exact Or.inl (fun childSummary => by
+        rw [groupCost_of_mem schema model variableValues group childSummary
+          inheritedSizedFields hparent]
+        exact hzero childSummary)
+    · exact Or.inr ⟨outputType, childContext, instanceCount, callCost,
+        fun childSummary => by
+          rw [groupCost_of_mem schema model variableValues group childSummary
+            inheritedSizedFields hparent]
+          exact htransfer childSummary⟩
+  · exact Or.inl (fun childSummary =>
+      groupCost_of_not_mem schema model variableValues group childSummary
+        inheritedSizedFields hparent)
+
+private theorem returnedValueBound_mono (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (lower upper : Name -> Bound)
+    (hle : ∀ runtimeType, lower runtimeType ≤ upper runtimeType)
+    (instanceCount callCost : Nat)
+    : transferBound instanceCount callCost
+        (returnedValueBound schema model outputType lower)
+      ≤ transferBound instanceCount callCost
+          (returnedValueBound schema model outputType upper) := by
+  have hmono := returnedCost_mono schema model outputType lower upper hle
+  apply transferBound_mono
+  · rw [returnedValueBound_typeCost, returnedValueBound_typeCost]
+    exact hmono.1
+  · rw [returnedValueBound_fieldCost, returnedValueBound_fieldCost]
+    exact hmono.2
+
+private theorem groupCost_mono
     (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    (left right : Summary) (inheritedSizedFields : List SizedField)
+    (lower upper : Summary) (hle : SummaryBound lower upper)
+    (inheritedSizedFields : List SizedField) (parentType : Name)
+    : groupCost schema model variableValues group lower inheritedSizedFields parentType
+      ≤ groupCost schema model variableValues group upper inheritedSizedFields
+          parentType := by
+  rcases groupCost_cases schema model variableValues group inheritedSizedFields
+      parentType with hzero | ⟨outputType, childContext, instanceCount, callCost,
+        htransfer⟩
+  · rw [hzero lower, hzero upper]
+    exact cost_le_refl _
+  · rw [htransfer lower, htransfer upper]
+    exact returnedValueBound_mono schema model outputType (lower childContext)
+      (upper childContext) (hle childContext) instanceCount callCost
+
+private theorem groupCost_join_le
+    (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
+    (left right : Summary) (inheritedSizedFields : List SizedField) (parentType : Name)
     : groupCost schema model variableValues group
-        (fun sizedFields => Bound.max (left sizedFields) (right sizedFields))
-        inheritedSizedFields
-      = Bound.max
-          (groupCost schema model variableValues group left inheritedSizedFields)
-          (groupCost schema model variableValues group right inheritedSizedFields) := by
-  unfold groupCost
-  exact fieldUseCost_max schema model variableValues group left right
-    inheritedSizedFields group.representativeField.fieldName
-      group.representativeField.arguments
+        (fun sizedFields runtimeType =>
+          Bound.max (left sizedFields runtimeType) (right sizedFields runtimeType))
+        inheritedSizedFields parentType
+      ≤ Bound.max
+          (groupCost schema model variableValues group left inheritedSizedFields
+            parentType)
+          (groupCost schema model variableValues group right inheritedSizedFields
+            parentType) := by
+  rcases groupCost_cases schema model variableValues group inheritedSizedFields
+      parentType with hzero | ⟨outputType, childContext, instanceCount, callCost,
+        htransfer⟩
+  · rw [hzero, hzero left, hzero right]
+    exact cost_zero_le _
+  · rw [htransfer, htransfer left, htransfer right]
+    have hjoin := returnedCost_join_le schema model outputType (left childContext)
+      (right childContext)
+    apply transferBound_join_le
+    · rw [returnedValueBound_typeCost, returnedValueBound_typeCost,
+        returnedValueBound_typeCost]
+      exact hjoin.1
+    · rw [returnedValueBound_fieldCost, returnedValueBound_fieldCost,
+        returnedValueBound_fieldCost]
+      exact hjoin.2
 
 def algebraLawful (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues)
     : (algebra schema model variableValues).Lawful := by
   unfold algebra
   exact {
-    le := fun lower upper => ∀ sizedFields, lower sizedFields ≤ upper sizedFields
-    le_refl := fun _ _ => cost_le_refl _
+    le := SummaryBound
+    le_refl := fun _ _ _ => cost_le_refl _
     le_trans :=
-      fun _ _ _ hleft hright sizedFields =>
-        cost_le_trans (hleft sizedFields) (hright sizedFields)
+      fun _ _ _ hleft hright sizedFields runtimeType =>
+        cost_le_trans (hleft sizedFields runtimeType) (hright sizedFields runtimeType)
     combine_assoc := by
       intro left middle right
-      funext sizedFields
-      cases left sizedFields
-      cases middle sizedFields
-      cases right sizedFields
+      funext sizedFields runtimeType
+      cases left sizedFields runtimeType
+      cases middle sizedFields runtimeType
+      cases right sizedFields runtimeType
       simp [Bound.add, Nat.add_assoc]
     combine_comm := by
       intro left right
-      funext sizedFields
-      cases left sizedFields
-      cases right sizedFields
+      funext sizedFields runtimeType
+      cases left sizedFields runtimeType
+      cases right sizedFields runtimeType
       simp [Bound.add, Nat.add_comm]
     empty_combine := by
       intro value
-      funext sizedFields
-      rcases hvalue : value sizedFields with ⟨typeCost, fieldCost⟩
+      funext sizedFields runtimeType
+      rcases hvalue : value sizedFields runtimeType with ⟨typeCost, fieldCost⟩
       simp [Bound.add, Bound.zero, hvalue]
     combine_empty := by
       intro value
-      funext sizedFields
-      rcases hvalue : value sizedFields with ⟨typeCost, fieldCost⟩
+      funext sizedFields runtimeType
+      rcases hvalue : value sizedFields runtimeType with ⟨typeCost, fieldCost⟩
       simp [Bound.add, Bound.zero, hvalue]
-    empty_le := fun _ _ => cost_zero_le _
+    empty_le := fun _ _ _ => cost_zero_le _
     combine_mono := by
-      intro left lower right upper hleft hright sizedFields
-      exact cost_add_le_add (hleft sizedFields) (hright sizedFields)
-    le_join_left := fun _ _ _ => cost_le_max_left _ _
-    le_join_right := fun _ _ _ => cost_le_max_right _ _
+      intro left lower right upper hleft hright sizedFields runtimeType
+      exact cost_add_le_add (hleft sizedFields runtimeType) (hright sizedFields runtimeType)
+    le_join_left := fun _ _ _ _ => cost_le_max_left _ _
+    le_join_right := fun _ _ _ _ => cost_le_max_right _ _
   }
+
+-----------------------------------------------------------------------------------------
+-- Optimality
+-----------------------------------------------------------------------------------------
 
 private inductive CostComponent where
   | typeCost
@@ -975,326 +1480,83 @@ private theorem CostComponent.le_set (component : CostComponent)
   · exact ⟨hcomponent, hle.2⟩
   · exact ⟨hle.1, hcomponent⟩
 
+-- A pointwise least bound attains each component at each inherited context and runtime
+-- type, although different components and entries may come from different outcomes.
 private theorem summaryBestBound_component_attainsAt
     {outcomes : OutcomeSet Summary} {estimate : Summary}
     (hbest : BestBound SummaryBound SummaryBound outcomes estimate)
     (component : CostComponent)
-    (sizedFields : List SizedField)
+    (sizedFields : List SizedField) (runtimeType : Name)
     : ∃ outcome,
         outcomes outcome
-        ∧ component.get (outcome sizedFields) = component.get (estimate sizedFields) := by
+        ∧ component.get (outcome sizedFields runtimeType)
+          = component.get (estimate sizedFields runtimeType) := by
   classical
   by_cases hattained : ∃ outcome, outcomes outcome
-      ∧ component.get (outcome sizedFields) = component.get (estimate sizedFields)
+      ∧ component.get (outcome sizedFields runtimeType)
+        = component.get (estimate sizedFields runtimeType)
   · exact hattained
-  · cases hvalue : component.get (estimate sizedFields) with
+  · cases hvalue : component.get (estimate sizedFields runtimeType) with
     | zero =>
         rcases hbest.feasible with ⟨outcome, houtcome⟩
-        have hsound := hbest.sound outcome houtcome sizedFields
-        have hzero : component.get (outcome sizedFields) = 0 := by
+        have hsound := hbest.sound outcome houtcome sizedFields runtimeType
+        have hzero : component.get (outcome sizedFields runtimeType) = 0 := by
           apply Nat.eq_zero_of_le_zero
           simpa [hvalue] using component.get_mono hsound
         exact ⟨outcome, houtcome, hzero⟩
     | succ predecessor =>
         let candidate : Summary :=
-          fun current =>
-            if current = sizedFields then
-              component.set (estimate current) predecessor
+          fun current currentType =>
+            if current = sizedFields ∧ currentType = runtimeType then
+              component.set (estimate current currentType) predecessor
             else
-              estimate current
-        have hbound : ∀ outcome, outcomes outcome ->
-            ∀ current, outcome current ≤ candidate current := by
-          intro outcome houtcome current
-          have hsound := hbest.sound outcome houtcome current
-          by_cases hcurrent : current = sizedFields
-          · subst current
-            have hne : component.get (outcome sizedFields) ≠ Nat.succ predecessor := by
+              estimate current currentType
+        have hcandidate
+            : candidate sizedFields runtimeType
+              = component.set (estimate sizedFields runtimeType) predecessor := by
+          simp [candidate]
+        have hbound : ∀ outcome, outcomes outcome -> SummaryBound outcome candidate := by
+          intro outcome houtcome current currentType
+          have hsound := hbest.sound outcome houtcome current currentType
+          by_cases hcurrent : current = sizedFields ∧ currentType = runtimeType
+          · rcases hcurrent with ⟨hcurrentEq, htypeEq⟩
+            subst current
+            subst currentType
+            have hne : component.get (outcome sizedFields runtimeType)
+                ≠ Nat.succ predecessor := by
               intro heq
               exact hattained ⟨outcome, houtcome, heq.trans hvalue.symm⟩
-            have hcomponent : component.get (outcome sizedFields) ≤ predecessor :=
+            have hcomponent :
+                component.get (outcome sizedFields runtimeType) ≤ predecessor :=
               Nat.le_of_lt_succ
                 (Nat.lt_of_le_of_ne
                   (by simpa [hvalue] using component.get_mono hsound) hne)
-            simp only [candidate, ↓reduceIte]
+            rw [hcandidate]
             exact component.le_set hsound hcomponent
-          · simpa [candidate, hcurrent] using hsound
-        have hleast := hbest.least candidate hbound sizedFields
-        have himpossible : Nat.succ predecessor ≤ predecessor := by
-          simpa [candidate, hvalue] using component.get_mono hleast
+          · have hother : candidate current currentType = estimate current currentType := by
+              simp [candidate, hcurrent]
+            rw [hother]
+            exact hsound
+        have hleast := hbest.least candidate hbound sizedFields runtimeType
+        have himpossible := component.get_mono hleast
+        rw [hcandidate, CostComponent.get_set, hvalue] at himpossible
         exact False.elim (Nat.not_succ_le_self predecessor himpossible)
 
-private theorem accumulator_le_foldl_project_max
-    {α : Type} (project : α -> Bound) (values : List α) (accumulator : Bound)
-    : accumulator
-      ≤ values.foldl (fun maximum candidate => Bound.max maximum (project candidate))
-          accumulator := by
-  induction values generalizing accumulator with
-  | nil => exact cost_le_refl _
-  | cons first rest ih =>
-      exact cost_le_trans (cost_le_max_left _ _) (ih _)
+private theorem transferBound_typeCost_mono (instanceCount callCost : Nat)
+    {lower upper : Cost} (htype : lower.typeCost ≤ upper.typeCost)
+    : (transferBound instanceCount callCost lower).typeCost
+      ≤ (transferBound instanceCount callCost upper).typeCost :=
+  Int.toNat_le_toNat (Int.mul_le_mul_of_nonneg_left htype (Int.natCast_nonneg _))
 
-private theorem project_le_foldl_max_of_mem
-    {α : Type} (project : α -> Bound) (value : α) (values : List α)
-    (accumulator : Bound) (hvalue : value ∈ values)
-    : project value
-      ≤ values.foldl (fun maximum candidate => Bound.max maximum (project candidate))
-          accumulator := by
-  induction values generalizing accumulator with
-  | nil => simp at hvalue
-  | cons first rest ih =>
-      simp only [List.mem_cons] at hvalue
-      rw [List.foldl_cons]
-      cases hvalue with
-      | inl heq =>
-          subst value
-          exact cost_le_trans (cost_le_max_right _ _)
-            (accumulator_le_foldl_project_max project rest _)
-      | inr hrest => exact ih _ hrest
+private theorem transferBound_fieldCost_mono (instanceCount callCost : Nat)
+    {lower upper : Cost} (hfield : lower.fieldCost ≤ upper.fieldCost)
+    : (transferBound instanceCount callCost lower).fieldCost
+      ≤ (transferBound instanceCount callCost upper).fieldCost :=
+  Nat.add_le_add_left (Nat.mul_le_mul_left _ hfield) _
 
-private theorem foldl_project_max_le
-    {α : Type} (project : α -> Bound) (values : List α)
-    (accumulator upper : Bound)
-    (haccumulator : accumulator ≤ upper)
-    (hproject : ∀ value, value ∈ values -> project value ≤ upper)
-    : values.foldl (fun maximum candidate => Bound.max maximum (project candidate))
-        accumulator
-      ≤ upper := by
-  induction values generalizing accumulator with
-  | nil => exact haccumulator
-  | cons first rest ih =>
-      apply ih
-      · exact cost_max_le haccumulator (hproject first (by simp))
-      · intro value hvalue
-        exact hproject value (by simp [hvalue])
-
-private theorem foldl_project_max_mono
-    {α : Type} (left right : α -> Bound) (values : List α)
-    (leftAccumulator rightAccumulator : Bound)
-    (haccumulator : leftAccumulator ≤ rightAccumulator)
-    (hproject : ∀ value, value ∈ values -> left value ≤ right value)
-    : values.foldl (fun maximum candidate => Bound.max maximum (left candidate))
-        leftAccumulator
-      ≤ values.foldl (fun maximum candidate => Bound.max maximum (right candidate))
-          rightAccumulator := by
-  induction values generalizing leftAccumulator rightAccumulator with
-  | nil => exact haccumulator
-  | cons first rest ih =>
-      apply ih
-      · exact cost_max_mono haccumulator (hproject first (by simp))
-      · intro value hvalue
-        exact hproject value (by simp [hvalue])
-
-private theorem fieldUseCost_le_groupCost
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    (childSummary : Summary) (inheritedSizedFields : List SizedField)
-    (fieldName : Name) (arguments : List Argument)
-    (hfieldName : fieldName = group.representativeField.fieldName)
-    (hargumentsNodup : (arguments.map Argument.name).Nodup)
-    (harguments
-      : Argument.argumentsEquivalent group.representativeField.arguments arguments)
-    : fieldUseCost schema model variableValues group childSummary inheritedSizedFields
-        fieldName arguments
-      ≤ groupCost schema model variableValues group childSummary
-          inheritedSizedFields := by
-  unfold groupCost
-  rw [hfieldName]
-  rw [← fieldUseCost_eq_of_argumentsEquivalent schema model variableValues group
-    childSummary inheritedSizedFields group.representativeField.fieldName
-    hargumentsNodup harguments]
-  exact cost_le_refl _
-
-private theorem fieldUseCostAtParentType_le_fieldUseCost
-    (schema : Schema) (model : CostModel) (group : CollectedFieldGroup)
-    (variableValues : Execution.VariableValues)
-    (childSummary : Summary) (inheritedSizedFields : List SizedField)
-    (runtimeType fieldName : Name) (arguments : List Argument)
-    (hruntimeType : runtimeType ∈ group.condition.possibleTypes)
-    : fieldUseCostAtParentTypeWithVariables schema model variableValues runtimeType
-        childSummary inheritedSizedFields fieldName arguments
-      ≤ fieldUseCost schema model variableValues group childSummary
-          inheritedSizedFields fieldName arguments := by
-  exact project_le_foldl_max_of_mem
-    (fun parentType =>
-      fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-        childSummary inheritedSizedFields fieldName arguments)
-    runtimeType group.condition.possibleTypes 0 hruntimeType
-
-private theorem fieldUseCostAtParentType_mono
-    (schema : Schema) (model : CostModel)
-    (parentType : Name)
-    (lower upper : Summary)
-    (hle : ∀ sizedFields, lower sizedFields ≤ upper sizedFields)
-    (inheritedSizedFields : List SizedField) (fieldName : Name)
-    (arguments : List Argument)
-    : fieldUseCostAtParentType schema model parentType lower
-        inheritedSizedFields fieldName arguments
-      ≤ fieldUseCostAtParentType schema model parentType upper
-          inheritedSizedFields fieldName arguments := by
-  unfold fieldUseCostAtParentType
-  cases hlookup : schema.lookupField parentType fieldName with
-  | none => exact hle []
-  | some definition =>
-      let childContext :=
-        childSizedFields model (fieldCoordinate parentType fieldName)
-          (expectedListSize? model (fieldCoordinate parentType fieldName) arguments)
-      have hchild := hle childContext
-      constructor
-      · apply Int.toNat_le_toNat
-        apply Int.mul_le_mul_of_nonneg_left
-        · exact Int.add_le_add_left (Int.ofNat_le.mpr hchild.1) _
-        · exact Int.natCast_nonneg _
-      · simpa [childContext]
-          using Nat.add_le_add_left
-            (Nat.mul_le_mul_left
-              (staticInstanceCount model (fieldCoordinate parentType fieldName) fieldName
-                definition
-                (expectedListSize? model (fieldCoordinate parentType fieldName) arguments)
-                inheritedSizedFields)
-              hchild.2)
-            (fieldCallCost schema model
-              (fieldCoordinate parentType fieldName) definition arguments)
-
-private theorem fieldUseCost_mono
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    (lower upper : Summary)
-    (hle : ∀ sizedFields, lower sizedFields ≤ upper sizedFields)
-    (inheritedSizedFields : List SizedField) (fieldName : Name)
-    (arguments : List Argument)
-    : fieldUseCost schema model variableValues group lower inheritedSizedFields
-        fieldName arguments
-      ≤ fieldUseCost schema model variableValues group upper inheritedSizedFields
-          fieldName arguments := by
-  exact foldl_project_max_mono
-    (fun parentType =>
-      fieldUseCostAtParentTypeWithVariables schema model variableValues parentType lower
-        inheritedSizedFields fieldName arguments)
-    (fun parentType =>
-      fieldUseCostAtParentTypeWithVariables schema model variableValues parentType upper
-        inheritedSizedFields fieldName arguments)
-    group.condition.possibleTypes .zero .zero (cost_le_refl _)
-    (by
-      intro parentType _hparent
-      unfold fieldUseCostAtParentTypeWithVariables
-      split
-      · exact hle []
-      · exact fieldUseCostAtParentType_mono schema model parentType lower upper hle
-          inheritedSizedFields fieldName _)
-
-private theorem groupCost_mono
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    (lower upper : Summary)
-    (hle : ∀ sizedFields, lower sizedFields ≤ upper sizedFields)
-    (inheritedSizedFields : List SizedField)
-    : groupCost schema model variableValues group lower inheritedSizedFields
-      ≤ groupCost schema model variableValues group upper inheritedSizedFields := by
-  unfold groupCost
-  exact fieldUseCost_mono schema model variableValues group lower upper hle
-    inheritedSizedFields group.representativeField.fieldName
-      group.representativeField.arguments
-
-private theorem fieldUseCostAtParentType_best_le
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    {children : OutcomeSet Summary} {abstractChildren : Summary}
-    (hchildren : BestBound SummaryBound SummaryBound children abstractChildren)
-    (inheritedSizedFields : List SizedField) (candidate : Bound)
-    (hcandidate
-      : ∀ child,
-          children child
-          -> groupCost schema model variableValues group child inheritedSizedFields
-              ≤ candidate)
-    (parentType : Name)
-    (hparent : parentType ∈ group.condition.possibleTypes)
-    : fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-        abstractChildren inheritedSizedFields group.representativeField.fieldName
-        group.representativeField.arguments
-      ≤ candidate := by
-  let fieldName := group.representativeField.fieldName
-  let arguments := group.representativeField.arguments
-  change fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-      abstractChildren inheritedSizedFields fieldName arguments ≤ candidate
-  have hlocalBound : ∀ child, children child ->
-      fieldUseCostAtParentTypeWithVariables schema model variableValues parentType child
-          inheritedSizedFields fieldName arguments
-        ≤ candidate := by
-    intro child hchild
-    exact cost_le_trans
-      (fieldUseCostAtParentType_le_fieldUseCost schema model group variableValues child
-        inheritedSizedFields parentType fieldName arguments hparent)
-      (by simpa [groupCost, fieldName, arguments] using hcandidate child hchild)
-  cases hlookup : schema.lookupField parentType fieldName with
-  | none =>
-      rcases summaryBestBound_component_attainsAt hchildren .typeCost [] with
-        ⟨typeChild, htypeChild, htype⟩
-      change (typeChild []).typeCost = (abstractChildren []).typeCost at htype
-      rcases summaryBestBound_component_attainsAt hchildren .fieldCost [] with
-        ⟨fieldChild, hfieldChild, hfield⟩
-      change (fieldChild []).fieldCost = (abstractChildren []).fieldCost at hfield
-      have htypeBound := hlocalBound typeChild htypeChild
-      have hfieldBound := hlocalBound fieldChild hfieldChild
-      constructor
-      · calc
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-              abstractChildren inheritedSizedFields fieldName arguments).typeCost
-              = (abstractChildren []).typeCost := by
-                  simp [fieldUseCostAtParentTypeWithVariables, hlookup]
-          _ = (typeChild []).typeCost := htype.symm
-          _ = (fieldUseCostAtParentTypeWithVariables schema model variableValues
-                parentType typeChild inheritedSizedFields fieldName arguments).typeCost := by
-                  simp [fieldUseCostAtParentTypeWithVariables, hlookup]
-          _ ≤ candidate.typeCost := htypeBound.1
-      · calc
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-              abstractChildren inheritedSizedFields fieldName arguments).fieldCost
-              = (abstractChildren []).fieldCost := by
-                  simp [fieldUseCostAtParentTypeWithVariables, hlookup]
-          _ = (fieldChild []).fieldCost := hfield.symm
-          _ = (fieldUseCostAtParentTypeWithVariables schema model variableValues
-                parentType fieldChild inheritedSizedFields fieldName arguments).fieldCost := by
-                  simp [fieldUseCostAtParentTypeWithVariables, hlookup]
-          _ ≤ candidate.fieldCost := hfieldBound.2
-  | some definition =>
-      let coercedArguments :=
-        argumentCoercionResultArguments
-          (Execution.coerceArgumentValues schema variableValues definition.arguments
-            arguments)
-      let childContext :=
-        childSizedFields model (fieldCoordinate parentType fieldName)
-          (expectedListSize? model (fieldCoordinate parentType fieldName)
-            coercedArguments)
-      rcases summaryBestBound_component_attainsAt hchildren .typeCost childContext with
-        ⟨typeChild, htypeChild, htype⟩
-      change (typeChild childContext).typeCost
-        = (abstractChildren childContext).typeCost at htype
-      rcases summaryBestBound_component_attainsAt hchildren .fieldCost childContext with
-        ⟨fieldChild, hfieldChild, hfield⟩
-      change (fieldChild childContext).fieldCost
-        = (abstractChildren childContext).fieldCost at hfield
-      have htypeBound := hlocalBound typeChild htypeChild
-      have hfieldBound := hlocalBound fieldChild hfieldChild
-      constructor
-      · calc
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-              abstractChildren inheritedSizedFields fieldName arguments).typeCost
-              = (fieldUseCostAtParentTypeWithVariables schema model variableValues
-                  parentType typeChild inheritedSizedFields fieldName arguments).typeCost := by
-                    simp only [fieldUseCostAtParentTypeWithVariables, hlookup,
-                      fieldUseCostAtParentType]
-                    rw [← htype]
-          _ ≤ candidate.typeCost := htypeBound.1
-      · calc
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-              abstractChildren inheritedSizedFields fieldName arguments).fieldCost
-              = (fieldUseCostAtParentTypeWithVariables schema model variableValues
-                  parentType fieldChild inheritedSizedFields fieldName arguments).fieldCost := by
-                    simp only [fieldUseCostAtParentTypeWithVariables, hlookup,
-                      fieldUseCostAtParentType]
-                    rw [← hfield]
-          _ ≤ candidate.fieldCost := hfieldBound.2
-
+-- The transfer of a pointwise least child bound is below every candidate that bounds the
+-- transfers of feasible children. Each returned-value maximum is attained by one possible
+-- type, whose child entry is in turn attained by one feasible child.
 private theorem groupCost_best_le
     (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
@@ -1304,330 +1566,204 @@ private theorem groupCost_best_le
     (hcandidate
       : ∀ child,
           children child
-          -> ∀ sizedFields,
-              groupCost schema model variableValues group child sizedFields
-              ≤ candidate sizedFields)
-    (inheritedSizedFields : List SizedField)
+          -> ∀ sizedFields runtimeType,
+              groupCost schema model variableValues group child sizedFields runtimeType
+              ≤ candidate sizedFields runtimeType)
+    (inheritedSizedFields : List SizedField) (parentType : Name)
     : groupCost schema model variableValues group abstractChildren inheritedSizedFields
-      ≤ candidate inheritedSizedFields := by
-  unfold groupCost fieldUseCost
-  apply foldl_project_max_le _ _ _ _ (cost_zero_le _)
-  intro parentType hparent
-  exact fieldUseCostAtParentType_best_le schema model variableValues group hchildren
-    inheritedSizedFields (candidate inheritedSizedFields)
-    (fun child hchild => hcandidate child hchild inheritedSizedFields)
-    parentType hparent
+        parentType
+      ≤ candidate inheritedSizedFields parentType := by
+  rcases groupCost_cases schema model variableValues group inheritedSizedFields
+      parentType with hzero | ⟨outputType, childContext, instanceCount, callCost,
+        htransfer⟩
+  · rw [hzero]
+    exact cost_zero_le _
+  · have hlocal : ∀ child, children child ->
+        transferBound instanceCount callCost
+            (returnedValueBound schema model outputType (child childContext))
+          ≤ candidate inheritedSizedFields parentType := by
+      intro child hchild
+      rw [← htransfer child]
+      exact hcandidate child hchild inheritedSizedFields parentType
+    rw [htransfer]
+    rcases hchildren.feasible with ⟨someChild, hsomeChild⟩
+    have hattains := returnedCost_attains schema model outputType
+      (abstractChildren childContext)
+    constructor
+    · have hbetween : ∃ child, children child
+          ∧ returnedTypeCost schema model outputType (abstractChildren childContext)
+            ≤ returnedTypeCost schema model outputType (child childContext) := by
+        rcases hattains.1 with houtput | ⟨runtimeType, hruntimeType, hobject⟩
+        · refine ⟨someChild, hsomeChild, ?_⟩
+          rw [houtput]
+          exact outputTypeCost_le_returnedTypeCost _ _ _ _
+        · rcases summaryBestBound_component_attainsAt hchildren .typeCost childContext
+              runtimeType with ⟨child, hchild, hchildEq⟩
+          change (child childContext runtimeType).typeCost
+            = (abstractChildren childContext runtimeType).typeCost at hchildEq
+          refine ⟨child, hchild, ?_⟩
+          rw [hobject, ← hchildEq]
+          exact objectCost_le_returnedTypeCost schema model outputType (child childContext)
+            hruntimeType
+      rcases hbetween with ⟨child, hchild, hle⟩
+      have hmono := transferBound_typeCost_mono instanceCount callCost
+        (lower := returnedValueBound schema model outputType (abstractChildren childContext))
+        (upper := returnedValueBound schema model outputType (child childContext))
+        (by
+          rw [returnedValueBound_typeCost, returnedValueBound_typeCost]
+          exact hle)
+      exact Nat.le_trans hmono (hlocal child hchild).1
+    · have hbetween : ∃ child, children child
+          ∧ returnedFieldCost schema outputType (abstractChildren childContext)
+            ≤ returnedFieldCost schema outputType (child childContext) := by
+        rcases hattains.2 with hzeroField | ⟨runtimeType, hruntimeType, hobject⟩
+        · exact ⟨someChild, hsomeChild, by rw [hzeroField]; exact Nat.zero_le _⟩
+        · rcases summaryBestBound_component_attainsAt hchildren .fieldCost childContext
+              runtimeType with ⟨child, hchild, hchildEq⟩
+          change (child childContext runtimeType).fieldCost
+            = (abstractChildren childContext runtimeType).fieldCost at hchildEq
+          refine ⟨child, hchild, ?_⟩
+          rw [hobject, ← hchildEq]
+          exact childFieldCost_le_returnedFieldCost schema outputType (child childContext)
+            hruntimeType
+      rcases hbetween with ⟨child, hchild, hle⟩
+      have hmono := transferBound_fieldCost_mono instanceCount callCost
+        (lower := returnedValueBound schema model outputType (abstractChildren childContext))
+        (upper := returnedValueBound schema model outputType (child childContext))
+        (by
+          rw [returnedValueBound_fieldCost, returnedValueBound_fieldCost]
+          exact hle)
+      exact Nat.le_trans hmono (hlocal child hchild).2
 
-private theorem fieldUseCostAtParentType_combine_le
-    (schema : Schema) (model : CostModel)
-    (parentType : Name)
-    (left right : Summary) (inheritedSizedFields : List SizedField)
-    (fieldName : Name) (arguments : List Argument)
-    (houtputCost
-      : ∀ definition,
-          schema.lookupField parentType fieldName = some definition
-          -> 0 ≤ outputTypeCost schema model definition.outputType)
-    : fieldUseCostAtParentType schema model parentType
-        (fun sizedFields => Bound.add (left sizedFields) (right sizedFields))
-        inheritedSizedFields fieldName arguments
-      ≤ Bound.add
-          (fieldUseCostAtParentType schema model parentType left
-            inheritedSizedFields fieldName arguments)
-          (fieldUseCostAtParentType schema model parentType right
-            inheritedSizedFields fieldName arguments) := by
-  unfold fieldUseCostAtParentType
-  cases hlookup : schema.lookupField parentType fieldName with
-  | none => exact cost_le_refl _
-  | some definition =>
-      have houtputCost' : 0 ≤ outputTypeCost schema model definition.outputType := by
-        exact houtputCost definition hlookup
-      simp only
-      cases hleft
-            : left
-                (childSizedFields model (fieldCoordinate parentType fieldName)
-                  (expectedListSize? model (fieldCoordinate parentType fieldName)
-                    arguments)) with
-      | mk leftType leftField =>
-          cases hright
-                : right
-                    (childSizedFields model (fieldCoordinate parentType fieldName)
-                      (expectedListSize? model (fieldCoordinate parentType fieldName)
-                        arguments)) with
-          | mk rightType rightField =>
-              have hcount : 0 ≤ Int.ofNat
-                  (staticInstanceCount model (fieldCoordinate parentType fieldName)
-                    fieldName definition
-                    (expectedListSize? model (fieldCoordinate parentType fieldName)
-                      arguments)
-                    inheritedSizedFields) := Int.natCast_nonneg _
-              have hinner :
-                  outputTypeCost schema model definition.outputType
-                      + Int.ofNat (leftType + rightType)
-                    ≤ (outputTypeCost schema model definition.outputType
-                        + Int.ofNat leftType)
-                      + (outputTypeCost schema model definition.outputType
-                        + Int.ofNat rightType) := by
-                have hcast : Int.ofNat (leftType + rightType)
-                    = Int.ofNat leftType + Int.ofNat rightType := by
-                  change (↑(leftType + rightType) : Int)
-                    = (↑leftType : Int) + ↑rightType
-                  exact Int.natCast_add leftType rightType
-                rw [hcast]
-                omega
-              have hraw :
-                  Int.ofNat
-                      (staticInstanceCount model (fieldCoordinate parentType fieldName)
-                        fieldName definition
-                        (expectedListSize? model (fieldCoordinate parentType fieldName)
-                          arguments)
-                        inheritedSizedFields)
-                    * (outputTypeCost schema model definition.outputType
-                      + Int.ofNat (leftType + rightType))
-                  ≤ Int.ofNat
-                      (staticInstanceCount model (fieldCoordinate parentType fieldName)
-                        fieldName definition
-                        (expectedListSize? model (fieldCoordinate parentType fieldName)
-                          arguments)
-                        inheritedSizedFields)
-                      * (outputTypeCost schema model definition.outputType
-                        + Int.ofNat leftType)
-                    + Int.ofNat
-                      (staticInstanceCount model (fieldCoordinate parentType fieldName)
-                        fieldName definition
-                        (expectedListSize? model (fieldCoordinate parentType fieldName)
-                          arguments)
-                        inheritedSizedFields)
-                      * (outputTypeCost schema model definition.outputType
-                        + Int.ofNat rightType) := by
-                have hscaled := Int.mul_le_mul_of_nonneg_left hinner hcount
-                simpa only [Int.mul_add] using hscaled
-              have hleftNonnegative :
-                  0 ≤ Int.ofNat
-                      (staticInstanceCount model (fieldCoordinate parentType fieldName)
-                        fieldName definition
-                        (expectedListSize? model (fieldCoordinate parentType fieldName)
-                          arguments)
-                        inheritedSizedFields)
-                    * (outputTypeCost schema model definition.outputType
-                      + Int.ofNat leftType) :=
-                Int.mul_nonneg hcount (Int.add_nonneg houtputCost'
-                  (Int.natCast_nonneg _))
-              have hrightNonnegative :
-                  0 ≤ Int.ofNat
-                      (staticInstanceCount model (fieldCoordinate parentType fieldName)
-                        fieldName definition
-                        (expectedListSize? model (fieldCoordinate parentType fieldName)
-                          arguments)
-                        inheritedSizedFields)
-                    * (outputTypeCost schema model definition.outputType
-                      + Int.ofNat rightType) :=
-                Int.mul_nonneg hcount (Int.add_nonneg houtputCost'
-                  (Int.natCast_nonneg _))
-              have htype := Int.toNat_le_toNat hraw
-              rw [Int.toNat_add hleftNonnegative hrightNonnegative] at htype
-              constructor
-              · simpa [Bound.add] using htype
-              · simp only [Bound.add, Nat.mul_add]
-                omega
+-----------------------------------------------------------------------------------------
+-- Field soundness
+-----------------------------------------------------------------------------------------
 
-private theorem fieldUseCostAtParentTypeWithVariables_combine_le
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (parentType : Name)
-    (left right : Summary) (inheritedSizedFields : List SizedField)
-    (fieldName : Name) (arguments : List Argument)
-    (houtputCost
-      : ∀ definition,
-          schema.lookupField parentType fieldName = some definition
-          -> 0 ≤ outputTypeCost schema model definition.outputType)
-    : fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-        (fun sizedFields => Bound.add (left sizedFields) (right sizedFields))
-        inheritedSizedFields fieldName arguments
-      ≤ Bound.add
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-            left inheritedSizedFields fieldName arguments)
-          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-            right inheritedSizedFields fieldName arguments) := by
-  unfold fieldUseCostAtParentTypeWithVariables
-  cases hlookup : schema.lookupField parentType fieldName with
-  | none => exact cost_le_refl _
-  | some definition =>
-      exact fieldUseCostAtParentType_combine_le schema model parentType left right
-        inheritedSizedFields fieldName
-        (argumentCoercionResultArguments
-          (Execution.coerceArgumentValues schema variableValues definition.arguments
-            arguments))
-        houtputCost
-
-private theorem representedGroup_bounds_fieldUseCostAtParentType
-    (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (runtimeType : Name)
-    (field : Execution.ExecutableField)
-    (groups : List CollectedFieldGroup) (group : CollectedFieldGroup)
-    (abstractChild : Summary) (inheritedSizedFields : List SizedField)
-    (hgroup : group ∈ groups)
-    (hconditions
-      : TreeSummary.Syntactic.conditionsAllowGroupsAt variableValues runtimeType groups)
-    (hmatch : TreeSummary.Syntactic.groupsRepresentField groups field)
-    (hfieldArgumentsNodup : (field.arguments.map Argument.name).Nodup)
-    : fieldUseCostAtParentTypeWithVariables schema model variableValues runtimeType
-        abstractChild inheritedSizedFields field.fieldName field.arguments
-      ≤ groupCost schema model variableValues group abstractChild
-          inheritedSizedFields := by
-  rcases hmatch group hgroup with
-    ⟨hrepresentativeName, hrepresentativeArguments⟩
-  have hruntimeType : runtimeType ∈ group.condition.possibleTypes :=
-    List.contains_iff_mem.mp
-      (Bool.and_eq_true_iff.mp (hconditions group hgroup)).1
-  exact cost_le_trans
-    (fieldUseCostAtParentType_le_fieldUseCost schema model group variableValues
-      abstractChild inheritedSizedFields runtimeType field.fieldName field.arguments
-      hruntimeType)
-    (fieldUseCost_le_groupCost schema model variableValues group abstractChild
-      inheritedSizedFields field.fieldName field.arguments hrepresentativeName.symm
-      hfieldArgumentsNodup hrepresentativeArguments)
-
-private theorem representedGroups_capacity
-    (schema : Schema) (model : CostModel)
-    (hnonnegative : TypeCostsNonnegative schema model)
-    (variableValues : Execution.VariableValues) (runtimeType : Name)
-    (field : Execution.ExecutableField)
-    (groups : List CollectedFieldGroup)
-    (abstractChildren : CollectedFieldGroup -> Summary)
-    (inheritedSizedFields : List SizedField)
-    (hnonempty : groups ≠ [])
-    (hconditions
-      : TreeSummary.Syntactic.conditionsAllowGroupsAt variableValues runtimeType groups)
-    (hmatch : TreeSummary.Syntactic.groupsRepresentField groups field)
-    (hfieldArgumentsNodup : (field.arguments.map Argument.name).Nodup)
-    : fieldUseCostAtParentTypeWithVariables schema model variableValues runtimeType
-        (TreeSummary.Syntactic.foldChildSummaries
-          (algebra schema model variableValues) abstractChildren groups)
-        inheritedSizedFields field.fieldName field.arguments
-      ≤ (TreeSummary.Syntactic.foldFieldGroups (algebra schema model variableValues)
-          abstractChildren groups)
-          inheritedSizedFields := by
-  induction groups with
-  | nil => contradiction
-  | cons group rest ih =>
-      have hgroup := representedGroup_bounds_fieldUseCostAtParentType schema model
-        variableValues runtimeType field (group :: rest) group
-        (abstractChildren group) inheritedSizedFields (by simp) hconditions hmatch
-        hfieldArgumentsNodup
-      cases rest with
-      | nil =>
-          simpa [TreeSummary.Syntactic.foldChildSummaries,
-            TreeSummary.Syntactic.foldFieldGroups, algebra, cost_add_zero] using hgroup
-      | cons next tail =>
-          have hrest := ih (by simp) (by
-            intro candidate hcandidate
-            exact hconditions candidate (by simp [hcandidate])) (by
-            intro candidate hcandidate
-            exact hmatch candidate (by simp [hcandidate]))
-          simp [TreeSummary.Syntactic.foldChildSummaries,
-            TreeSummary.Syntactic.foldFieldGroups, algebra] at hrest
-          have hsplit := fieldUseCostAtParentTypeWithVariables_combine_le schema model
-            variableValues runtimeType
-            (abstractChildren group)
-            (TreeSummary.Syntactic.foldChildSummaries
-              (algebra schema model variableValues) abstractChildren (next :: tail))
-            inheritedSizedFields field.fieldName field.arguments
-            (fun definition _hlookup => by
-              exact hnonnegative definition.outputType.namedType)
-          exact cost_le_trans
-            (by simpa [TreeSummary.Syntactic.foldChildSummaries, algebra] using hsplit)
-            (by
-              simpa [TreeSummary.Syntactic.foldFieldGroups, algebra]
-                using cost_add_le_add hgroup hrest)
-
-private theorem cost_add_scale (left right : Nat) (cost : Bound)
-    : Bound.add (Bound.scale left cost) (Bound.scale right cost)
-      = Bound.scale (left + right) cost := by
-  cases cost
-  simp [Bound.add, Bound.scale, Nat.add_mul]
+private theorem possibleType_of_included {schema : Schema} {typeName runtimeType : Name}
+    (hincluded : schema.typeIncludesObjectBool typeName runtimeType = true)
+    : runtimeType ∈ schema.getPossibleTypes typeName :=
+  List.contains_iff_mem.mp (by simpa [Schema.typeIncludesObjectBool] using hincluded)
 
 mutual
-  private theorem responseValueTypeCost_le
-      (schema : Schema) (model : CostModel) (outputType : TypeRef)
+  private theorem foldChildSummaryForValue_typeCost_le
+      (schema : Schema) (model : CostModel) (variableValues : Execution.VariableValues)
+      (outputType : TypeRef) (childSummary : Summary)
+      (sizedFields : List SizedField) (parentType : Name)
       (value : AnnotatedResponseValue)
+      (hobjects : responseValueObjectTypesIncluded schema outputType.namedType value)
       : responseValueTypeCost schema model outputType value
-        ≤ actualInstanceCount value * outputTypeCost schema model outputType := by
+          + Int.ofNat
+              ((foldChildSummaryForValue (algebra schema model variableValues)
+                  childSummary value)
+                sizedFields parentType).typeCost
+        ≤ Int.ofNat (actualInstanceCount value)
+          * returnedTypeCost schema model outputType (childSummary sizedFields) := by
     cases value with
     | null =>
-        simp [responseValueTypeCost, actualInstanceCount]
-    | scalar value =>
-        simp [responseValueTypeCost, actualInstanceCount]
-    | object runtimeType fields =>
-        simp [responseValueTypeCost, actualInstanceCount]
+        simp [responseValueTypeCost, foldChildSummaryForValue, algebra,
+          actualInstanceCount, Bound.zero]
+    | scalar _value =>
+        have hle := outputTypeCost_le_returnedTypeCost schema model outputType
+          (childSummary sizedFields)
+        simpa [responseValueTypeCost, foldChildSummaryForValue, algebra,
+          actualInstanceCount, Bound.zero] using hle
+    | object runtimeType _fields =>
+        have hle := objectCost_le_returnedTypeCost schema model outputType
+          (childSummary sizedFields) (possibleType_of_included hobjects)
+        simpa [responseValueTypeCost, foldChildSummaryForValue, algebra,
+          actualInstanceCount] using hle
     | list values =>
-        simpa [responseValueTypeCost, actualInstanceCount]
-          using responseValuesTypeCost_le schema model outputType values
+        exact foldChildSummaryForValues_typeCost_le schema model variableValues outputType
+          childSummary sizedFields parentType values hobjects
 
-  private theorem responseValuesTypeCost_le
-      (schema : Schema) (model : CostModel) (outputType : TypeRef)
+  private theorem foldChildSummaryForValues_typeCost_le
+      (schema : Schema) (model : CostModel) (variableValues : Execution.VariableValues)
+      (outputType : TypeRef) (childSummary : Summary)
+      (sizedFields : List SizedField) (parentType : Name)
       (values : List AnnotatedResponseValue)
+      (hobjects : responseValuesObjectTypesIncluded schema outputType.namedType values)
       : responseValuesTypeCost schema model outputType values
-        ≤ actualInstanceCountList values * outputTypeCost schema model outputType := by
+          + Int.ofNat
+              ((foldChildSummaryForValues (algebra schema model variableValues)
+                  childSummary values)
+                sizedFields parentType).typeCost
+        ≤ Int.ofNat (actualInstanceCountList values)
+          * returnedTypeCost schema model outputType (childSummary sizedFields) := by
     cases values with
-    | nil => simp [responseValuesTypeCost, actualInstanceCountList]
+    | nil =>
+        simp [responseValuesTypeCost, foldChildSummaryForValues, algebra,
+          actualInstanceCountList, Bound.zero]
     | cons value rest =>
-        exact Int.le_trans
-          (Int.add_le_add
-            (responseValueTypeCost_le schema model outputType value)
-            (responseValuesTypeCost_le schema model outputType rest))
-          (by simp [actualInstanceCountList, Int.add_mul])
+        have hhead := foldChildSummaryForValue_typeCost_le schema model variableValues
+          outputType childSummary sizedFields parentType value hobjects.1
+        have htail := foldChildSummaryForValues_typeCost_le schema model variableValues
+          outputType childSummary sizedFields parentType rest hobjects.2
+        change responseValueTypeCost schema model outputType value
+              + responseValuesTypeCost schema model outputType rest
+            + Int.ofNat
+              ((foldChildSummaryForValue (algebra schema model variableValues)
+                  childSummary value sizedFields parentType).typeCost
+                + (foldChildSummaryForValues (algebra schema model variableValues)
+                  childSummary rest sizedFields parentType).typeCost)
+          ≤ Int.ofNat (actualInstanceCount value + actualInstanceCountList rest)
+            * returnedTypeCost schema model outputType (childSummary sizedFields)
+        simp only [Int.ofNat_eq_natCast, Int.natCast_add, Int.add_mul] at hhead htail ⊢
+        have hsum := Int.add_le_add hhead htail
+        omega
 end
 
 mutual
-  private theorem foldChildSummaryForValue_le_scale
-      (schema : Schema) (model : CostModel)
-      (variableValues : Execution.VariableValues) (childSummary : Summary)
-      (value : AnnotatedResponseValue) (sizedFields : List SizedField)
-      : foldChildSummaryForValue (algebra schema model variableValues) childSummary value
-          sizedFields
-        ≤ Bound.scale (actualInstanceCount value) (childSummary sizedFields) := by
+  private theorem foldChildSummaryForValue_fieldCost_le
+      (schema : Schema) (model : CostModel) (variableValues : Execution.VariableValues)
+      (outputType : TypeRef) (childSummary : Summary)
+      (sizedFields : List SizedField) (parentType : Name)
+      (value : AnnotatedResponseValue)
+      (hobjects : responseValueObjectTypesIncluded schema outputType.namedType value)
+      : ((foldChildSummaryForValue (algebra schema model variableValues) childSummary
+            value)
+          sizedFields parentType).fieldCost
+        ≤ actualInstanceCount value
+          * returnedFieldCost schema outputType (childSummary sizedFields) := by
     cases value with
     | null =>
-        simpa [foldChildSummaryForValue, actualInstanceCount, algebra, Bound.scale,
-          Bound.zero]
-          using cost_le_refl Bound.zero
-    | scalar value =>
-        simpa [foldChildSummaryForValue, actualInstanceCount, algebra,
-          Bound.scale] using cost_zero_le (childSummary sizedFields)
-    | object runtimeType fields =>
-        simpa [foldChildSummaryForValue, actualInstanceCount, Bound.scale]
-          using cost_le_refl (childSummary sizedFields)
+        simp [foldChildSummaryForValue, algebra, actualInstanceCount, Bound.zero]
+    | scalar _value =>
+        simp [foldChildSummaryForValue, algebra, actualInstanceCount, Bound.zero]
+    | object runtimeType _fields =>
+        have hle := childFieldCost_le_returnedFieldCost schema outputType
+          (childSummary sizedFields) (possibleType_of_included hobjects)
+        simpa [foldChildSummaryForValue, algebra, actualInstanceCount] using hle
     | list values =>
-        exact foldChildSummaryForValues_le_scale schema model variableValues childSummary
-          values sizedFields
+        exact foldChildSummaryForValues_fieldCost_le schema model variableValues outputType
+          childSummary sizedFields parentType values hobjects
 
-  private theorem foldChildSummaryForValues_le_scale
-      (schema : Schema) (model : CostModel)
-      (variableValues : Execution.VariableValues) (childSummary : Summary)
-      (values : List AnnotatedResponseValue) (sizedFields : List SizedField)
-      : foldChildSummaryForValues (algebra schema model variableValues) childSummary
-          values sizedFields
-        ≤ Bound.scale (actualInstanceCountList values) (childSummary sizedFields) := by
+  private theorem foldChildSummaryForValues_fieldCost_le
+      (schema : Schema) (model : CostModel) (variableValues : Execution.VariableValues)
+      (outputType : TypeRef) (childSummary : Summary)
+      (sizedFields : List SizedField) (parentType : Name)
+      (values : List AnnotatedResponseValue)
+      (hobjects : responseValuesObjectTypesIncluded schema outputType.namedType values)
+      : ((foldChildSummaryForValues (algebra schema model variableValues) childSummary
+            values)
+          sizedFields parentType).fieldCost
+        ≤ actualInstanceCountList values
+          * returnedFieldCost schema outputType (childSummary sizedFields) := by
     cases values with
     | nil =>
-        simpa [foldChildSummaryForValues, actualInstanceCountList, algebra, Bound.scale,
-          Bound.zero]
-          using cost_le_refl Bound.zero
+        simp [foldChildSummaryForValues, algebra, actualInstanceCountList, Bound.zero]
     | cons value rest =>
-        change Bound.add
-            (foldChildSummaryForValue (algebra schema model variableValues) childSummary
-              value sizedFields)
-            (foldChildSummaryForValues (algebra schema model variableValues) childSummary
-              rest sizedFields)
-          ≤ Bound.scale
-              (actualInstanceCount value
-                + actualInstanceCountList rest)
-              (childSummary sizedFields)
-        rw [← cost_add_scale]
-        exact cost_add_le_add
-          (foldChildSummaryForValue_le_scale schema model variableValues childSummary
-            value sizedFields)
-          (foldChildSummaryForValues_le_scale schema model variableValues childSummary
-            rest sizedFields)
+        have hhead := foldChildSummaryForValue_fieldCost_le schema model variableValues
+          outputType childSummary sizedFields parentType value hobjects.1
+        have htail := foldChildSummaryForValues_fieldCost_le schema model variableValues
+          outputType childSummary sizedFields parentType rest hobjects.2
+        change (foldChildSummaryForValue (algebra schema model variableValues)
+                childSummary value sizedFields parentType).fieldCost
+              + (foldChildSummaryForValues (algebra schema model variableValues)
+                childSummary rest sizedFields parentType).fieldCost
+          ≤ (actualInstanceCount value + actualInstanceCountList rest)
+            * returnedFieldCost schema outputType (childSummary sizedFields)
+        rw [Nat.add_mul]
+        exact Nat.add_le_add hhead htail
 end
 
 private theorem scaled_signed_le_staticBound
@@ -1647,28 +1783,35 @@ private theorem scaled_signed_le_staticBound
         (Int.le_of_lt (Int.lt_of_not_ge hvalue)))
       (Int.le_max_right _ _)
 
+-- One executed field is bounded by the transfer at its parent runtime type. Its returned
+-- objects pay their own runtime weights and child costs, each at most the per-value
+-- maximum over the output type's possible types.
 private theorem responseFieldCost_le_fieldUseCostAtParentType
     (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (parentType : Name)
     (field : Execution.ExecutableField)
     (schemaDefinition : FieldDefinition) (value : AnnotatedResponseValue)
-    (children : ResponseObservation) (abstractChild : Summary)
-    (inheritedSizedFields : List SizedField)
+    (childSummary : Summary) (inheritedSizedFields : List SizedField)
     (hlookup : schema.lookupField parentType field.fieldName = some schemaDefinition)
+    (hobjects
+      : responseValueObjectTypesIncluded schema schemaDefinition.outputType.namedType
+          value)
     (hchildren
-      : ResponseObservationBound children
-          (fun sizedFields =>
-            Bound.scale (actualInstanceCount value) (abstractChild sizedFields)))
+      : ResponseObservationBound
+          (foldAnnotatedResponseValue (concreteAlgebra schema model) value)
+          (foldChildSummaryForValue (algebra schema model variableValues) childSummary
+            value))
     (hadmissible
       : responseFieldAdmissible schema model
           (resolvedFieldProvenance schema variableValues parentType schemaDefinition
             field)
-          value children inheritedSizedFields)
+          value (foldAnnotatedResponseValue (concreteAlgebra schema model) value)
+          inheritedSizedFields)
     : responseFieldCost schema model
         (resolvedFieldProvenance schema variableValues parentType schemaDefinition field)
-        value children
+        value (foldAnnotatedResponseValue (concreteAlgebra schema model) value)
         inheritedSizedFields
-      ≤ (fieldUseCostAtParentType schema model parentType abstractChild
+      ≤ (fieldUseCostAtParentType schema model parentType childSummary
           inheritedSizedFields field.fieldName
           (argumentCoercionResultArguments
             (Execution.coerceArgumentValues schema variableValues
@@ -1682,116 +1825,101 @@ private theorem responseFieldCost_le_fieldUseCostAtParentType
   have hlookup' : schema.lookupField parentType fieldName = some schemaDefinition :=
     hlookup
   let coordinate := fieldCoordinate parentType fieldName
-  let expectedSize :=
-    expectedListSize? model coordinate arguments
-  let childContext :=
-    childSizedFields model coordinate expectedSize
-  let callWeight :=
-    fieldCallWeight schema model coordinate schemaDefinition arguments
+  let expectedSize := expectedListSize? model coordinate arguments
+  let childContext := childSizedFields model coordinate expectedSize
+  let callWeight := fieldCallWeight schema model coordinate schemaDefinition arguments
+  let children := foldAnnotatedResponseValue (concreteAlgebra schema model) value
+  let instanceCount :=
+    staticInstanceCount model coordinate fieldName schemaDefinition expectedSize
+      inheritedSizedFields
   have hadmissible' :
-      actualInstanceCount value
-            ≤ staticInstanceCount model coordinate fieldName schemaDefinition
-                expectedSize inheritedSizedFields
+      actualInstanceCount value ≤ instanceCount
         ∧ children.admissible childContext := by
     simpa [responseFieldAdmissible, hlookup, hlookup', fieldName, arguments, coordinate,
-      expectedSize, childContext]
+      expectedSize, childContext, children, instanceCount]
       using hadmissible
-  have hchild := hchildren childContext hadmissible'.2
-  have htype := responseValueTypeCost_le schema model schemaDefinition.outputType value
-  let perInstanceTypeCost :=
-    outputTypeCost schema model schemaDefinition.outputType
-      + Int.ofNat (abstractChild childContext).typeCost
-  have hchildType : (children.cost childContext).typeCost
-      ≤ Int.ofNat (actualInstanceCount value)
-          * Int.ofNat (abstractChild childContext).typeCost := by
-    simpa [Bound.toCost, Bound.scale] using hchild.1
-  have hvalueType :
+  have hchild := closed_bound_apply hchildren
+    (foldAnnotatedResponseValue_parentTypes schema model value) childContext parentType
+    hadmissible'.2
+  have htype := foldChildSummaryForValue_typeCost_le schema model variableValues
+    schemaDefinition.outputType childSummary childContext parentType value hobjects
+  have hfield := foldChildSummaryForValue_fieldCost_le schema model variableValues
+    schemaDefinition.outputType childSummary childContext parentType value hobjects
+  have htypeTotal :
       responseValueTypeCost schema model schemaDefinition.outputType value
           + (children.cost childContext).typeCost
-        ≤ Int.ofNat (actualInstanceCount value) * perInstanceTypeCost := by
-    rw [Int.mul_add]
-    exact Int.add_le_add htype hchildType
-  have hvalueField :
+        ≤ Int.ofNat (actualInstanceCount value)
+          * returnedTypeCost schema model schemaDefinition.outputType
+              (childSummary childContext) :=
+    Int.le_trans (Int.add_le_add_left hchild.1 _) htype
+  have hfieldTotal :
       callWeight.toNat + (children.cost childContext).fieldCost
         ≤ callWeight.toNat
-          + actualInstanceCount value
-            * (abstractChild childContext).fieldCost :=
-    Nat.add_le_add_left hchild.2 callWeight.toNat
-  have hscaledType :=
-    scaled_signed_le_staticBound hadmissible'.1 perInstanceTypeCost
-  have hscaledField := Nat.mul_le_mul hadmissible'.1
-    (Nat.le_refl (abstractChild childContext).fieldCost)
-  have hfinalType :
-      Int.ofNat (actualInstanceCount value) * perInstanceTypeCost
-        ≤ (fieldUseCostAtParentType schema model parentType abstractChild
-            inheritedSizedFields fieldName arguments).toCost.typeCost := by
-    simpa [fieldUseCostAtParentType, hlookup', coordinate, expectedSize, childContext,
-      perInstanceTypeCost, Bound.toCost]
-      using hscaledType
-  have hfinalField :
-      callWeight.toNat
-          + actualInstanceCount value * (abstractChild childContext).fieldCost
-        ≤ (fieldUseCostAtParentType schema model parentType abstractChild
-            inheritedSizedFields fieldName arguments).toCost.fieldCost := by
-    simpa [fieldUseCostAtParentType, hlookup', coordinate, expectedSize, childContext,
-      fieldCallCost, callWeight, Bound.toCost]
-      using Nat.add_le_add_left hscaledField callWeight.toNat
+          + instanceCount
+            * returnedFieldCost schema schemaDefinition.outputType
+                (childSummary childContext) :=
+    Nat.add_le_add_left
+      (Nat.le_trans (Nat.le_trans hchild.2 hfield)
+        (Nat.mul_le_mul_right _ hadmissible'.1))
+      _
+  have hscaledType := scaled_signed_le_staticBound hadmissible'.1
+    (returnedTypeCost schema model schemaDefinition.outputType (childSummary childContext))
+  have htransfer :
+      fieldUseCostAtParentType schema model parentType childSummary inheritedSizedFields
+          fieldName arguments
+        = transferBound instanceCount (fieldCallCost schema model coordinate
+            schemaDefinition arguments)
+            (returnedValueBound schema model schemaDefinition.outputType
+              (childSummary childContext)) := by
+    simp only [fieldUseCostAtParentType, hlookup']
+    rfl
+  have hconcrete :
+      responseFieldCost schema model
+          { parentType, fieldName, originalArguments := field.arguments,
+            coercedArguments :=
+              Execution.coerceArgumentValues schema variableValues
+                schemaDefinition.arguments field.arguments }
+          value children inheritedSizedFields
+        = {
+            typeCost :=
+              responseValueTypeCost schema model schemaDefinition.outputType value
+              + (children.cost childContext).typeCost
+            fieldCost := callWeight.toNat + (children.cost childContext).fieldCost
+          } := by
+    cases value <;>
+      simp [responseFieldCost, hlookup', responseValueTypeCost, children,
+        foldAnnotatedResponseValue, concreteAlgebra, ResponseObservation.empty,
+        Cost.zero, fieldName, arguments, coordinate, expectedSize, childContext,
+        callWeight]
+  change responseFieldCost schema model
+      { parentType, fieldName, originalArguments := field.arguments,
+        coercedArguments :=
+          Execution.coerceArgumentValues schema variableValues
+            schemaDefinition.arguments field.arguments }
+      value children inheritedSizedFields
+    ≤ (fieldUseCostAtParentType schema model parentType childSummary inheritedSizedFields
+        fieldName arguments).toCost
+  rw [hconcrete, htransfer]
   constructor
-  · cases value with
-    | null =>
-        exact Int.le_trans (by simp [responseFieldCost, hlookup]) (Int.natCast_nonneg _)
-    | scalar scalarValue =>
-        have hleaf : outputTypeCost schema model schemaDefinition.outputType
-            ≤ perInstanceTypeCost := by
-          exact Int.le_add_of_nonneg_right (Int.natCast_nonneg _)
-        exact Int.le_trans
-          (by
-            simpa [responseFieldCost, hlookup, fieldName, arguments, actualInstanceCount]
-              using hleaf)
-          hfinalType
-    | list values =>
-        exact Int.le_trans
-          (by
-            simpa [responseFieldCost, hlookup, fieldName, arguments, coordinate,
-              expectedSize, childContext, responseValueTypeCost]
-              using hvalueType)
-          hfinalType
-    | object runtimeType fields =>
-        exact Int.le_trans
-          (by
-            simpa [responseFieldCost, hlookup, fieldName, arguments, coordinate,
-              expectedSize, childContext, responseValueTypeCost]
-              using hvalueType)
-          hfinalType
-  · cases value with
-    | list values | object _ _ =>
-        exact Nat.le_trans
-          (by
-            simpa [responseFieldCost, hlookup, fieldName, arguments, coordinate,
-              expectedSize, childContext, callWeight]
-              using hvalueField)
-          hfinalField
-    | null =>
-        have hcall : callWeight.toNat
-            ≤ callWeight.toNat
-              + actualInstanceCount .null * (abstractChild childContext).fieldCost :=
-          Nat.le_add_right _ _
-        exact Nat.le_trans
-          (by
-            simp [responseFieldCost, hlookup, fieldName, arguments,
-              coordinate, callWeight])
-          hfinalField
-    | scalar scalarValue =>
-        have hcall : callWeight.toNat
-            ≤ callWeight.toNat
-              + actualInstanceCount (.scalar scalarValue)
-                * (abstractChild childContext).fieldCost :=
-          Nat.le_add_right _ _
-        exact Nat.le_trans
-          (by
-            simp [responseFieldCost, hlookup, fieldName, arguments,
-              coordinate, callWeight])
-          hfinalField
+  · change responseValueTypeCost schema model schemaDefinition.outputType value
+        + (children.cost childContext).typeCost
+      ≤ Int.ofNat
+          (Int.ofNat instanceCount
+            * (returnedValueBound schema model schemaDefinition.outputType
+                (childSummary childContext)).typeCost).toNat
+    rw [returnedValueBound_typeCost]
+    exact Int.le_trans htypeTotal hscaledType
+  · change callWeight.toNat + (children.cost childContext).fieldCost
+      ≤ fieldCallCost schema model coordinate schemaDefinition arguments
+        + instanceCount
+          * (returnedValueBound schema model schemaDefinition.outputType
+              (childSummary childContext)).fieldCost
+    rw [returnedValueBound_fieldCost]
+    exact hfieldTotal
+
+-----------------------------------------------------------------------------------------
+-- Operation roots
+-----------------------------------------------------------------------------------------
 
 private theorem actualCost_le_staticBound
     (schema : Schema) (model : CostModel) (response : AnnotatedResponse)
@@ -1848,11 +1976,58 @@ private theorem executeQueryAnnotatedWithFuel_rootShape
       · exact Or.inr ⟨_, _, rfl⟩
   · exact Or.inl rfl
 
+private theorem operation_rootType (schema : Schema) (operation : Operation)
+    : operation.rootType schema = schema.queryType := by
+  unfold Operation.rootType OperationType.rootType
+  split
+  rfl
+
+-- The root object is not closed: its fields stay at the query root type, where the
+-- operation summary is read.
+private theorem executeQueryAnnotatedWithFuel_rootParentTypes
+    (schema : Schema) (model : CostModel) (resolvers : Execution.Resolvers ObjectRef)
+    (variableValues : Execution.VariableValues) (operation : Operation)
+    (fuel : Nat) (source : Execution.ResolverValue ObjectRef)
+    : ∀ parentType,
+        parentType
+          ∈ (evaluateAnnotatedResponse schema model
+              (executeQueryAnnotatedWithFuel schema resolvers variableValues operation
+                fuel source)).parentTypes
+        -> parentType = schema.queryType := by
+  intro parentType hparent
+  unfold evaluateAnnotatedResponse at hparent
+  simp only [executeQueryAnnotatedWithFuel] at hparent
+  split at hparent
+  · split at hparent
+    · simp [TreeSummary.foldAnnotatedResponse, foldAnnotatedResponseValue,
+        concreteAlgebra, ResponseObservation.empty]
+        at hparent
+    · next fields errors hresult =>
+        simp only [TreeSummary.foldAnnotatedResponse] at hparent
+        rw [foldAnnotatedResponseFields_parentTypes] at hparent
+        rcases List.mem_map.mp hparent with ⟨field, hfield, rfl⟩
+        rw [← operation_rootType schema operation]
+        exact executeQueryAnnotatedCollectedFields_parentTypes schema resolvers _ hresult
+          field hfield
+  · simp [TreeSummary.foldAnnotatedResponse, foldAnnotatedResponseValue, concreteAlgebra,
+      ResponseObservation.empty] at hparent
+
+private theorem fieldObservation_parentType (schema : Schema) (model : CostModel)
+    (provenance : ResolvedFieldProvenance) (value : AnnotatedResponseValue)
+    (children : ResponseObservation) (runtimeType : Name)
+    (hparents
+      : ∀ parentType,
+          parentType
+            ∈ ((concreteAlgebra schema model).field provenance value children).parentTypes
+          -> parentType = runtimeType)
+    : provenance.parentType = runtimeType :=
+  hparents provenance.parentType (by simp [concreteAlgebra, responseFieldObservation])
+
 namespace ExactCases
 
 -- The static-cost transfer algebra computes feasible pointwise least bounds of its
--- local modeled field costs. In particular, componentwise maxima need not be realized
--- by one case: leastness supplies separate type-cost and field-cost witnesses.
+-- local modeled field costs at every runtime type. Componentwise maxima need not be
+-- realized by one case: leastness supplies separate witnesses per entry and component.
 private def bestTransferLaws (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues)
     : TreeSummary.ExactCases.BestTransferLaws
@@ -1862,11 +2037,11 @@ private def bestTransferLaws (schema : Schema) (model : CostModel)
   exact {
     approximates := SummaryBound
     empty_best := by
-      let emptySummary : Summary := fun _sizedFields => .zero
+      let emptySummary : Summary := fun _sizedFields _runtimeType => .zero
       refine ⟨⟨emptySummary, rfl⟩, ?_, ?_⟩
       · intro concrete hconcrete
         subst concrete
-        intro sizedFields
+        intro sizedFields runtimeType
         exact cost_le_refl _
       · intro candidate hcandidate
         exact hcandidate emptySummary rfl
@@ -1875,79 +2050,84 @@ private def bestTransferLaws (schema : Schema) (model : CostModel)
       refine ⟨?_, ?_, ?_⟩
       · rcases hleft.feasible with ⟨leftValue, hleftValue⟩
         rcases hright.feasible with ⟨rightValue, hrightValue⟩
-        exact ⟨(fun sizedFields =>
-            Bound.add (leftValue sizedFields) (rightValue sizedFields)),
+        exact ⟨(fun sizedFields runtimeType =>
+            Bound.add (leftValue sizedFields runtimeType)
+              (rightValue sizedFields runtimeType)),
           ⟨leftValue, rightValue, hleftValue, hrightValue, rfl⟩⟩
-      · intro concrete hconcrete sizedFields
+      · intro concrete hconcrete sizedFields runtimeType
         rcases hconcrete with
           ⟨leftValue, rightValue, hleftValue, hrightValue, rfl⟩
         exact cost_add_le_add
-          (hleft.sound leftValue hleftValue sizedFields)
-          (hright.sound rightValue hrightValue sizedFields)
-      · intro candidate hcandidate sizedFields
+          (hleft.sound leftValue hleftValue sizedFields runtimeType)
+          (hright.sound rightValue hrightValue sizedFields runtimeType)
+      · intro candidate hcandidate sizedFields runtimeType
         have componentBound (component : CostComponent) :
             component.get
-                (Bound.add (abstractLeft sizedFields) (abstractRight sizedFields))
-              ≤ component.get (candidate sizedFields) := by
+                (Bound.add (abstractLeft sizedFields runtimeType)
+                  (abstractRight sizedFields runtimeType))
+              ≤ component.get (candidate sizedFields runtimeType) := by
           rcases summaryBestBound_component_attainsAt hleft
-              component sizedFields with
+              component sizedFields runtimeType with
             ⟨leftValue, hleftValue, hleftEq⟩
           rcases summaryBestBound_component_attainsAt hright
-              component sizedFields with
+              component sizedFields runtimeType with
             ⟨rightValue, hrightValue, hrightEq⟩
           have hbound := hcandidate
-            (fun current => Bound.add (leftValue current) (rightValue current))
-            ⟨leftValue, rightValue, hleftValue, hrightValue, rfl⟩ sizedFields
+            (fun current currentType =>
+              Bound.add (leftValue current currentType) (rightValue current currentType))
+            ⟨leftValue, rightValue, hleftValue, hrightValue, rfl⟩ sizedFields runtimeType
           cases component
-          · change (leftValue sizedFields).typeCost
-              = (abstractLeft sizedFields).typeCost at hleftEq
-            change (rightValue sizedFields).typeCost
-              = (abstractRight sizedFields).typeCost at hrightEq
+          · change (leftValue sizedFields runtimeType).typeCost
+              = (abstractLeft sizedFields runtimeType).typeCost at hleftEq
+            change (rightValue sizedFields runtimeType).typeCost
+              = (abstractRight sizedFields runtimeType).typeCost at hrightEq
             simpa [CostComponent.get, Bound.add, hleftEq, hrightEq] using hbound.1
-          · change (leftValue sizedFields).fieldCost
-              = (abstractLeft sizedFields).fieldCost at hleftEq
-            change (rightValue sizedFields).fieldCost
-              = (abstractRight sizedFields).fieldCost at hrightEq
+          · change (leftValue sizedFields runtimeType).fieldCost
+              = (abstractLeft sizedFields runtimeType).fieldCost at hleftEq
+            change (rightValue sizedFields runtimeType).fieldCost
+              = (abstractRight sizedFields runtimeType).fieldCost at hrightEq
             simpa [CostComponent.get, Bound.add, hleftEq, hrightEq] using hbound.2
         exact ⟨componentBound .typeCost, componentBound .fieldCost⟩
     field_best := by
       intro group children abstractChildren hchildren
       refine ⟨?_, ?_, ?_⟩
       · rcases hchildren.feasible with ⟨child, hchild⟩
-        exact ⟨(fun sizedFields =>
-            groupCost schema model variableValues group child sizedFields),
+        exact ⟨(fun sizedFields runtimeType =>
+            groupCost schema model variableValues group child sizedFields runtimeType),
           ⟨child, hchild, rfl⟩⟩
-      · intro concrete hconcrete sizedFields
+      · intro concrete hconcrete sizedFields runtimeType
         rcases hconcrete with ⟨child, hchild, rfl⟩
         exact groupCost_mono schema model variableValues group child abstractChildren
-          (hchildren.sound child hchild) sizedFields
-      · intro candidate hcandidate sizedFields
+          (hchildren.sound child hchild) sizedFields runtimeType
+      · intro candidate hcandidate sizedFields runtimeType
         exact groupCost_best_le schema model variableValues group hchildren candidate
-          (fun child hchild current =>
+          (fun child hchild current currentType =>
             hcandidate
-              (fun fields =>
-                groupCost schema model variableValues group child fields)
-              ⟨child, hchild, rfl⟩ current)
-          sizedFields
+              (fun fields fieldType =>
+                groupCost schema model variableValues group child fields fieldType)
+              ⟨child, hchild, rfl⟩ current currentType)
+          sizedFields runtimeType
     join_best := by
       intro left right abstractLeft abstractRight hleft hright
       refine ⟨?_, ?_, ?_⟩
       · rcases hleft.feasible with ⟨concrete, hconcrete⟩
         exact ⟨concrete, Or.inl hconcrete⟩
-      · intro concrete hconcrete sizedFields
+      · intro concrete hconcrete sizedFields runtimeType
         cases hconcrete with
         | inl hleftConcrete =>
-            exact cost_le_trans (hleft.sound concrete hleftConcrete sizedFields)
+            exact cost_le_trans
+              (hleft.sound concrete hleftConcrete sizedFields runtimeType)
               (cost_le_max_left _ _)
         | inr hrightConcrete =>
-            exact cost_le_trans (hright.sound concrete hrightConcrete sizedFields)
+            exact cost_le_trans
+              (hright.sound concrete hrightConcrete sizedFields runtimeType)
               (cost_le_max_right _ _)
-      · intro candidate hcandidate sizedFields
+      · intro candidate hcandidate sizedFields runtimeType
         exact cost_max_le
           (hleft.least candidate (fun concrete hconcrete =>
-            hcandidate concrete (Or.inl hconcrete)) sizedFields)
+            hcandidate concrete (Or.inl hconcrete)) sizedFields runtimeType)
           (hright.least candidate (fun concrete hconcrete =>
-            hcandidate concrete (Or.inr hconcrete)) sizedFields)
+            hcandidate concrete (Or.inr hconcrete)) sizedFields runtimeType)
   }
 
 -- Public witness: the variable-aware exact static-cost summary is the pointwise least
@@ -1971,25 +2151,22 @@ theorem joinFactoringLaws (schema : Schema) (model : CostModel)
   unfold algebra
   exact {
     join_le := by
-      intro left right upper hleft hright sizedFields
-      exact cost_max_le (hleft sizedFields) (hright sizedFields)
+      intro left right upper hleft hright sizedFields runtimeType
+      exact cost_max_le (hleft sizedFields runtimeType) (hright sizedFields runtimeType)
     combine_join_le := by
-      intro left right other sizedFields
-      change Bound.add (Bound.max (left sizedFields) (right sizedFields))
-          (other sizedFields)
-        ≤ Bound.max (Bound.add (left sizedFields) (other sizedFields))
-            (Bound.add (right sizedFields) (other sizedFields))
+      intro left right other sizedFields runtimeType
+      change Bound.add
+          (Bound.max (left sizedFields runtimeType) (right sizedFields runtimeType))
+          (other sizedFields runtimeType)
+        ≤ Bound.max
+            (Bound.add (left sizedFields runtimeType) (other sizedFields runtimeType))
+            (Bound.add (right sizedFields runtimeType) (other sizedFields runtimeType))
       rw [cost_add_max_left]
       exact cost_le_refl _
     field_join_le := by
-      intro group left right sizedFields
-      change groupCost schema model variableValues group
-          (fun inherited => Bound.max (left inherited) (right inherited)) sizedFields
-        ≤ Bound.max
-            (groupCost schema model variableValues group left sizedFields)
-            (groupCost schema model variableValues group right sizedFields)
-      rw [groupCost_max]
-      exact cost_le_refl _
+      intro group left right sizedFields runtimeType
+      exact groupCost_join_le schema model variableValues group left right sizedFields
+        runtimeType
   }
 
 def soundness (schema : Schema) (model : CostModel)
@@ -2006,46 +2183,45 @@ def soundness (schema : Schema) (model : CostModel)
       intro concreteLeft abstractLeft concreteRight abstractRight hleft hright
       exact combine_bound hleft hright
     approximates_upward := by
-      intro concreteValue abstractLower abstractUpper hlower hle sizedFields hadmissible
-      exact actualCost_le_trans (hlower sizedFields hadmissible)
-        (bound_toCost_le_toCost (hle sizedFields))
+      intro concreteValue abstractLower abstractUpper hlower hle sizedFields runtimeType
+        hparents hadmissible
+      exact actualCost_le_trans (hlower sizedFields runtimeType hparents hadmissible)
+        (bound_toCost_le_toCost (hle sizedFields runtimeType))
+    object_sound := by
+      intro runtimeType fields abstractFields hparents hfields
+      exact object_bound schema model runtimeType fields abstractFields hparents hfields
     field_sound := by
-      intro group parentType field definition value children abstractChildren hrepresentative
-        hparent harguments hlookup _houtput _hdefinitions hchildren
-      intro inheritedSizedFields hadmissible
-      have hchildren' :
-          ResponseObservationBound children
-            (fun sizedFields =>
-              Bound.scale (actualInstanceCount value)
-                (abstractChildren sizedFields)) := by
-        intro sizedFields hchildrenAdmissible
-        exact actualCost_le_trans (hchildren sizedFields hchildrenAdmissible)
-          (bound_toCost_le_toCost
-            (foldChildSummaryForValue_le_scale schema model variableValues
-              abstractChildren value sizedFields))
+      intro group parentType field definition value abstractChildren hrepresentative
+        hparent harguments hlookup _houtput _hdefinitions hobjects hchildren
+      intro sizedFields runtimeType hparents hadmissible
+      have hruntimeType := fieldObservation_parentType schema model _ _ _ runtimeType
+        hparents
+      simp only [resolvedFieldProvenance] at hruntimeType
+      subst hruntimeType
       have hfield := responseFieldCost_le_fieldUseCostAtParentType schema model
-        variableValues parentType field definition value children abstractChildren
-        inheritedSizedFields hlookup hchildren' hadmissible
-      have hfield' :
-          ((concreteAlgebra schema model).field
-              (resolvedFieldProvenance schema variableValues parentType definition field)
-              value children).cost
-              inheritedSizedFields
-            ≤ (fieldUseCostAtParentTypeWithVariables schema model variableValues
-                parentType abstractChildren inheritedSizedFields field.fieldName
-                field.arguments).toCost := by
-        simpa [concreteAlgebra, responseFieldObservation,
-          fieldUseCostAtParentTypeWithVariables, hlookup]
-          using hfield
-      have hparentBound := fieldUseCostAtParentType_le_fieldUseCost schema model group
-        variableValues abstractChildren inheritedSizedFields parentType
-        field.fieldName field.arguments hparent
-      have hselectionBound := fieldUseCost_le_groupCost schema model variableValues group
-        abstractChildren inheritedSizedFields field.fieldName field.arguments
-        hrepresentative.1.symm harguments hrepresentative.2
-      exact actualCost_le_trans hfield'
-        (bound_toCost_le_toCost
-          (cost_le_trans hparentBound (by simpa [algebra] using hselectionBound)))
+        variableValues parentType field definition value abstractChildren sizedFields
+        hlookup hobjects hchildren hadmissible
+      have hgroup :
+          groupCost schema model variableValues group abstractChildren sizedFields
+              parentType
+            = fieldUseCostAtParentTypeWithVariables schema model variableValues
+                parentType abstractChildren sizedFields field.fieldName
+                field.arguments := by
+        rw [groupCost_of_mem schema model variableValues group abstractChildren
+          sizedFields hparent, hrepresentative.1]
+        exact fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent schema model
+          variableValues parentType abstractChildren sizedFields field.fieldName
+          harguments hrepresentative.2
+      change ((concreteAlgebra schema model).field
+            (resolvedFieldProvenance schema variableValues parentType definition field)
+            value (foldAnnotatedResponseValue (concreteAlgebra schema model) value)).cost
+            sizedFields
+          ≤ (groupCost schema model variableValues group abstractChildren sizedFields
+              parentType).toCost
+      rw [hgroup]
+      simpa [concreteAlgebra, responseFieldObservation,
+        fieldUseCostAtParentTypeWithVariables, hlookup]
+        using hfield
   }
 
 -- Proof-local explicit-fuel form of `AnalysisWithVariablesSound`.
@@ -2079,10 +2255,13 @@ theorem analysisWithVariablesSoundWithFuel
   have hcost := actualCost_le_staticBound schema model
     (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel source)
     ((TreeSummary.ExactCases.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation) [])
+      (algebra schema model) schema variableValues operation) [] schema.queryType)
     (executeQueryAnnotatedWithFuel_rootShape schema resolvers variableValues operation
       fuel source)
-    (hrefinement [] hadmissible)
+    (hrefinement [] schema.queryType
+      (executeQueryAnnotatedWithFuel_rootParentTypes schema model resolvers
+        variableValues operation fuel source)
+      hadmissible)
   simpa [ResponseWithinEstimatedSizes, actualCost, Internal.evaluateAnnotatedResponse,
     estimateOperationWithVariables, coercedVariableValues]
     using hcost
@@ -2096,6 +2275,144 @@ theorem analysisWithVariablesSound
     source hadmissible
 
 end ExactCases
+
+-----------------------------------------------------------------------------------------
+-- Syntactic factoring
+-----------------------------------------------------------------------------------------
+
+private theorem fieldUseCostAtParentTypeWithVariables_combine_le
+    (schema : Schema) (model : CostModel)
+    (hnonnegative : TypeCostsNonnegative schema model)
+    (variableValues : Execution.VariableValues) (parentType : Name)
+    (left right : Summary) (inheritedSizedFields : List SizedField)
+    (fieldName : Name) (arguments : List Argument)
+    : fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+        (fun sizedFields runtimeType =>
+          Bound.add (left sizedFields runtimeType) (right sizedFields runtimeType))
+        inheritedSizedFields fieldName arguments
+      ≤ Bound.add
+          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+            left inheritedSizedFields fieldName arguments)
+          (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+            right inheritedSizedFields fieldName arguments) := by
+  rcases fieldUseCostAtParentTypeWithVariables_shape schema model variableValues
+      parentType inheritedSizedFields fieldName arguments with hzero | ⟨outputType,
+        childContext, instanceCount, callCost, htransfer⟩
+  · rw [hzero, hzero left, hzero right]
+    exact cost_zero_le _
+  · rw [htransfer, htransfer left, htransfer right]
+    have hcombine := returnedCost_combine_le schema model hnonnegative outputType
+      (left childContext) (right childContext)
+    have houtput : 0 ≤ outputTypeCost schema model outputType :=
+      (hnonnegative outputType.namedType).1
+    apply transferBound_combine_le
+    · rw [returnedValueBound_typeCost]
+      exact Int.le_trans houtput (outputTypeCost_le_returnedTypeCost _ _ _ _)
+    · rw [returnedValueBound_typeCost]
+      exact Int.le_trans houtput (outputTypeCost_le_returnedTypeCost _ _ _ _)
+    · rw [returnedValueBound_typeCost, returnedValueBound_typeCost,
+        returnedValueBound_typeCost]
+      exact hcombine.1
+    · rw [returnedValueBound_fieldCost, returnedValueBound_fieldCost,
+        returnedValueBound_fieldCost]
+      exact hcombine.2
+
+private theorem representedGroup_eq_fieldUseCostAtParentType
+    (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (runtimeType : Name)
+    (field : Execution.ExecutableField)
+    (groups : List CollectedFieldGroup) (group : CollectedFieldGroup)
+    (abstractChild : Summary) (inheritedSizedFields : List SizedField)
+    (hgroup : group ∈ groups)
+    (hconditions
+      : TreeSummary.Syntactic.conditionsAllowGroupsAt variableValues runtimeType groups)
+    (hmatch : TreeSummary.Syntactic.groupsRepresentField groups field)
+    (hfieldArgumentsNodup : (field.arguments.map Argument.name).Nodup)
+    : groupCost schema model variableValues group abstractChild inheritedSizedFields
+        runtimeType
+      = fieldUseCostAtParentTypeWithVariables schema model variableValues runtimeType
+          abstractChild inheritedSizedFields field.fieldName field.arguments := by
+  rcases hmatch group hgroup with
+    ⟨hrepresentativeName, hrepresentativeArguments⟩
+  have hruntimeType : runtimeType ∈ group.condition.possibleTypes :=
+    List.contains_iff_mem.mp
+      (Bool.and_eq_true_iff.mp (hconditions group hgroup)).1
+  rw [groupCost_of_mem schema model variableValues group abstractChild
+    inheritedSizedFields hruntimeType, hrepresentativeName]
+  exact fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent schema model
+    variableValues runtimeType abstractChild inheritedSizedFields field.fieldName
+    hfieldArgumentsNodup hrepresentativeArguments
+
+private theorem representedGroups_capacity
+    (schema : Schema) (model : CostModel)
+    (hnonnegative : TypeCostsNonnegative schema model)
+    (variableValues : Execution.VariableValues) (runtimeType : Name)
+    (field : Execution.ExecutableField)
+    (groups : List CollectedFieldGroup)
+    (abstractChildren : CollectedFieldGroup -> Summary)
+    (inheritedSizedFields : List SizedField)
+    (hnonempty : groups ≠ [])
+    (hconditions
+      : TreeSummary.Syntactic.conditionsAllowGroupsAt variableValues runtimeType groups)
+    (hmatch : TreeSummary.Syntactic.groupsRepresentField groups field)
+    (hfieldArgumentsNodup : (field.arguments.map Argument.name).Nodup)
+    : fieldUseCostAtParentTypeWithVariables schema model variableValues runtimeType
+        (TreeSummary.Syntactic.foldChildSummaries
+          (algebra schema model variableValues) abstractChildren groups)
+        inheritedSizedFields field.fieldName field.arguments
+      ≤ (TreeSummary.Syntactic.foldFieldGroups (algebra schema model variableValues)
+          abstractChildren groups)
+          inheritedSizedFields runtimeType := by
+  induction groups with
+  | nil => contradiction
+  | cons group rest ih =>
+      have hgroup := representedGroup_eq_fieldUseCostAtParentType schema model
+        variableValues runtimeType field (group :: rest) group
+        (abstractChildren group) inheritedSizedFields (by simp) hconditions hmatch
+        hfieldArgumentsNodup
+      cases rest with
+      | nil =>
+          have hchildren :
+              TreeSummary.Syntactic.foldChildSummaries
+                  (algebra schema model variableValues) abstractChildren [group]
+                = abstractChildren group := by
+            funext sizedFields currentType
+            simp [TreeSummary.Syntactic.foldChildSummaries, algebra, cost_add_zero]
+          rw [hchildren]
+          change _ ≤ Bound.add
+              (groupCost schema model variableValues group (abstractChildren group)
+                inheritedSizedFields runtimeType)
+              Bound.zero
+          rw [cost_add_zero, hgroup]
+          exact cost_le_refl _
+      | cons next tail =>
+          have hrest := ih (by simp) (by
+            intro candidate hcandidate
+            exact hconditions candidate (by simp [hcandidate])) (by
+            intro candidate hcandidate
+            exact hmatch candidate (by simp [hcandidate]))
+          have hsplit := fieldUseCostAtParentTypeWithVariables_combine_le schema model
+            hnonnegative variableValues runtimeType
+            (abstractChildren group)
+            (TreeSummary.Syntactic.foldChildSummaries
+              (algebra schema model variableValues) abstractChildren (next :: tail))
+            inheritedSizedFields field.fieldName field.arguments
+          change fieldUseCostAtParentTypeWithVariables schema model variableValues
+              runtimeType
+              (fun sizedFields currentType =>
+                Bound.add (abstractChildren group sizedFields currentType)
+                  (TreeSummary.Syntactic.foldChildSummaries
+                    (algebra schema model variableValues) abstractChildren (next :: tail)
+                    sizedFields currentType))
+              inheritedSizedFields field.fieldName field.arguments
+            ≤ Bound.add
+                (groupCost schema model variableValues group (abstractChildren group)
+                  inheritedSizedFields runtimeType)
+                (TreeSummary.Syntactic.foldFieldGroups
+                  (algebra schema model variableValues) abstractChildren (next :: tail)
+                  inheritedSizedFields runtimeType)
+          rw [hgroup]
+          exact cost_le_trans hsplit (cost_add_le_add (cost_le_refl _) hrest)
 
 namespace Syntactic
 
@@ -2113,45 +2430,42 @@ def soundness (schema : Schema) (model : CostModel)
       intro concreteLeft abstractLeft concreteRight abstractRight hleft hright
       exact combine_bound hleft hright
     approximates_upward := by
-      intro concreteValue abstractLower abstractUpper hlower hle sizedFields hadmissible
-      exact actualCost_le_trans (hlower sizedFields hadmissible)
-        (bound_toCost_le_toCost (hle sizedFields))
+      intro concreteValue abstractLower abstractUpper hlower hle sizedFields runtimeType
+        hparents hadmissible
+      exact actualCost_le_trans (hlower sizedFields runtimeType hparents hadmissible)
+        (bound_toCost_le_toCost (hle sizedFields runtimeType))
+    object_sound := by
+      intro runtimeType fields abstractFields hparents hfields
+      exact object_bound schema model runtimeType fields abstractFields hparents hfields
     field_sound := by
-      intro parentType field definition value children groups abstractChildren hnonempty hmatch
-        hconditions _hdefinitions hargumentsNodup hlookup hchildren
-      intro inheritedSizedFields hadmissible
+      intro parentType field definition value groups abstractChildren hnonempty hmatch
+        hconditions _hdefinitions hargumentsNodup hlookup hobjects hchildren
+      intro sizedFields runtimeType hparents hadmissible
+      have hruntimeType := fieldObservation_parentType schema model _ _ _ runtimeType
+        hparents
+      simp only [resolvedFieldProvenance] at hruntimeType
+      subst hruntimeType
       let combinedChildren :=
         TreeSummary.Syntactic.foldChildSummaries
           (algebra schema model variableValues) abstractChildren groups
-      have hchildren' :
-          ResponseObservationBound children
-            (fun sizedFields =>
-              Bound.scale (actualInstanceCount value)
-                (combinedChildren sizedFields)) := by
-        intro sizedFields hchildrenAdmissible
-        exact actualCost_le_trans (hchildren sizedFields hchildrenAdmissible)
-          (bound_toCost_le_toCost
-            (foldChildSummaryForValue_le_scale schema model variableValues
-              combinedChildren value sizedFields))
       have hfield := responseFieldCost_le_fieldUseCostAtParentType schema model
-        variableValues parentType field definition value children combinedChildren
-        inheritedSizedFields hlookup hchildren' hadmissible
+        variableValues parentType field definition value combinedChildren sizedFields
+        hlookup hobjects hchildren hadmissible
       have hfield' :
           ((concreteAlgebra schema model).field
               (resolvedFieldProvenance schema variableValues parentType definition field)
-              value children).cost
-              inheritedSizedFields
+              value (foldAnnotatedResponseValue (concreteAlgebra schema model) value)).cost
+              sizedFields
             ≤ (fieldUseCostAtParentTypeWithVariables schema model variableValues
-                parentType combinedChildren inheritedSizedFields field.fieldName
+                parentType combinedChildren sizedFields field.fieldName
                 field.arguments).toCost := by
         simpa [concreteAlgebra, responseFieldObservation,
           fieldUseCostAtParentTypeWithVariables, hlookup]
           using hfield
       have hcapacity := representedGroups_capacity schema model hnonnegative variableValues
-        parentType field groups abstractChildren inheritedSizedFields hnonempty
+        parentType field groups abstractChildren sizedFields hnonempty
         hconditions hmatch hargumentsNodup
-      exact actualCost_le_trans hfield'
-        (bound_toCost_le_toCost (by simpa [combinedChildren, algebra] using hcapacity))
+      exact actualCost_le_trans hfield' (bound_toCost_le_toCost hcapacity)
   }
 
 -- Proof-local explicit-fuel form of `AnalysisWithVariablesSound`.
@@ -2187,10 +2501,13 @@ theorem analysisWithVariablesSoundWithFuel
   have hcost := actualCost_le_staticBound schema model
     (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel source)
     ((TreeSummary.Syntactic.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation) [])
+      (algebra schema model) schema variableValues operation) [] schema.queryType)
     (executeQueryAnnotatedWithFuel_rootShape schema resolvers variableValues operation
       fuel source)
-    (hrefinement [] hadmissible)
+    (hrefinement [] schema.queryType
+      (executeQueryAnnotatedWithFuel_rootParentTypes schema model resolvers
+        variableValues operation fuel source)
+      hadmissible)
   simpa [ResponseWithinEstimatedSizes, actualCost,
     Internal.evaluateAnnotatedResponse, Syntactic.estimateOperationWithVariables,
     coercedVariableValues] using hcost

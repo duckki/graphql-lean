@@ -165,21 +165,22 @@ def defaultTypeCost (typeDefinition : TypeDefinition) : Nat :=
   | .customScalar _scalar => 0
   | .enum _enumType => 0
 
+-- The weight of one returned object of runtime type `typeName`: its modeled signed
+-- `@cost` value, or IBM's composite default of one.
+def objectTypeCost (model : CostModel) (typeName : Name) : Int :=
+  (model.cost (.typeDefinition typeName)).getD 1
+
 -- Object, scalar, and enum weights use the modeled signed `@cost` value when present.
--- Abstract return types use the maximum possible concrete-object weight, as required
--- for a static upper bound. In particular, the maximum is not seeded with zero: a set
--- of exclusively negative possible-type weights remains negative.
+-- An abstract type's own weight is the maximum possible concrete-object weight. Static
+-- bounds charge returned objects per runtime type, so this only seeds them. The maximum
+-- is not seeded with zero: exclusively negative possible-type weights remain negative.
 def namedTypeCost (schema : Schema) (model : CostModel) (typeName : Name) : Int :=
   match schema.lookupType typeName with
   | none => 0
   | some (.interface _interfaceType)
   | some (.union _unionType) =>
       let possibleTypes := schema.getPossibleTypes typeName
-      (possibleTypes.map
-        fun objectName =>
-          (model.cost (.typeDefinition objectName)).getD 1)
-      |>.max?
-      |>.getD 1
+      (possibleTypes.map (objectTypeCost model)) |>.max? |>.getD 1
   | some typeDefinition =>
       match model.cost (.typeDefinition typeName) with
       | some weight => weight
@@ -190,10 +191,11 @@ def outputTypeCost (schema : Schema) (model : CostModel) (outputType : TypeRef) 
 
 -- The syntactic backend factors common field transfers. That transformation duplicates
 -- return-type contributions and is order-preserving only when type costs are
--- nonnegative. Negative argument and input-field weights do not affect this predicate:
--- they are already combined and clamped at the field-call boundary.
+-- nonnegative: both named-type weights and the weights charged to returned objects.
+-- Negative argument and input-field weights do not affect this predicate: they are
+-- already combined and clamped at the field-call boundary.
 def TypeCostsNonnegative (schema : Schema) (model : CostModel) : Prop :=
-  ∀ typeName, 0 ≤ namedTypeCost schema model typeName
+  ∀ typeName, 0 ≤ namedTypeCost schema model typeName ∧ 0 ≤ objectTypeCost model typeName
 
 def defaultFieldWeight (schema : Schema) (outputType : TypeRef) : Nat :=
   match schema.lookupType outputType.namedType with
@@ -348,12 +350,15 @@ structure SizedField where
   size : Nat
 deriving Repr
 
-/-- A cost bound parameterized by inherited direct-child size information. -/
-abbrev Summary := List SizedField -> Bound
+/-- A cost bound parameterized by inherited direct-child size information and indexed by
+the runtime object type whose fields it covers. Sibling fields add their bounds for the
+same runtime type, so a returned object is charged the sum for its own type rather than
+a sum of per-field maxima over all possible types. -/
+abbrev Summary := List SizedField -> Name -> Bound
 
 /-- Pointwise order on synthesized static-cost summaries. -/
 def SummaryBound (lower upper : Summary) : Prop :=
-  ∀ sizedFields, lower sizedFields ≤ upper sizedFields
+  ∀ sizedFields runtimeType, lower sizedFields runtimeType ≤ upper sizedFields runtimeType
 
 namespace Internal
 
@@ -416,7 +421,46 @@ def fieldCallCost (schema : Schema) (model : CostModel)
     : Nat :=
   (fieldCallWeight schema model coordinate definition arguments).toNat
 
--- Low-level field transfer over the already-coerced resolver argument map.
+-- `(schema.getPossibleTypes typeName, namedTypeCost schema model typeName)` from one
+-- type lookup.
+def possibleTypesAndCost (schema : Schema) (model : CostModel) (typeName : Name)
+    : ObjectTypeNames × Int :=
+  match schema.lookupType typeName with
+  | none => ([], 0)
+  | some (.object objectType) => ([objectType.name], objectTypeCost model typeName)
+  | some (.interface interfaceType) =>
+      let possibleTypes := schema.objectTypesImplementingInterface interfaceType.name
+      (possibleTypes, (possibleTypes.map (objectTypeCost model)).max?.getD 1)
+  | some (.union unionType) =>
+      (unionType.members, (unionType.members.map (objectTypeCost model)).max?.getD 1)
+  | some typeDefinition =>
+      (
+        [],
+        match model.cost (.typeDefinition typeName) with
+        | some weight => weight
+        | none => Int.ofNat (defaultTypeCost typeDefinition)
+      )
+
+-- The most expensive single value one field occurrence can return. A leaf value costs
+-- the declared output type's weight. An object of runtime type `u` costs `u`'s weight
+-- plus the child bound for `u`; each possible type's child bound is read once.
+def returnedValueBound (schema : Schema) (model : CostModel) (outputType : TypeRef)
+    (childCost : Name -> Bound)
+    : Cost :=
+  let (possibleTypes, outputCost) :=
+    possibleTypesAndCost schema model outputType.namedType
+  possibleTypes.foldl
+    (fun bound runtimeType =>
+      let child := childCost runtimeType
+      {
+        typeCost :=
+          max bound.typeCost (objectTypeCost model runtimeType + Int.ofNat child.typeCost)
+        fieldCost := max bound.fieldCost child.fieldCost
+      })
+    { typeCost := outputCost, fieldCost := 0 }
+
+-- Low-level field transfer over the already-coerced resolver argument map, for one
+-- parent runtime type.
 def fieldUseCostAtParentType (schema : Schema) (model : CostModel)
     (parentType : Name)
     (childSummary : Summary) (inheritedSizedFields : List SizedField)
@@ -424,21 +468,20 @@ def fieldUseCostAtParentType (schema : Schema) (model : CostModel)
     : Bound :=
   let coordinate := fieldCoordinate parentType fieldName
   match schema.lookupField parentType fieldName with
-  | none => childSummary []
+  | none => .zero
   | some definition =>
       let expectedSize := expectedListSize? model coordinate arguments
-      let childCost := childSummary (childSizedFields model coordinate expectedSize)
+      let returned :=
+        returnedValueBound schema model definition.outputType
+          (childSummary (childSizedFields model coordinate expectedSize))
       let instanceCount :=
         staticInstanceCount model coordinate fieldName definition expectedSize
           inheritedSizedFields
       {
-        typeCost :=
-          (Int.ofNat instanceCount
-            * (outputTypeCost schema model definition.outputType
-                + Int.ofNat childCost.typeCost)).toNat
+        typeCost := (Int.ofNat instanceCount * returned.typeCost).toNat
         fieldCost :=
           fieldCallCost schema model coordinate definition arguments
-          + instanceCount * childCost.fieldCost
+          + instanceCount * returned.fieldCost
       }
 
 -- Request-aware entry to one parent-type transfer. Argument coercion happens exactly
@@ -450,7 +493,7 @@ def fieldUseCostAtParentTypeWithVariables (schema : Schema) (model : CostModel)
     (fieldName : Name) (arguments : List Argument)
     : Bound :=
   match schema.lookupField parentType fieldName with
-  | none => childSummary []
+  | none => .zero
   | some definition =>
       fieldUseCostAtParentType schema model parentType childSummary
         inheritedSizedFields fieldName
@@ -458,45 +501,47 @@ def fieldUseCostAtParentTypeWithVariables (schema : Schema) (model : CostModel)
           (Execution.coerceArgumentValues schema variableValues definition.arguments
             arguments))
 
--- A condition group can denote any of its possible runtime object parents. Static
--- analysis takes their maximum; concrete execution selects exactly one of them.
-def fieldUseCost (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
-    (childSummary : Summary) (inheritedSizedFields : List SizedField)
-    (fieldName : Name) (arguments : List Argument)
-    : Bound :=
-  group.condition.possibleTypes.foldl
-    (fun cost parentType =>
-      Bound.max cost
-        (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
-          childSummary inheritedSizedFields fieldName arguments))
-    .zero
-
+-- A condition group contributes at each of its possible runtime object parents, and at
+-- no other runtime type; concrete execution selects exactly one parent.
 def groupCost (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
     (childSummary : Summary) (inheritedSizedFields : List SizedField)
+    (parentType : Name)
     : Bound :=
-  fieldUseCost schema model variableValues group childSummary inheritedSizedFields
-    group.representativeField.fieldName group.representativeField.arguments
+  if group.condition.possibleTypes.contains parentType then
+    fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+      childSummary inheritedSizedFields group.representativeField.fieldName
+      group.representativeField.arguments
+  else
+    .zero
 
 end Internal
 
 /-- The synthesized summary is a function of inherited, already-resolved `sizedFields`
 metadata. This lets a bottom-up fold apply a parent field's list-size annotation to a
-selected direct-child list. -/
+selected direct-child list. It is also indexed by the parent runtime type: `combine` and
+`join` act separately at each type, and a field transfer takes its maximum over the
+returned value's possible types only after siblings have been added. `object` reads one
+returned object's entry; only proofs replay it. -/
 def algebra (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues)
     : Algebra :=
   {
     Summary := Summary
-    empty := fun _sizedFields => .zero
+    empty := fun _sizedFields _parentType => .zero
     field :=
-      fun group childSummary sizedFields =>
+      fun group childSummary sizedFields parentType =>
         Internal.groupCost schema model variableValues group childSummary sizedFields
+          parentType
     combine :=
-      fun left right sizedFields => Bound.add (left sizedFields) (right sizedFields)
+      fun left right sizedFields parentType =>
+        Bound.add (left sizedFields parentType) (right sizedFields parentType)
     join :=
-      fun left right sizedFields => Bound.max (left sizedFields) (right sizedFields)
+      fun left right sizedFields parentType =>
+        Bound.max (left sizedFields parentType) (right sizedFields parentType)
+    object :=
+      fun runtimeType childSummary sizedFields _parentType =>
+        childSummary sizedFields runtimeType
   }
 
 -----------------------------------------------------------------------------------------
@@ -505,14 +550,16 @@ def algebra (schema : Schema) (model : CostModel)
 
 namespace ExactCases
 
-/-- Exact-case estimate after applying operation-variable defaults and supplied values. -/
+/-- Exact-case estimate after applying operation-variable defaults and supplied values.
+A `@skip` or `@include` condition that does not resolve to a Boolean is false, as in
+execution. -/
 def estimateOperationWithVariables (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Cost :=
   let selectionCost :=
     (TreeSummary.ExactCases.summarizeOperationWithVariables
       (algebra schema model) schema variableValues operation)
-      []
+      [] schema.queryType
   {
     typeCost :=
       max 0
@@ -524,14 +571,16 @@ end ExactCases
 
 namespace Syntactic
 
-/-- Fast syntactic estimate after applying defaults and supplied variable values. -/
+/-- Fast syntactic estimate after applying defaults and supplied variable values. A
+`@skip` or `@include` condition that does not resolve to a Boolean stays unknown, and
+both of its branches are joined. -/
 def estimateOperationWithVariables (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Cost :=
   let selectionCost :=
     (TreeSummary.Syntactic.summarizeOperationWithVariables
       (algebra schema model) schema variableValues operation)
-      []
+      [] schema.queryType
   {
     typeCost :=
       max 0
@@ -565,15 +614,18 @@ end
 
 -- The concrete value produced after one response boundary has been observed. It carries
 -- both IBM actual costs and the response-list bound needed to relate actual
--- cardinalities to static estimates.
+-- cardinalities to static estimates. `parentTypes` lists the parent runtime types of the
+-- response fields folded directly into it; closing a returned object clears it.
 structure ResponseObservation where
   cost : List SizedField -> Cost
   admissible : List SizedField -> Prop
+  parentTypes : List Name
 
 def ResponseObservation.empty : ResponseObservation :=
   {
     cost := fun _sizedFields => .zero
     admissible := fun _sizedFields => True
+    parentTypes := []
   }
 
 def ResponseObservation.combine (left right : ResponseObservation)
@@ -583,16 +635,21 @@ def ResponseObservation.combine (left right : ResponseObservation)
     admissible :=
       fun sizedFields =>
         left.admissible sizedFields ∧ right.admissible sizedFields
+    parentTypes := left.parentTypes ++ right.parentTypes
   }
 
--- Exact type cost contributed by the completed value. Child field costs are synthesized
--- separately by the concrete response algebra.
+def ResponseObservation.close (observation : ResponseObservation) : ResponseObservation :=
+  { observation with parentTypes := [] }
+
+-- Exact type cost contributed by the completed value: a leaf value pays its declared
+-- type's weight and an object pays its runtime type's weight. Child field costs are
+-- synthesized separately by the concrete response algebra.
 mutual
   def responseValueTypeCost (schema : Schema) (model : CostModel) (outputType : TypeRef)
       : AnnotatedResponseValue -> Int
     | .null => 0
     | .scalar _value => outputTypeCost schema model outputType
-    | .object _runtimeType _fields => outputTypeCost schema model outputType
+    | .object runtimeType _fields => objectTypeCost model runtimeType
     | .list values =>
         responseValuesTypeCost schema model outputType values
 
@@ -632,11 +689,10 @@ def responseFieldCost (schema : Schema) (model : CostModel)
             typeCost := outputTypeCost schema model schemaDefinition.outputType
             fieldCost := callWeight.toNat
           }
-      | .object _runtimeType _fields =>
+      | .object runtimeType _fields =>
           {
             typeCost :=
-              outputTypeCost schema model schemaDefinition.outputType
-              + (children.cost childContext).typeCost
+              objectTypeCost model runtimeType + (children.cost childContext).typeCost
             fieldCost := callWeight.toNat + (children.cost childContext).fieldCost
           }
 
@@ -667,6 +723,7 @@ def responseFieldObservation (schema : Schema) (model : CostModel)
     admissible :=
       fun sizedFields =>
         responseFieldAdmissible schema model definition value children sizedFields
+    parentTypes := [definition.parentType]
   }
 
 end Internal
@@ -678,6 +735,7 @@ def concreteAlgebra (schema : Schema) (model : CostModel) : ConcreteAlgebra :=
     empty := .empty
     combine := Internal.ResponseObservation.combine
     field := Internal.responseFieldObservation schema model
+    object := fun _runtimeType observation => observation.close
   }
 
 namespace Internal
@@ -773,14 +831,16 @@ def outcomeSemantics (schema : Schema) (model : CostModel)
     : TreeSummary.ExactCases.OutcomeSemantics :=
   {
     Summary := Summary
-    empty := fun _sizedFields => .zero
+    empty := fun _sizedFields _parentType => .zero
     combine :=
-      fun left right sizedFields => Bound.add (left sizedFields) (right sizedFields)
+      fun left right sizedFields parentType =>
+        Bound.add (left sizedFields parentType) (right sizedFields parentType)
     fieldOutcomes :=
       fun group childSummary =>
         OutcomeSet.singleton
-          (fun sizedFields =>
-            Internal.groupCost schema model variableValues group childSummary sizedFields)
+          (fun sizedFields parentType =>
+            Internal.groupCost schema model variableValues group childSummary sizedFields
+              parentType)
   }
 
 /-- The variable-aware exact-case summary is the pointwise least bound of its recursively

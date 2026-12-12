@@ -169,6 +169,8 @@ theorem responseValueSize_toResponseValue (schema : Schema)
 theorem actualSize_toResponse_eq_annotatedSize
     (schema : Schema) (response : AnnotatedResponse)
     : actualSize response.toResponse = annotatedSize schema response := by
+  unfold annotatedSize MaxResponseSize.foldAnnotatedResponse
+  rw [foldAnnotatedResponse_eq_of_object_id _ (fun _runtimeType _summary => rfl)]
   exact responseValueSize_toResponseValue schema response.data
 
 private def annotatedFieldsResultAdmissible (schema : Schema) (listSize : Nat)
@@ -731,7 +733,7 @@ mutual
     | scalar value =>
         simp [foldChildSummaryForValue, responseValueChildMultiplicity, algebra]
     | object runtimeType fields =>
-        simp [foldChildSummaryForValue, responseValueChildMultiplicity]
+        simp [foldChildSummaryForValue, responseValueChildMultiplicity, algebra]
     | list values =>
         exact foldChildSummaryForValues_le_mul schema listSize childSummary values
 
@@ -917,8 +919,10 @@ def soundness (schema : Schema) (listSize : Nat)
       intro concreteValue abstractLower abstractUpper hlower hle hadmissible
       exact Nat.le_trans (hlower hadmissible) hle
     field_sound := by
-      intro group parentType _field schemaDefinition value children abstractChildren
-        _hrepresentative _hparent _harguments hlookup houtput hcompatible hchildren
+      intro group parentType _field schemaDefinition value abstractChildren
+        _hrepresentative _hparent _harguments hlookup houtput hcompatible _hobjects hchildren
+      generalize foldAnnotatedResponseValue (concreteAlgebra schema) value = children
+        at hchildren ⊢
       intro hadmissible
       have hadmissible' :
           responseValueChildMultiplicity value
@@ -1003,8 +1007,10 @@ def soundness (schema : Schema) (listSize : Nat)
       intro concreteValue abstractLower abstractUpper hlower hle hadmissible
       exact Nat.le_trans (hlower hadmissible) hle
     field_sound := by
-      intro parentType field definition value children groups abstractChildren hnonempty hmatch
-        hconditions hdefinitions _harguments hlookup hchildren
+      intro parentType field definition value groups abstractChildren hnonempty hmatch
+        hconditions hdefinitions _harguments hlookup _hobjects hchildren
+      generalize foldAnnotatedResponseValue (concreteAlgebra schema) value = children
+        at hchildren ⊢
       intro hadmissible
       have hadmissible' :
           responseValueChildMultiplicity value
@@ -1071,7 +1077,7 @@ theorem executeQueryAnnotatedWithFuel_responseWithinListSize
   | false =>
       simp [ResponseWithinListSize, MaxResponseSize.foldAnnotatedResponse,
         TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hroot,
-        foldAnnotatedResponseValue, concreteAlgebra, ResponseObservation.empty]
+        foldAnnotatedResponseValue, ResponseObservation.empty]
   | true =>
       cases hresult
             : executeQueryAnnotatedCollectedFields schema resolvers
@@ -1080,7 +1086,7 @@ theorem executeQueryAnnotatedWithFuel_responseWithinListSize
           simp [ResponseWithinListSize, MaxResponseSize.foldAnnotatedResponse,
             TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hroot,
             coercedVariableValues, groups, hresult, foldAnnotatedResponseValue,
-            concreteAlgebra, ResponseObservation.empty]
+            ResponseObservation.empty]
       | ok completed =>
           rcases completed with ⟨fields, errors⟩
           rw [hresult] at hfields

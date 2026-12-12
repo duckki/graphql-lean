@@ -9,9 +9,11 @@ This file records external GraphQL formalization references for the Lean develop
   and Query Response Analysis.
 
 `GraphQL.Theories.TreeSummary.StaticCost` follows this specification's separate type
-and field costs, default weights, signed input adjustments, abstract-type maximum, and
-list-size precedence. The Lean model uses integral weights and requires a configured
-finite fallback where the IBM specification would leave a list unbounded. See
+and field costs, default weights, signed input adjustments, and list-size precedence.
+It bounds abstract types per possible object type rather than with the specification's
+separate maxima, which is never looser. The Lean model uses integral weights and
+requires a configured finite fallback where the IBM specification would leave a list
+unbounded. See
 [`static-cost.md`](theories/static-cost.md) for the exact scoped boundary.
 
 ## GraphCoQL
