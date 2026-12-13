@@ -306,5 +306,66 @@ includes IBM's published static and query-response examples, assumed and
 argument-derived list sizes, schema and operation defaults, nested weighted-input
 defaults, undefined-versus-null input behavior, direct `sizedFields` transfer, signed
 input costs, collected-field deduplication, per-runtime-type sibling and abstract-return
-bounds, the backends' treatment of an unresolved condition variable, and
-execution-derived actual costs.
+bounds, the backends' treatment of an unresolved condition variable, execution-derived
+actual costs, and query pairs related by inclusion, including the region-splitting pair
+described under [Monotonicity under inclusion](#monotonicity-under-inclusion).
+
+## Monotonicity under inclusion
+
+`ExactCases.EstimateMonotoneUnderInclusion` states that selecting more response paths
+never lowers the exact-case estimate:
+
+```lean
+schemaWellFormed schema
+→ ∀ variableValues operation larger,
+    operationDefinitionValid schema operation
+    → operationDefinitionValid schema larger
+    → QueryInclusion.includes schema larger operation
+    → ExactCases.estimateOperationWithVariables schema model variableValues operation
+      ≤ ExactCases.estimateOperationWithVariables schema model variableValues larger
+```
+
+[Query inclusion](query-inclusion.md) compares selected response paths under every
+Boolean assignment, and requires variables defined by both queries to have the same
+type and default. The theorem witness is `ExactCases.estimateMonotoneUnderInclusion`
+in `Proofs.GraphQL.Theories.TreeSummary.StaticCost.Monotonicity`.
+
+No normal-form premise is needed. Because summaries are indexed by runtime type, the
+estimate depends only on the fields collected at each runtime object, and two queries
+selecting the same paths get the same estimate however their fragments split the type
+regions. Charging each field its maximum over a region before adding siblings did not
+have this property: `media { preview stream }` was estimated at field cost 21 and the
+equivalent `media { ... on Movie { preview stream } ... on Song { preview stream } }` at
+12.
+
+The proof relies on three properties of the exact-case estimator:
+
+- a request settles every `@skip` and `@include` condition, as in execution, so both
+  queries are estimated under one Boolean assignment of the variables they share;
+- each field's cost depends only on its parent runtime type, field, arguments, inherited
+  list size, and children, all of which a matching path step fixes;
+- every field contributes a nonnegative bound, so extra fields cannot lower the sum,
+  even with negative type weights.
+
+It compares the two estimates at the query type in three steps:
+
+- each operation's summary is bounded by its runtime case at the query type, the
+  exact-case evaluation restricted to one runtime object;
+- the smaller operation's runtime case is bounded by the larger one's, by induction on
+  response depth. At each level, every collected field group of the smaller operation
+  has a matching group of the larger one under the same response name, because a
+  one-step path selected by the smaller operation is selected by the larger. The two
+  groups have equivalent arguments, so the field costs differ only through their
+  children, which are compared at each possible type of the field's return type;
+- the larger operation's runtime case is bounded by its summary.
+
+Inclusion is stated for Boolean assignments, while the estimate reads variable values.
+The proof builds the assignment that gives each condition variable the value the
+request settles it to, so the paths the smaller operation selects under the request
+are paths it selects under that assignment, and likewise for the larger operation.
+
+It is stated for ExactCases only. Syntactic joins both branches of an unresolved
+condition and keeps response-name pieces from separate syntax nodes apart, so its
+estimate is not a function of the selected paths alone. Monotonicity of the actual cost
+is out of scope: a null in a non-null field propagates to its nullable parent and drops
+siblings.

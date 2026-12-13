@@ -60,7 +60,7 @@ theorem responseWithinListSizeSmoke
   simp [ResponseWithinListSize,
     GraphQL.TreeSummary.MaxResponseSize.foldAnnotatedResponse,
     smokeAnnotatedResponse,
-    concreteAlgebra, responseFieldObservation, listMultiplier,
+    responseFieldObservation, listMultiplier,
     responseValueChildMultiplicity, ResponseObservation.empty,
     ResponseObservation.combine, TreeSummary.foldAnnotatedResponse,
     foldAnnotatedResponseValue, foldAnnotatedResponseFields,

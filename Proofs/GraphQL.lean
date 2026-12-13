@@ -27,6 +27,7 @@ import Proofs.GraphQL.Theories.TreeSummary.PossibleTypeRegions
 import Proofs.GraphQL.Theories.TreeSummary.ExactCases
 import Proofs.GraphQL.Theories.TreeSummary.ExactCasesOptimality
 import Proofs.GraphQL.Theories.TreeSummary.StaticCost
+import Proofs.GraphQL.Theories.TreeSummary.StaticCost.Monotonicity
 import Proofs.GraphQL.Theories.TreeSummary.MaxResponseSize
 import Proofs.GraphQL.Theories.ResponsePath
 import Proofs.GraphQL.Theories.QueryInclusion

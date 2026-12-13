@@ -424,7 +424,7 @@ theorem selectionBooleanVariable_mem_selectionVariables
     hvariable
 
 mutual
-  private theorem collectSelection_executableFieldVariables
+  theorem collectSelection_executableFieldVariables
       (schema : Schema) (variableValues : VariableValues)
       (parentType : Name) (source : ResolverValue ObjectRef)
       (selection : Selection)
@@ -482,7 +482,7 @@ mutual
                   (collectFields_executableFieldVariables schema variableValues
                     parentType source selectionSet field hfield' variableName hvariable)
 
-  private theorem collectFields_executableFieldVariables
+  theorem collectFields_executableFieldVariables
       (schema : Schema) (variableValues : VariableValues)
       (parentType : Name) (source : ResolverValue ObjectRef)
       : ∀ selectionSet field,

@@ -507,8 +507,9 @@ See [Static Cost Analysis](static-cost.md) for the model and cost rule.
   response folds, `ConcreteAlgebra`, and the soundness core shared by both backends.
 - `GraphQL/Theories/TreeSummary/ExactCasesOptimality.lean`: independent cursor and
   case-forest outcome semantics plus public least-bound contracts.
-- `GraphQL/Theories/TreeSummary/StaticCost.lean`: external cost/list-size model and IBM
-  static/query-response cost analyses.
+- `GraphQL/Theories/TreeSummary/StaticCost.lean`: external cost/list-size model, IBM
+  static/query-response cost analyses, and the statement that the exact-case estimate is
+  monotone under query inclusion.
 - `GraphQL/Theories/TreeSummary/MaxResponseSize.lean`: both response-size entry points.
 - `GraphQL/Theories/SelectionConditions.lean`: the shared Boolean/type condition algebra
   and tree-free conditioned-field extraction.
@@ -551,5 +552,7 @@ See [Static Cost Analysis](static-cost.md) for the model and cost rule.
   facade.
 - `Proofs/GraphQL/Theories/TreeSummary/StaticCost.lean`: local cost-algebra
   soundness, optimality, and analysis witnesses.
+- `Proofs/GraphQL/Theories/TreeSummary/StaticCost/Monotonicity.lean`: the witness that
+  the exact-case estimate is monotone under query inclusion.
 - `Proofs/GraphQL/Theories/TreeSummary/MaxResponseSize.lean`: response-size
   soundness, optimality, and analysis witnesses.

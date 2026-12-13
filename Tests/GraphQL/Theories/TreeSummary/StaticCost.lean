@@ -1,6 +1,7 @@
 import GraphQL.Theories.TreeSummary.StaticCost
 import Proofs.GraphQL.Theories.TreeSummary.AnnotationErasure
 import Proofs.GraphQL.Theories.TreeSummary.StaticCost
+import Proofs.GraphQL.Theories.TreeSummary.StaticCost.Monotonicity
 
 namespace GraphQL
 namespace Tests
@@ -1068,10 +1069,70 @@ theorem missingConditionVariableRegression
         = { typeCost := 2, fieldCost := 12 } := by
   native_decide
 
+def mediaSplitOperation : Operation :=
+  operation
+    [field "media" []
+      [
+        .inlineFragment (some "Movie") [] [field "preview", field "stream"],
+        .inlineFragment (some "Song") [] [field "preview", field "stream"]
+      ]]
+
+-- Splitting `Media` into object fragments selects the same response paths, so the two
+-- queries include each other and must get equal estimates. Charging each field its
+-- maximum over the type region before adding siblings gave 21 for `mediaOperation` and
+-- 12 for this split, which broke monotonicity without a normal-form premise.
+theorem splitTypeRegionMutualInclusionRegression
+    : QueryInclusion.includesBool mediaSchema mediaSplitOperation mediaOperation = true
+      ∧ QueryInclusion.includesBool mediaSchema mediaOperation mediaSplitOperation = true
+      ∧ estimateOperationWithVariables mediaSchema mediaCostModel [] mediaOperation
+        = { typeCost := 2, fieldCost := 12 }
+      ∧ estimateOperationWithVariables mediaSchema mediaCostModel [] mediaSplitOperation
+        = { typeCost := 2, fieldCost := 12 } := by
+  native_decide
+
+def bookTitleOperation : Operation :=
+  operation [field "book" [] [field "title"]]
+
+def conditionalAuthorOperation : Operation :=
+  {
+    variableDefinitions := [{ name := "withAuthor", typeRef := .named "Boolean" }]
+    selectionSet :=
+      [field "book" []
+        [
+          field "title",
+          .field "author" "author" [] [.include (.variable "withAuthor")] [field "name"]
+        ]]
+  }
+
+-- A conditional addition includes the original query under every assignment, but not
+-- conversely. The request decides the condition for the estimate: missing selects false,
+-- as in execution, and leaves the estimate unchanged; true adds the author.
+theorem conditionalAdditionInclusionRegression
+    : QueryInclusion.includesBool staticCostSchema conditionalAuthorOperation
+          bookTitleOperation
+        = true
+      ∧ QueryInclusion.includesBool staticCostSchema bookTitleOperation
+          conditionalAuthorOperation
+        = false
+      ∧ estimateOperationWithVariables staticCostSchema staticCostModel []
+          bookTitleOperation
+        = { typeCost := 2, fieldCost := 1 }
+      ∧ estimateOperationWithVariables staticCostSchema staticCostModel []
+          conditionalAuthorOperation
+        = { typeCost := 2, fieldCost := 1 }
+      ∧ estimateOperationWithVariables staticCostSchema staticCostModel
+          [("withAuthor", .boolean true)] conditionalAuthorOperation
+        = { typeCost := 3, fieldCost := 2 } := by
+  native_decide
+
 theorem analysisWithVariablesOptimalApiSmoke (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : ExactCases.AnalysisWithVariablesOptimal schema model variableValues operation :=
   ExactCases.analysisWithVariablesOptimal schema model variableValues operation
+
+theorem estimateMonotoneUnderInclusionApiSmoke (schema : Schema) (model : CostModel)
+    : ExactCases.EstimateMonotoneUnderInclusion schema model :=
+  ExactCases.estimateMonotoneUnderInclusion schema model
 
 end StaticCost
 end TreeSummary

@@ -3,6 +3,7 @@ import GraphQL.Theories.TreeSummary.ExactCasesOptimality
 import GraphQL.Theories.TreeSummary.Syntactic
 import GraphQL.SchemaWellFormedness
 import GraphQL.Validation
+import GraphQL.Theories.QueryInclusion
 
 /-! Static analysis for the IBM GraphQL Cost Directives specification.
 
@@ -856,6 +857,36 @@ def AnalysisWithVariablesOptimal (schema : Schema) (model : CostModel)
       schema variableValues operation)
     (TreeSummary.ExactCases.summarizeOperationWithVariables
       (algebra schema model) schema variableValues operation)
+
+end ExactCases
+
+-----------------------------------------------------------------------------------------
+-- Monotonicity of estimate
+-----------------------------------------------------------------------------------------
+
+namespace ExactCases
+
+/-- Selecting more response paths never lowers the exact-case estimate. `larger` includes
+`operation` (`QueryInclusion.includes`) when, under every Boolean assignment of the
+variables either query branches on, `larger` selects every response path `operation`
+selects, with the same field and equivalent argument syntax at each step, and the
+variables both queries define have the same type and default. Both queries are estimated
+for the same request, and signed type weights are allowed.
+
+Neither query needs to be in normal form: summaries are indexed by the parent runtime
+type, so the estimate depends only on the fields collected at each runtime object, which
+is what inclusion compares path by path. The request settles every `@skip` and `@include`
+condition for both queries the same way, since a variable both use has one definition
+and the exact-case estimator, like execution, treats a value that is not a Boolean as
+false. Its theorem witness is `ExactCases.estimateMonotoneUnderInclusion`. -/
+def EstimateMonotoneUnderInclusion (schema : Schema) (model : CostModel) : Prop :=
+  SchemaWellFormedness.schemaWellFormed schema
+  -> ∀ (variableValues : Execution.VariableValues) (operation larger : Operation),
+      Validation.operationDefinitionValid schema operation
+      -> Validation.operationDefinitionValid schema larger
+      -> QueryInclusion.includes schema larger operation
+      -> estimateOperationWithVariables schema model variableValues operation
+          ≤ estimateOperationWithVariables schema model variableValues larger
 
 end ExactCases
 

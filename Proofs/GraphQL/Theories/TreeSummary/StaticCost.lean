@@ -625,38 +625,43 @@ private theorem fieldUseCostAtParentType_eq_of_argumentsEquivalent
       unfold fieldCallCost
       rw [hweight]
 
-private theorem fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent
+/-- Field-use costs agree when the two argument coercions are equivalent, even under
+different variable values and argument syntax. -/
+theorem fieldUseCostAtParentTypeWithVariables_eq_of_coercionEquivalent
     (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (parentType : Name)
+    (leftValues rightValues : Execution.VariableValues) (parentType : Name)
     (childSummary : Summary) (inheritedSizedFields : List SizedField)
     (fieldName : Name) {left right : List Argument}
-    (hright : (right.map Argument.name).Nodup)
-    (hequivalent : Argument.argumentsEquivalent left right)
-    : fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+    (hcoercion
+      : ∀ definition,
+          schema.lookupField parentType fieldName = some definition
+          -> Execution.ArgumentCoercionResult.equivalent
+              (Execution.coerceArgumentValues schema leftValues definition.arguments left)
+              (Execution.coerceArgumentValues schema rightValues definition.arguments
+                right))
+    : fieldUseCostAtParentTypeWithVariables schema model leftValues parentType
         childSummary inheritedSizedFields fieldName left
-      = fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+      = fieldUseCostAtParentTypeWithVariables schema model rightValues parentType
           childSummary inheritedSizedFields fieldName right := by
   unfold fieldUseCostAtParentTypeWithVariables
   cases hlookup : schema.lookupField parentType fieldName with
   | none => rfl
   | some definition =>
-      have hcoercion :=
-        Execution.coerceArgumentValues_equivalent_of_equivalent_rightNodup schema
-          variableValues definition.arguments hright hequivalent
+      have hcoercion := hcoercion definition hlookup
       have harguments
           : Argument.argumentsEquivalent
               (argumentCoercionResultArguments
-                (Execution.coerceArgumentValues schema variableValues definition.arguments
+                (Execution.coerceArgumentValues schema leftValues definition.arguments
                   left))
               (argumentCoercionResultArguments
-                (Execution.coerceArgumentValues schema variableValues definition.arguments
+                (Execution.coerceArgumentValues schema rightValues definition.arguments
                   right)) := by
         cases hleft
-              : Execution.coerceArgumentValues schema variableValues
+              : Execution.coerceArgumentValues schema leftValues
                   definition.arguments left with
         | error =>
             cases hright'
-                  : Execution.coerceArgumentValues schema variableValues
+                  : Execution.coerceArgumentValues schema rightValues
                       definition.arguments right with
             | error =>
                 simp [argumentCoercionResultArguments, Argument.argumentsEquivalent]
@@ -665,7 +670,7 @@ private theorem fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent
                   at hcoercion
         | success leftArguments =>
             cases hright'
-                  : Execution.coerceArgumentValues schema variableValues
+                  : Execution.coerceArgumentValues schema rightValues
                       definition.arguments right with
             | error =>
                 simp [hleft, hright', Execution.ArgumentCoercionResult.equivalent]
@@ -693,6 +698,23 @@ private theorem fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent
                     List.mem_map.mpr ⟨leftArgument, hleftMem, rfl⟩, hequivalent⟩
       exact fieldUseCostAtParentType_eq_of_argumentsEquivalent schema model parentType
         childSummary inheritedSizedFields fieldName harguments
+
+private theorem fieldUseCostAtParentTypeWithVariables_eq_of_argumentsEquivalent
+    (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (parentType : Name)
+    (childSummary : Summary) (inheritedSizedFields : List SizedField)
+    (fieldName : Name) {left right : List Argument}
+    (hright : (right.map Argument.name).Nodup)
+    (hequivalent : Argument.argumentsEquivalent left right)
+    : fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+        childSummary inheritedSizedFields fieldName left
+      = fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+          childSummary inheritedSizedFields fieldName right :=
+  fieldUseCostAtParentTypeWithVariables_eq_of_coercionEquivalent schema model
+    variableValues variableValues parentType childSummary inheritedSizedFields fieldName
+    fun definition _hlookup =>
+      Execution.coerceArgumentValues_equivalent_of_equivalent_rightNodup schema
+        variableValues definition.arguments hright hequivalent
 
 -----------------------------------------------------------------------------------------
 -- Concrete observations and their relation to per-type summaries
@@ -1073,9 +1095,13 @@ private theorem returnedFieldCost_le (schema : Schema)
     : returnedFieldCost schema outputType childCost ≤ upper :=
   nat_foldl_max_le _ _ _ _ (Nat.zero_le _) hobject
 
-private theorem returnedCost_mono (schema : Schema) (model : CostModel)
+-- The returned-value maxima read the child bound only at the output's possible types.
+private theorem returnedCost_mono_on (schema : Schema) (model : CostModel)
     (outputType : TypeRef) (lower upper : Name -> Bound)
-    (hle : ∀ runtimeType, lower runtimeType ≤ upper runtimeType)
+    (hle
+      : ∀ runtimeType,
+          runtimeType ∈ schema.getPossibleTypes outputType.namedType
+          -> lower runtimeType ≤ upper runtimeType)
     : returnedTypeCost schema model outputType lower
         ≤ returnedTypeCost schema model outputType upper
       ∧ returnedFieldCost schema outputType lower
@@ -1084,12 +1110,22 @@ private theorem returnedCost_mono (schema : Schema) (model : CostModel)
   · apply returnedTypeCost_le _ _ _ _ _ (outputTypeCost_le_returnedTypeCost _ _ _ _)
     intro runtimeType hruntimeType
     exact Int.le_trans
-      (Int.add_le_add_left (Int.ofNat_le.mpr (hle runtimeType).1) _)
+      (Int.add_le_add_left (Int.ofNat_le.mpr (hle runtimeType hruntimeType).1) _)
       (objectCost_le_returnedTypeCost _ _ _ _ hruntimeType)
   · apply returnedFieldCost_le
     intro runtimeType hruntimeType
-    exact Nat.le_trans (hle runtimeType).2
+    exact Nat.le_trans (hle runtimeType hruntimeType).2
       (childFieldCost_le_returnedFieldCost _ _ _ hruntimeType)
+
+private theorem returnedCost_mono (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (lower upper : Name -> Bound)
+    (hle : ∀ runtimeType, lower runtimeType ≤ upper runtimeType)
+    : returnedTypeCost schema model outputType lower
+        ≤ returnedTypeCost schema model outputType upper
+      ∧ returnedFieldCost schema outputType lower
+        ≤ returnedFieldCost schema outputType upper :=
+  returnedCost_mono_on schema model outputType lower upper
+    (fun runtimeType _hruntimeType => hle runtimeType)
 
 private theorem returnedCost_join_le (schema : Schema) (model : CostModel)
     (outputType : TypeRef) (left right : Name -> Bound)
@@ -1372,6 +1408,55 @@ private theorem groupCost_mono
   · rw [htransfer lower, htransfer upper]
     exact returnedValueBound_mono schema model outputType (lower childContext)
       (upper childContext) (hle childContext) instanceCount callCost
+
+/-- A request-aware field transfer reads its child summary only at the possible types of
+the field's declared output type at that parent, so agreement there suffices. -/
+theorem fieldUseCostAtParentTypeWithVariables_mono_on (schema : Schema)
+    (model : CostModel) (variableValues : Execution.VariableValues) (parentType : Name)
+    (lower upper : Summary) (inheritedSizedFields : List SizedField) (fieldName : Name)
+    (arguments : List Argument)
+    (hle
+      : ∀ definition,
+          schema.lookupField parentType fieldName = some definition
+          -> ∀ sizedFields runtimeType,
+              runtimeType ∈ schema.getPossibleTypes definition.outputType.namedType
+              -> lower sizedFields runtimeType ≤ upper sizedFields runtimeType)
+    : fieldUseCostAtParentTypeWithVariables schema model variableValues parentType lower
+        inheritedSizedFields fieldName arguments
+      ≤ fieldUseCostAtParentTypeWithVariables schema model variableValues parentType upper
+          inheritedSizedFields fieldName arguments := by
+  unfold fieldUseCostAtParentTypeWithVariables
+  cases hlookup : schema.lookupField parentType fieldName with
+  | none => exact cost_le_refl _
+  | some definition =>
+      simp only [fieldUseCostAtParentType, hlookup]
+      let coordinate := fieldCoordinate parentType fieldName
+      let coercedArguments :=
+        argumentCoercionResultArguments
+          (Execution.coerceArgumentValues schema variableValues definition.arguments
+            arguments)
+      let expectedSize := expectedListSize? model coordinate coercedArguments
+      let childContext := childSizedFields model coordinate expectedSize
+      have hmono := returnedCost_mono_on schema model definition.outputType
+        (lower childContext) (upper childContext)
+        (fun runtimeType hruntimeType =>
+          hle definition hlookup childContext runtimeType hruntimeType)
+      change
+        transferBound
+            (staticInstanceCount model coordinate fieldName definition expectedSize
+              inheritedSizedFields)
+            (fieldCallCost schema model coordinate definition coercedArguments)
+            (returnedValueBound schema model definition.outputType (lower childContext))
+          ≤ transferBound
+            (staticInstanceCount model coordinate fieldName definition expectedSize
+              inheritedSizedFields)
+            (fieldCallCost schema model coordinate definition coercedArguments)
+            (returnedValueBound schema model definition.outputType (upper childContext))
+      apply transferBound_mono
+      · rw [returnedValueBound_typeCost, returnedValueBound_typeCost]
+        exact hmono.1
+      · rw [returnedValueBound_fieldCost, returnedValueBound_fieldCost]
+        exact hmono.2
 
 private theorem groupCost_join_le
     (schema : Schema) (model : CostModel)
