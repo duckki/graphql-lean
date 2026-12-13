@@ -366,6 +366,7 @@ are paths it selects under that assignment, and likewise for the larger operatio
 
 It is stated for ExactCases only. Syntactic joins both branches of an unresolved
 condition and keeps response-name pieces from separate syntax nodes apart, so its
-estimate is not a function of the selected paths alone. Monotonicity of the actual cost
-is out of scope: a null in a non-null field propagates to its nullable parent and drops
-siblings.
+estimate is not a function of the selected paths alone; [deferred tree-summary
+improvements](tree-summary-improvements.md) records what closing those gaps would take.
+Monotonicity of the actual cost is out of scope: a null in a non-null field propagates
+to its nullable parent and drops siblings.

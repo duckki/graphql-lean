@@ -9,7 +9,8 @@ backends with different precision and cost.
 | `TreeSummary.ExactCases` | `ExactCases.CaseCursor` or `ExactCases.CaseForest` | Uses the cursor for variable-independent analysis and the batched forest for supplied variables | More expensive; globally groups each completed boundary and supports least-bound proofs |
 
 An individual analysis supplies the same `Algebra` for either backend. The caller chooses
-the traversal strategy.
+the traversal strategy. Known speed and precision improvements that are deferred are
+recorded in [deferred tree-summary improvements](tree-summary-improvements.md).
 
 ## Shared algebra
 
