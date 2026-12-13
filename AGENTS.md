@@ -244,3 +244,9 @@ time, run the relevant checks, summarize the diff, and wait for the user to ask
 for the commit. After committing, stop again for review before continuing to the
 next proof or implementation slice, unless the user explicitly asks to continue
 past that review boundary.
+
+Commit messages: a one-line title naming the scope and the change, for example
+`QueryInclusion optimization for nested equal type regions`. After a blank line, list
+at most five `- ` bullets of short itemized changes. Each bullet is at most two lines,
+hard-wrapped around 80 columns with continuation lines indented two spaces; prefer one
+line. Add no trailers or by-lines such as `Co-Authored-By`.
