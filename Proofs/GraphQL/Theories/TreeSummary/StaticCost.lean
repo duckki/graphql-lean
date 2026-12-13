@@ -1724,6 +1724,75 @@ private theorem groupCost_best_le
 -- Field soundness
 -----------------------------------------------------------------------------------------
 
+/-- A possible runtime type's object weight never exceeds the named type's own weight: an
+abstract type's weight is the maximum over its possible types, and an object type is its
+own only possible type. -/
+theorem objectTypeCost_le_namedTypeCost (schema : Schema) (model : CostModel)
+    {typeName runtimeType : Name}
+    (hruntimeType : runtimeType ∈ schema.getPossibleTypes typeName)
+    : objectTypeCost model runtimeType ≤ namedTypeCost schema model typeName := by
+  have habstract
+      : ∀ possibleTypes : List Name,
+          runtimeType ∈ possibleTypes
+          -> objectTypeCost model runtimeType
+              ≤ ((possibleTypes.map (objectTypeCost model)).max?.getD 1) := by
+    intro possibleTypes hmember
+    have hmapped := List.mem_map_of_mem (f := objectTypeCost model) hmember
+    cases hmax : (possibleTypes.map (objectTypeCost model)).max? with
+    | none =>
+        rw [List.max?_eq_none_iff] at hmax
+        rw [hmax] at hmapped
+        cases hmapped
+    | some maximum => exact (List.max?_eq_some_iff.mp hmax).2 _ hmapped
+  have hpossible := hruntimeType
+  unfold Schema.getPossibleTypes at hpossible
+  unfold namedTypeCost
+  cases hlookup : schema.lookupType typeName with
+  | none => simp [hlookup] at hpossible
+  | some typeDefinition =>
+      rw [hlookup] at hpossible
+      cases typeDefinition with
+      | object objectType =>
+          have hname : objectType.name = typeName := by
+            unfold Schema.lookupType at hlookup
+            simpa [TypeDefinition.name] using List.find?_some hlookup
+          simp only [List.mem_singleton] at hpossible
+          subst hpossible
+          rw [hname]
+          unfold objectTypeCost
+          cases model.cost (.typeDefinition typeName) <;> simp [defaultTypeCost]
+      | interface _interfaceType => exact habstract _ hruntimeType
+      | union _unionType => exact habstract _ hruntimeType
+      | inputObject _inputObjectType => simp at hpossible
+      | builtinScalar _scalar => simp at hpossible
+      | customScalar _scalar => simp at hpossible
+      | enum _enumType => simp at hpossible
+
+/-- The returned-value bound never exceeds the declared output type's weight plus any
+common bound on the child at the output's possible types. This is the separately
+maximized charge of IBM's static rule. -/
+theorem returnedValueBound_le_of_child_le (schema : Schema) (model : CostModel)
+    (outputType : TypeRef) (childCost : Name -> Bound) (upper : Bound)
+    (hchild
+      : ∀ runtimeType,
+          runtimeType ∈ schema.getPossibleTypes outputType.namedType
+          -> childCost runtimeType ≤ upper)
+    : (returnedValueBound schema model outputType childCost).typeCost
+        ≤ outputTypeCost schema model outputType + Int.ofNat upper.typeCost
+      ∧ (returnedValueBound schema model outputType childCost).fieldCost
+        ≤ upper.fieldCost := by
+  constructor
+  · rw [returnedValueBound_typeCost]
+    apply returnedTypeCost_le
+    · exact Int.le_add_of_nonneg_right (Int.natCast_nonneg _)
+    · intro runtimeType hruntimeType
+      exact Int.add_le_add
+        (objectTypeCost_le_namedTypeCost schema model hruntimeType)
+        (Int.ofNat_le.mpr (hchild runtimeType hruntimeType).1)
+  · rw [returnedValueBound_fieldCost]
+    exact returnedFieldCost_le _ _ _ _
+      (fun runtimeType hruntimeType => (hchild runtimeType hruntimeType).2)
+
 private theorem possibleType_of_included {schema : Schema} {typeName runtimeType : Name}
     (hincluded : schema.typeIncludesObjectBool typeName runtimeType = true)
     : runtimeType ∈ schema.getPossibleTypes typeName :=

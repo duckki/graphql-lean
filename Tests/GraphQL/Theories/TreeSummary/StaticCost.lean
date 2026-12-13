@@ -1,6 +1,7 @@
 import GraphQL.Theories.TreeSummary.StaticCost
 import Proofs.GraphQL.Theories.TreeSummary.AnnotationErasure
 import Proofs.GraphQL.Theories.TreeSummary.StaticCost
+import Proofs.GraphQL.Theories.TreeSummary.StaticCost.IBMStatic
 import Proofs.GraphQL.Theories.TreeSummary.StaticCost.Monotonicity
 
 namespace GraphQL
@@ -1045,6 +1046,19 @@ theorem abstractOutputWeightPairsWithRuntimeChildrenRegression
         = { typeCost := 8, fieldCost := 2 } := by
   native_decide
 
+-- IBM's static rule maximizes each field over its possible parent types and an abstract
+-- return's weight and child cost separately, so it charges 21 for the sibling example
+-- and type cost 9 for the abstract-return example, where the per-runtime-type estimate
+-- charges 12 and 8.
+theorem ibmStaticRuleIsAboveRuntimeTypeEstimateRegression
+    : IBMStatic.ExactCases.estimateOperationWithVariables mediaSchema mediaCostModel []
+          mediaOperation
+        = { typeCost := 2, fieldCost := 21 }
+      ∧ IBMStatic.ExactCases.estimateOperationWithVariables staticCostSchema
+          staticCostModel [] publicationBookAuthorOperation
+        = { typeCost := 9, fieldCost := 2 } := by
+  native_decide
+
 def mediaConditionalPreviewOperation : Operation :=
   {
     variableDefinitions := [{ name := "withPreview", typeRef := .named "Boolean" }]
@@ -1133,6 +1147,10 @@ theorem analysisWithVariablesOptimalApiSmoke (schema : Schema) (model : CostMode
 theorem estimateMonotoneUnderInclusionApiSmoke (schema : Schema) (model : CostModel)
     : ExactCases.EstimateMonotoneUnderInclusion schema model :=
   ExactCases.estimateMonotoneUnderInclusion schema model
+
+theorem estimateWithinIBMStaticApiSmoke (schema : Schema) (model : CostModel)
+    : ExactCases.EstimateWithinIBMStatic schema model :=
+  ExactCases.estimateWithinIBMStatic schema model
 
 end StaticCost
 end TreeSummary

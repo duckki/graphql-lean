@@ -47,13 +47,23 @@ for the same runtime type, and a field returning an abstract type takes the maxi
 its possible types of that type's weight plus that type's own child costs.
 
 A maximum of sums never exceeds the sum of the maxima, so the estimate is never above
-the separately maximized rule, and it can be strictly lower; this comparison is not
-itself a formal theorem. For example, if `Movie` prices `preview` at 10 and `stream` at
-1 while `Song` prices them the other way round, `media { preview stream }` on interface
-`Media` gets field cost `1 + max(10 + 1, 1 + 10) = 12` rather than `1 + 10 + 10 = 21`.
-Likewise, if `Publication` has implementations `Book` (weight 1) and `Magazine`
-(weight 7), `publication { ... on Book { author { name } } }` gets type cost
+the separately maximized rule, and it can be strictly lower. For example, if `Movie`
+prices `preview` at 10 and `stream` at 1 while `Song` prices them the other way round,
+`media { preview stream }` on interface `Media` gets field cost
+`1 + max(10 + 1, 1 + 10) = 12` rather than `1 + 10 + 10 = 21`. Likewise, if
+`Publication` has implementations `Book` (weight 1) and `Magazine` (weight 7),
+`publication { ... on Book { author { name } } }` gets type cost
 `1 + max(1 + 1, 7 + 0) = 8` rather than `1 + 7 + 1 = 9`.
+
+`IBMStatic` restates the separately maximized rule as a second tree-summary algebra,
+whose summaries are not indexed by runtime type, with entry point
+`IBMStatic.ExactCases.estimateOperationWithVariables`.
+`ExactCases.EstimateWithinIBMStatic` states the comparison for every operation and
+request, with no schema or validity premise. Its theorem witness is
+`ExactCases.estimateWithinIBMStatic` in
+`Proofs.GraphQL.Theories.TreeSummary.StaticCost.IBMStatic`. Both estimates summarize the
+same exact-case forest; the proof relates the two summaries at every runtime type and
+lifts that relation through the forest, so only each field's transfer is compared.
 
 Correspondingly, the response fold charges a returned object its runtime type's weight,
 `objectTypeCost`: that type's modeled `@cost` weight, or the composite default of one.
@@ -306,9 +316,10 @@ includes IBM's published static and query-response examples, assumed and
 argument-derived list sizes, schema and operation defaults, nested weighted-input
 defaults, undefined-versus-null input behavior, direct `sizedFields` transfer, signed
 input costs, collected-field deduplication, per-runtime-type sibling and abstract-return
-bounds, the backends' treatment of an unresolved condition variable, execution-derived
-actual costs, and query pairs related by inclusion, including the region-splitting pair
-described under [Monotonicity under inclusion](#monotonicity-under-inclusion).
+bounds and their comparison with IBM's static rule, the backends' treatment of an
+unresolved condition variable, execution-derived actual costs, and query pairs related
+by inclusion, including the region-splitting pair described under
+[Monotonicity under inclusion](#monotonicity-under-inclusion).
 
 ## Monotonicity under inclusion
 

@@ -108,7 +108,3 @@ for Syntactic would need both closed.
   per-level comparison in `Proofs.GraphQL.Theories.TreeSummary.StaticCost.Monotonicity`
   already takes separate variable values for the two sides; only the root step derives
   their agreement from the shared request.
-- **Comparison with IBM's rule.** [Static cost](static-cost.md#per-runtime-type-bounds)
-  argues that the per-runtime-type estimate is never above IBM's separately maximized
-  rule. Proving it would mean defining that rule as a second algebra and comparing the
-  two estimates.

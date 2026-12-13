@@ -890,6 +890,139 @@ def EstimateMonotoneUnderInclusion (schema : Schema) (model : CostModel) : Prop 
 
 end ExactCases
 
+-----------------------------------------------------------------------------------------
+-- Comparison with IBM's static rule
+-----------------------------------------------------------------------------------------
+
+/-! IBM's static analysis charges a field selected on an abstract parent its maximum cost
+over the parent's possible runtime types, and a field returning an abstract type the
+maximum weight of its possible object types plus a separately maximized child cost.
+`IBMStatic` states that rule as a second tree-summary algebra, whose summaries are not
+indexed by runtime type, so the per-runtime-type estimate can be compared with it. -/
+
+namespace IBMStatic
+
+/-- A cost bound parameterized by inherited direct-child size information only. -/
+abbrev Summary := List SizedField -> Bound
+
+namespace Internal
+
+-- One parent-type transfer over the already-coerced resolver argument map. The returned
+-- value is charged the declared output type's weight plus the whole child bound.
+def fieldUseCostAtParentType (schema : Schema) (model : CostModel)
+    (parentType : Name)
+    (childSummary : Summary) (inheritedSizedFields : List SizedField)
+    (fieldName : Name) (arguments : List Argument)
+    : Bound :=
+  let coordinate := fieldCoordinate parentType fieldName
+  match schema.lookupField parentType fieldName with
+  | none => .zero
+  | some definition =>
+      let expectedSize := StaticCost.Internal.expectedListSize? model coordinate arguments
+      let childCost :=
+        childSummary (StaticCost.Internal.childSizedFields model coordinate expectedSize)
+      let instanceCount :=
+        StaticCost.Internal.staticInstanceCount model coordinate fieldName definition
+          expectedSize inheritedSizedFields
+      {
+        typeCost :=
+          (Int.ofNat instanceCount
+            * (outputTypeCost schema model definition.outputType
+                + Int.ofNat childCost.typeCost)).toNat
+        fieldCost :=
+          StaticCost.Internal.fieldCallCost schema model coordinate definition arguments
+          + instanceCount * childCost.fieldCost
+      }
+
+-- Request-aware entry to one parent-type transfer, coercing arguments as the
+-- per-runtime-type transfer does.
+def fieldUseCostAtParentTypeWithVariables (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (parentType : Name)
+    (childSummary : Summary) (inheritedSizedFields : List SizedField)
+    (fieldName : Name) (arguments : List Argument)
+    : Bound :=
+  match schema.lookupField parentType fieldName with
+  | none => .zero
+  | some definition =>
+      fieldUseCostAtParentType schema model parentType childSummary
+        inheritedSizedFields fieldName
+        (StaticCost.Internal.argumentCoercionResultArguments
+          (Execution.coerceArgumentValues schema variableValues definition.arguments
+            arguments))
+
+-- A condition group is charged its maximum over its possible runtime parent types.
+def groupCost (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (group : CollectedFieldGroup)
+    (childSummary : Summary) (inheritedSizedFields : List SizedField)
+    : Bound :=
+  group.condition.possibleTypes.foldl
+    (fun cost parentType =>
+      Bound.max cost
+        (fieldUseCostAtParentTypeWithVariables schema model variableValues parentType
+          childSummary inheritedSizedFields group.representativeField.fieldName
+          group.representativeField.arguments))
+    .zero
+
+end Internal
+
+/-- IBM's static rule as a tree-summary algebra. Each field group contributes one bound,
+maximized over its possible parent types before siblings are added. -/
+def algebra (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues)
+    : Algebra :=
+  {
+    Summary := Summary
+    empty := fun _sizedFields => .zero
+    field :=
+      fun group childSummary sizedFields =>
+        Internal.groupCost schema model variableValues group childSummary sizedFields
+    combine :=
+      fun left right sizedFields => Bound.add (left sizedFields) (right sizedFields)
+    join :=
+      fun left right sizedFields => Bound.max (left sizedFields) (right sizedFields)
+  }
+
+namespace ExactCases
+
+/-- Exact-case estimate under IBM's static rule, after applying operation-variable
+defaults and supplied values. -/
+def estimateOperationWithVariables (schema : Schema) (model : CostModel)
+    (variableValues : Execution.VariableValues) (operation : Operation)
+    : Cost :=
+  let selectionCost :=
+    (TreeSummary.ExactCases.summarizeOperationWithVariables
+      (algebra schema model) schema variableValues operation)
+      []
+  {
+    typeCost :=
+      max 0
+        (namedTypeCost schema model schema.queryType + Int.ofNat selectionCost.typeCost)
+    fieldCost := selectionCost.fieldCost
+  }
+
+end ExactCases
+
+end IBMStatic
+
+namespace ExactCases
+
+/-- The per-runtime-type estimate is never above IBM's static rule
+(`IBMStatic.ExactCases.estimateOperationWithVariables`), for every operation and request.
+Both estimates traverse the same exact-case forest. At each runtime type, the
+per-runtime-type estimate adds sibling fields' costs at that type, while IBM's rule adds
+each field's maximum over its possible parent types; and it charges an abstract return
+the maximum over its possible types of that type's weight plus that type's child cost,
+while IBM's rule adds the maximum weight to the maximum child cost. A maximum of sums
+never exceeds the sum of the maxima, also for signed type weights. Its theorem witness
+is `ExactCases.estimateWithinIBMStatic`. -/
+def EstimateWithinIBMStatic (schema : Schema) (model : CostModel) : Prop :=
+  ∀ (variableValues : Execution.VariableValues) (operation : Operation),
+    estimateOperationWithVariables schema model variableValues operation
+    ≤ IBMStatic.ExactCases.estimateOperationWithVariables schema model variableValues
+        operation
+
+end ExactCases
+
 end StaticCost
 end TreeSummary
 end GraphQL
