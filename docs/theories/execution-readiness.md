@@ -289,3 +289,17 @@ error, and the error reaches the enclosing argument.
 errors, each `null` case above, the harmless `null` at a nullable argument, the
 null-variable condition on both, and the unbound interface case, and audits the
 witness's axiom dependencies.
+
+`CoercedVariableConditionsResolve` states the same boundary for `@skip`/`@include`.
+Under operation validity and valid variable values, every condition variable resolves
+to a Boolean in the coerced values exactly when none is bound to `null`. Validation
+types each such variable as `Boolean!`, or as `Boolean` with a non-null default, so it
+is never unbound after coercion, and a conforming non-null value at `Boolean` is a
+Boolean literal. Directive locations have no defaults, so no schema rule is needed.
+Spec 6.3.2 does not coerce the `if` argument, so the `null` left in the coerced values
+makes the condition not true; the model treats it as `false` without an error.
+`ExecutionReadiness.coercedVariableConditionsResolve_holds` in
+`Proofs/GraphQL/Theories/ExecutionReadiness/ConditionVariables.lean` proves it, and
+`Tests/GraphQL/Theories/ExecutionReadiness/ConditionVariables.lean` checks the
+defaulted, supplied, `null`, and request-error cases and that a string no longer
+conforms to `Boolean`.

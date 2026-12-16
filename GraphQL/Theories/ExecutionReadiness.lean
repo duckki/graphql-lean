@@ -681,4 +681,22 @@ def CoercedVariableArgumentsCoercible (schema : Schema) (operation : Operation) 
               -> selectionSetArgumentsCoercible schema coercedValues
                   (operation.rootType schema) operation.selectionSet)
 
+-- With a valid operation and valid variable values, every `@skip`/`@include` variable
+-- resolves to a Boolean exactly when its coerced value is not `null`. Validation types
+-- each such variable as `Boolean!`, or as `Boolean` with a non-null default (spec 5.8.5),
+-- so it is never unbound after coercion; the request may still supply `null` for the
+-- nullable form. Spec 6.3.2 does not coerce the `if` argument, so that condition is not
+-- true and the model treats it as `false`.
+-- Proof witness: `GraphQL.ExecutionReadiness.coercedVariableConditionsResolve_holds`
+-- in `Proofs/GraphQL/Theories/ExecutionReadiness/ConditionVariables.lean`.
+def CoercedVariableConditionsResolve (schema : Schema) (operation : Operation) : Prop :=
+  Validation.operationDefinitionValid schema operation
+  -> ∀ variableValues coercedValues,
+      variableValuesValid schema operation variableValues
+      -> coerceVariableValues operation variableValues = some coercedValues
+      -> (operationBoolVarsComplete operation coercedValues
+          ↔ ∀ name,
+              name ∈ operationBoolVars operation
+              -> lookupVariableValue? coercedValues name ≠ some .null)
+
 end GraphQL

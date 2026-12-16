@@ -16,6 +16,7 @@ import Proofs.GraphQL.Theories.ExecutionReadiness.SemanticSoundness
 import Proofs.GraphQL.Theories.ExecutionReadiness.SchemaConstraints
 import Proofs.GraphQL.Theories.ExecutionReadiness.Necessity
 import Proofs.GraphQL.Theories.ExecutionReadiness.VariableValues
+import Proofs.GraphQL.Theories.ExecutionReadiness.ConditionVariables
 import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.ArgumentCoercibility
 import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.ArgumentValues
 import Proofs.GraphQL.Theories.AnnotatedExecution
