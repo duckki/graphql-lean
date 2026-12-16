@@ -174,19 +174,23 @@ theorem ResponsePositionsDeliveredOrFailed_of_singleDefer (schema : Schema)
   apply ResponsePositionsDeliveredOrFailed_of_preparedComparison schema operation
   intro ObjectRef resolvers variables fuel source
   dsimp only
-  intro _ applies _ containers
+  intro _ coerces applies _ containers
   have covered := preparedResponseCovers_singleDefer schema resolvers
-    (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+    (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
     children plain label 0 containers
   have ordinary : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
       operation.eraseIncrementalDirectives fuel source
       = GraphQL.Execution.selectionSetResultToResponse
           (GraphQL.Execution.executeRootSelectionSet schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema)
             source (SelectionSet.eraseIncrementalDirectives operation.selectionSet)) := by
     have root : GraphQL.Execution.rootSourceAppliesBool schema
         operation.eraseIncrementalDirectives source = true := applies
-    simp only [GraphQL.Execution.executeQueryWithFuel, root, ↓reduceIte]
+    have variablesCoerce : GraphQL.Execution.coerceVariableValues
+        operation.eraseIncrementalDirectives variables
+        = some (applyVariableDefaults operation variables) :=
+      coerceVariableValues_eq_applyVariableDefaults coerces
+    simp only [GraphQL.Execution.executeQueryWithFuel, variablesCoerce, root, ↓reduceIte]
     rfl
   rw [ordinary, shape]
   exact covered

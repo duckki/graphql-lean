@@ -90,6 +90,12 @@ def foldAnnotatedResponse (schema : Schema) (response : AnnotatedResponse)
 def annotatedSize (schema : Schema) (response : AnnotatedResponse) : Nat :=
   (foldAnnotatedResponse schema response).size
 
+-- A variable request error returns null data, which has no response size.
+theorem annotatedSize_requestError (schema : Schema)
+    : annotatedSize schema { data := .null, errors := 1 } = 0 := by
+  simp [annotatedSize, foldAnnotatedResponse, TreeSummary.foldAnnotatedResponse,
+    foldAnnotatedResponseValue, ResponseObservation.empty]
+
 -- Every response field encountered by the operation stays within the multiplicity used
 -- by the static field rule, and every recursively observed child is likewise admissible.
 def ResponseWithinListSize (schema : Schema) (listSize : Nat)
@@ -862,11 +868,12 @@ theorem analysisOptimal (schema : Schema) (listSize : Nat) (operation : Operatio
 theorem analysisWithVariablesOptimal (schema : Schema) (listSize : Nat)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : AnalysisWithVariablesOptimal schema listSize variableValues operation := by
-  simpa [AnalysisWithVariablesOptimal, estimateOperationWithVariables, bestTransferLaws,
-    outcomeSemantics, algebra]
+  intro coercedVariableValues hcoerce
+  simpa [estimateOperationWithVariables, hcoerce, bestTransferLaws, outcomeSemantics,
+    algebra]
     using TreeSummary.ExactCases.summarizeOperationWithVariables_best
-      (fun _values => algebra schema listSize) variableValues operation
-      (bestTransferLaws schema listSize)
+      (fun _values => algebra schema listSize) (schema := schema) coercedVariableValues
+      operation (bestTransferLaws schema listSize)
 
 theorem joinFactoringLaws (schema : Schema) (listSize : Nat)
     : TreeSummary.ExactCases.JoinFactoringLaws (algebra schema listSize)
@@ -1066,7 +1073,12 @@ theorem executeQueryAnnotatedWithFuel_responseWithinListSize
     : ResponseWithinListSize schema listSize
         (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
           source) := by
-  let coercedVariableValues := coerceVariableValues operation variableValues
+  rcases hcoerce : coerceVariableValues operation variableValues with _ | coercedValues
+  · simp [ResponseWithinListSize, MaxResponseSize.foldAnnotatedResponse,
+      TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hcoerce,
+      foldAnnotatedResponseValue, ResponseObservation.empty]
+  obtain rfl := Execution.coerceVariableValues_eq_some hcoerce
+  let coercedVariableValues := applyVariableDefaults operation variableValues
   let groups :=
     collectFields schema coercedVariableValues (operation.rootType schema) source
       operation.selectionSet
@@ -1076,7 +1088,7 @@ theorem executeQueryAnnotatedWithFuel_responseWithinListSize
   cases hroot : rootSourceAppliesBool schema operation source with
   | false =>
       simp [ResponseWithinListSize, MaxResponseSize.foldAnnotatedResponse,
-        TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hroot,
+        TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hcoerce, hroot,
         foldAnnotatedResponseValue, ResponseObservation.empty]
   | true =>
       cases hresult
@@ -1084,14 +1096,14 @@ theorem executeQueryAnnotatedWithFuel_responseWithinListSize
                 coercedVariableValues fuel (operation.rootType schema) source groups with
       | error errors =>
           simp [ResponseWithinListSize, MaxResponseSize.foldAnnotatedResponse,
-            TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hroot,
+            TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hcoerce, hroot,
             coercedVariableValues, groups, hresult, foldAnnotatedResponseValue,
             ResponseObservation.empty]
       | ok completed =>
           rcases completed with ⟨fields, errors⟩
           rw [hresult] at hfields
           simpa [ResponseWithinListSize, MaxResponseSize.foldAnnotatedResponse,
-            TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hroot,
+            TreeSummary.foldAnnotatedResponse, executeQueryAnnotatedWithFuel, hcoerce, hroot,
             coercedVariableValues, groups, hresult, annotatedFieldsResultAdmissible,
             foldAnnotatedResponseValue] using hfields
 
@@ -1125,7 +1137,7 @@ theorem algebraSoundWithFuel (schema : Schema) (listSize : Nat) (operation : Ope
       operation
       resolvers variableValues
       (soundness schema listSize
-        (Execution.coerceVariableValues operation variableValues))
+        (Execution.applyVariableDefaults operation variableValues))
       fuel source hschema hoperation
   simpa [ResponseWithinListSize, annotatedSize, MaxResponseSize.foldAnnotatedResponse,
     estimateOperation, MaxResponseSize.ExactCases.estimateOperation]
@@ -1192,14 +1204,19 @@ theorem algebraWithVariablesSoundWithFuel
         (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
           source)
       ≤ estimateOperationWithVariables schema listSize variableValues operation := by
-  have hrefinement :=
-    TreeSummary.ExactCases.operationWithVariablesSoundWithFuel
-      (fun _values => algebra schema listSize)
-      (fun values => (soundness schema listSize values).toSoundness)
-      operation hschema hoperation ObjectRef resolvers variableValues fuel source
-  simpa [ResponseWithinListSize, annotatedSize, MaxResponseSize.foldAnnotatedResponse,
-    estimateOperationWithVariables]
-    using hrefinement hadmissible
+  cases hcoerce : Execution.coerceVariableValues operation variableValues with
+  | none =>
+      simp [executeQueryAnnotatedWithFuel, hcoerce, annotatedSize_requestError]
+  | some coercedVariableValues =>
+      have hrefinement :=
+        TreeSummary.ExactCases.operationWithVariablesSoundWithFuel
+          (fun _values => algebra schema listSize)
+          (fun values => (soundness schema listSize values).toSoundness)
+          operation hschema hoperation ObjectRef resolvers variableValues
+          coercedVariableValues fuel source hcoerce
+      simpa [ResponseWithinListSize, annotatedSize, MaxResponseSize.foldAnnotatedResponse,
+        estimateOperationWithVariables, hcoerce]
+        using hrefinement hadmissible
 
 theorem algebraWithVariablesSound
     (schema : Schema) (listSize : Nat) (operation : Operation)
@@ -1342,15 +1359,19 @@ theorem algebraWithVariablesSoundWithFuel
         (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
           source)
       ≤ estimateOperationWithVariables schema listSize variableValues operation := by
-  have hrefinement :=
-    _root_.GraphQL.TreeSummary.Syntactic.operationWithVariablesSoundWithFuel
-      (concrete := concreteAlgebra schema)
-      (fun _values => algebra schema listSize)
-      (fun values => soundness schema listSize values) operation hschema hoperation
-      ObjectRef resolvers variableValues fuel source
-  simpa [ResponseWithinListSize, annotatedSize, MaxResponseSize.foldAnnotatedResponse,
-    estimateOperationWithVariables]
-    using hrefinement hadmissible
+  cases hcoerce : Execution.coerceVariableValues operation variableValues with
+  | none =>
+      simp [executeQueryAnnotatedWithFuel, hcoerce, annotatedSize_requestError]
+  | some coercedVariableValues =>
+      have hrefinement :=
+        _root_.GraphQL.TreeSummary.Syntactic.operationWithVariablesSoundWithFuel
+          (concrete := concreteAlgebra schema)
+          (fun _values => algebra schema listSize)
+          (fun values => soundness schema listSize values) operation hschema hoperation
+          ObjectRef resolvers variableValues coercedVariableValues fuel source hcoerce
+      simpa [ResponseWithinListSize, annotatedSize, MaxResponseSize.foldAnnotatedResponse,
+        estimateOperationWithVariables, hcoerce]
+        using hrefinement hadmissible
 
 theorem algebraWithVariablesSound
     (schema : Schema) (listSize : Nat) (operation : Operation)

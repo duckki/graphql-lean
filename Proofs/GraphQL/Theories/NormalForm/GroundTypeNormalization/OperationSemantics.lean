@@ -1,5 +1,6 @@
 import Proofs.GraphQL.Theories.NormalForm.GroundTypeNormalization.SelectionSetSemantics
 import Proofs.GraphQL.Theories.NormalForm.Shared.Execution
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-!
 Operation-level semantic bridge facts for ground-type normalization.
@@ -62,7 +63,11 @@ theorem executeQuery_normalizedOperation_of_rootSource_not_apply
         false := by
     rw [rootSourceAppliesBool_normalizeOperation schema operation source]
     exact hroot
-  simp [Execution.executeQueryWithFuel, hroot, hnormalizedRoot]
+  simp only [Execution.executeQueryWithFuel,
+    Execution.coerceVariableValues_congr (normalizeOperation_variableDefinitions schema
+      operation)]
+  cases Execution.coerceVariableValues operation variableValues <;>
+    simp [hroot, hnormalizedRoot]
 
 theorem groundTypeNormalFormSemanticsPreserved_of_executeSelectionSet
     (schema : Schema) (operation : Operation)
@@ -86,22 +91,25 @@ theorem groundTypeNormalFormSemanticsPreserved_of_executeSelectionSet
           true := by
       rw [rootSourceAppliesBool_normalizeOperation schema operation source]
       exact hroot
-    simp [Execution.executeQueryWithFuel, hroot, hnormalizedRoot]
-    exact congrArg
-      (fun (completed : Execution.Result (List (Name × Execution.ResponseValue))) =>
-        match completed with
-        | Except.error errors =>
-            ({ data := Execution.ResponseValue.null, errors := errors } :
-              Execution.Response)
-        | Except.ok (fields, errors) =>
-            ({ data := Execution.ResponseValue.object fields, errors := errors } :
-              Execution.Response))
-      (by
-        simpa [Execution.executeSelectionSet, Execution.coerceVariableValues,
-          normalizeOperation_variableDefinitions] using
-          hselection resolvers
-            (Execution.coerceVariableValues operation variableValues)
-            depth source hroot)
+    simp only [Execution.executeQueryWithFuel,
+      Execution.coerceVariableValues_congr (normalizeOperation_variableDefinitions schema
+        operation)]
+    cases Execution.coerceVariableValues operation variableValues with
+    | none => rfl
+    | some coercedVariableValues =>
+        simp [hroot, hnormalizedRoot]
+        exact congrArg
+          (fun (completed : Execution.Result (List (Name × Execution.ResponseValue))) =>
+            match completed with
+            | Except.error errors =>
+                ({ data := Execution.ResponseValue.null, errors := errors }
+                  : Execution.Response)
+            | Except.ok (fields, errors) =>
+                ({ data := Execution.ResponseValue.object fields, errors := errors }
+                  : Execution.Response))
+          (by
+            simpa [Execution.executeSelectionSet]
+              using hselection resolvers coercedVariableValues depth source hroot)
   · have hrootFalse :
         Execution.rootSourceAppliesBool schema operation source = false := by
       cases hmatch : Execution.rootSourceAppliesBool schema operation source

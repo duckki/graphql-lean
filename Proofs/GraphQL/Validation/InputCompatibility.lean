@@ -82,4 +82,32 @@ theorem constInputValue_correctType_of_variableUsageAllowed
             (constInputValue_correctType_of_compatible hcorrect
               (inputType_of_nonNull hlocation) husage.2)
 
+-- A nullable variable without its own default may meet a non-null location only through
+-- the location's non-null default (spec 5.8.5).
+theorem defaultValueNonNull_of_variableUsageAllowed_nullable
+    {schema : Schema} {definition : VariableDefinition}
+    {locationType : TypeRef} {locationDefault : Option ConstInputValue}
+    (husage : variableUsageAllowed schema definition locationType locationDefault)
+    (hnullable : definition.typeRef.isNonNull = false)
+    (hdefault : definition.defaultValue = none)
+    (hlocation : locationType.isNonNull = true)
+    : defaultValueNonNull locationDefault := by
+  rcases husage with ⟨_, _, husage⟩
+  cases locationType with
+  | named _ => simp [TypeRef.isNonNull] at hlocation
+  | list _ => simp [TypeRef.isNonNull] at hlocation
+  | nonNull inner =>
+      cases htype : definition.typeRef with
+      | nonNull variableInner => simp [htype, TypeRef.isNonNull] at hnullable
+      | named name =>
+          rw [htype] at husage
+          rcases husage.1 with hvariable | hlocationDefault
+          · simp [defaultValueNonNull, hdefault] at hvariable
+          · exact hlocationDefault
+      | list variableInner =>
+          rw [htype] at husage
+          rcases husage.1 with hvariable | hlocationDefault
+          · simp [defaultValueNonNull, hdefault] at hvariable
+          · exact hlocationDefault
+
 end GraphQL.Validation

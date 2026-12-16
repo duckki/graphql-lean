@@ -79,8 +79,9 @@ theorem workObservation_iff_realizable (response work complete result)
   ⟩
 
 /-- Existence of a conforming queue constructor with the given query observation is exactly an
-independent history witness for prepared root work, or the inherited invalid-root response.
-Witness: the packaging equivalence; conformance is separate from the observation itself.
+independent history witness for prepared root work, or the counted response for a variable
+request error or an invalid root. Witness: the packaging equivalence; conformance is
+separate from the observation itself.
 -/
 theorem queryObservation_iff_workHistory {schema : Schema}
     {resolvers : Resolvers ObjectRef} {variables : VariableValues} {operation : Operation}
@@ -91,10 +92,11 @@ theorem queryObservation_iff_workHistory {schema : Schema}
           source
         ∧ queryObservation createWorkQueue schema resolvers variables operation fuel
             source result complete)
-      ↔ if rootSourceAppliesBool schema operation source then
+      ↔ if (coerceVariableValues operation variables).isSome
+            && rootSourceAppliesBool schema operation source then
           let completed :=
             ((executeRootSelectionSetCore schema resolvers
-                (coerceVariableValues operation variables) fuel
+                (applyVariableDefaults operation variables) fuel
                 (operation.rootType schema) source operation.selectionSet).run
               0).1
           WorkObservation (selectionSetResultToResponse completed.result) completed.work
@@ -106,16 +108,33 @@ theorem queryObservation_iff_workHistory {schema : Schema}
     exact queryObservation_workHistory conforms observed
   · intro observed
     split at observed
-    · rename_i applies
+    · rename_i prepared
+      obtain ⟨coerces, applies⟩ := Bool.and_eq_true_iff.mp prepared
       obtain ⟨scheduler, conforms, run⟩ := observed.realizes
-      refine ⟨scheduler, fun _ => conforms, ?_⟩
-      simpa only [queryObservation, executeQueryWithFuel, applies, ↓reduceIte,
+      refine ⟨scheduler, fun coercedVariables hcoerce _ => ?_, ?_⟩
+      · obtain rfl : applyVariableDefaults operation variables = coercedVariables :=
+          Option.some.inj
+            ((coerceVariableValues_eq_applyVariableDefaults coerces).symm.trans hcoerce)
+        simpa only [queryCompletion] using conforms
+      simpa only [queryObservation, executeQueryWithFuel,
+        coerceVariableValues_eq_applyVariableDefaults coerces, applies, ↓reduceIte,
         executeRootSelectionSet_fromWork] using run
-    · rename_i invalid
+    · rename_i rejected
       subst result
-      refine ⟨(fun work => WorkQueueSemantics.specificationSource work [] []),
-        fun applies => False.elim (invalid applies), ?_⟩
-      simp [queryObservation, executeQueryWithFuel, invalid, ExecutionResult.Observes]
+      refine ⟨
+        (fun work => WorkQueueSemantics.specificationSource work [] []),
+        fun _coercedVariables hcoerce applies =>
+          False.elim (rejected (by simp [hcoerce, applies])),
+        ?_
+      ⟩
+      cases hcoerce : coerceVariableValues operation variables with
+      | none =>
+          simp [queryObservation, executeQueryWithFuel, hcoerce, ExecutionResult.Observes]
+      | some coercedVariables =>
+          have invalid : rootSourceAppliesBool schema operation source = false := by
+            simpa [hcoerce] using rejected
+          simp [queryObservation, executeQueryWithFuel, hcoerce, invalid,
+            ExecutionResult.Observes]
 
 /-- Complete observation exists exactly when work is empty or has an admitted terminal
 history. Witness: observation soundness, or singleton response grouping of the supplied

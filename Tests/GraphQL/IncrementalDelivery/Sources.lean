@@ -148,7 +148,8 @@ example
       executeRootSelectionSet,
       executeRootSelectionSetCore, executeExecutionPlan, executeCollectedFields,
       collectExecutionGroups, collectFields, buildExecutionPlan, getNewDeferMap,
-      Completion.pure, StateT.run, ExecutionResult.Observes,
+      Completion.pure, StateT.run, ExecutionResult.Observes, coerceVariableValues,
+      applyVariableDefaults,
       show rootSourceAppliesBool schema { selectionSet := [] }
         (.object "Query" 0) = true from rfl]
   · exact fun nonempty => False.elim (nonempty rfl)
@@ -161,7 +162,7 @@ example
           { selectionSet := [field "a"] } 5 (.scalar "invalid")
           (.single { data := .null, errors := 1 }) := by
   refine ⟨?_, rfl⟩
-  intro applies
+  intro _ _ applies
   change false = true at applies
   cases applies
 

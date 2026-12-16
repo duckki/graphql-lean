@@ -176,17 +176,33 @@ theorem buildExecutionPlan_valid (variables : VariableValues)
           GroupsSatisfy (FieldArgumentsValid variables) partition.2 :=
   buildExecutionPlan_preserves_property _ groups parent valid
 
+/-- After successful variable coercion, the public argument premise checks the
+default-materialized variables used by root execution.
+-/
+theorem _root_.GraphQL.IncrementalDelivery.Operation.incrementalArgumentsValid.prepared
+    {operation : Operation} {variables : VariableValues}
+    (valid : operation.incrementalArgumentsValid variables)
+    (coerces : (coerceVariableValues operation variables).isSome = true)
+    : SelectionSet.hasValidIncrementalArguments
+        (applyVariableDefaults operation variables) operation.selectionSet
+      = true := by
+  apply valid
+  unfold coerceVariableValues at coerces ⊢
+  split at coerces <;> simp_all
+
 /-- The public argument premise initializes the collected-field invariant for a query.
 Witness: unfold the prepared-variable check and apply collection preservation.
 Defaults are materialized once, exactly as in root execution.
 -/
 theorem Operation.collectFields_valid (schema : Schema) (operation : Operation)
     (variables : VariableValues) (source : ResolverValue ObjectRef)
-    (valid : operation.incrementalArgumentsValid variables) (state : NodeRef)
-    : GroupsSatisfy (FieldArgumentsValid (coerceVariableValues operation variables))
-        ((collectFields schema (coerceVariableValues operation variables)
+    (valid : operation.incrementalArgumentsValid variables)
+    (coerces : (coerceVariableValues operation variables).isSome = true) (state : NodeRef)
+    : GroupsSatisfy (FieldArgumentsValid (applyVariableDefaults operation variables))
+        ((collectFields schema (applyVariableDefaults operation variables)
             (operation.rootType schema) source operation.selectionSet).run
           state).1.collectedFieldsMap :=
-  ArgumentValidity.collectFields_valid schema _ _ source _ valid none state
+  ArgumentValidity.collectFields_valid schema _ _ source _ (valid.prepared coerces) none
+    state
 
 end GraphQL.IncrementalDelivery.Correctness.ArgumentValidity

@@ -76,8 +76,19 @@ theorem executeRootSelectionSet_initialResponse
             0).1.result := by
   rw [executeRootSelectionSet_fromWork, executionFromWork_initialResponse]
 
-/-- Factories cannot change query initial data/errors; witness: root agreement or
-invalid-root rfl.
+/-- Successful variable coercion materializes operation defaults; witness: unfold the
+request-error check.
+-/
+theorem coerceVariableValues_eq_applyVariableDefaults {operation : Operation}
+    {variables : VariableValues}
+    (coerces : (coerceVariableValues operation variables).isSome = true)
+    : coerceVariableValues operation variables
+      = some (applyVariableDefaults operation variables) := by
+  unfold coerceVariableValues at coerces ⊢
+  split at coerces <;> simp_all
+
+/-- Factories cannot change query initial data/errors; witness: root agreement, or rfl
+for a variable request error or an invalid root.
 -/
 theorem executeQueryWithFuel_initialResponse_independent
     (left right : (Execution.Work → Execution.WorkQueue)) (schema : Schema)
@@ -89,8 +100,13 @@ theorem executeQueryWithFuel_initialResponse_independent
           (executeQueryWithFuel right schema resolvers variables operation fuel
             source) := by
   simp only [executeQueryWithFuel]
-  split
-  · rw [executeRootSelectionSet_initialResponse, executeRootSelectionSet_initialResponse]
-  · rfl
+  cases coerceVariableValues operation variables with
+  | none => rfl
+  | some coercedVariables =>
+      dsimp only
+      split
+      · rw [executeRootSelectionSet_initialResponse,
+          executeRootSelectionSet_initialResponse]
+      · rfl
 
 end GraphQL.IncrementalDelivery.Correctness

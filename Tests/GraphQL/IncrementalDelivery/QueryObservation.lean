@@ -111,7 +111,8 @@ example
         executeQueryWithFuel, executeRootSelectionSet,
         executeRootSelectionSetCore, executeExecutionPlan, executeCollectedFields,
         collectExecutionGroups, collectFields, buildExecutionPlan, getNewDeferMap,
-        Completion.pure, StateT.run, ExecutionResult.Observes,
+        Completion.pure, StateT.run, ExecutionResult.Observes, coerceVariableValues,
+        applyVariableDefaults,
         show rootSourceAppliesBool schema { selectionSet := [] }
           (.object "Query" 0) = true from rfl]
     · exact fun nonempty => False.elim (nonempty rfl)
@@ -119,20 +120,51 @@ example
   have witnessed := queryObservation_workHistory run.1 run.2
   simp [executeRootSelectionSetCore, executeExecutionPlan, executeCollectedFields,
     collectExecutionGroups, collectFields, buildExecutionPlan, getNewDeferMap,
-    Completion.pure, StateT.run, selectionSetResultToResponse,
+    Completion.pure, StateT.run, selectionSetResultToResponse, coerceVariableValues,
+    applyVariableDefaults,
     show rootSourceAppliesBool schema { selectionSet := [] }
       (.object "Query" 0) = true from rfl] at witnessed
   exact witnessed
 
 /-- Invalid roots retain the inherited counted error and require no contract on the unused
-queue constructor.
+queue constructor; variable request errors behave the same way.
 -/
 example {createWorkQueue : Work → WorkQueue} {result : ExecutionObservation}
     (run
       : queryOutcome createWorkQueue schema resolvers [] { selectionSet := [field "a"] } 5
           (.scalar "invalid") result)
     : result = .single { data := .null, errors := 1 } :=
-  queryObservation_workHistory (by intro applies; cases applies) run
+  queryObservation_workHistory (by intro _ _ applies; cases applies) run
+
+/-- An operation with one required `Int!` variable. -/
+private def requiresInt : Operation :=
+  {
+    selectionSet := [field "a"],
+    variableDefinitions := [{ name := "x", typeRef := .nonNull (.named "Int") }]
+  }
+
+/-- A missing non-null variable is a request error with one counted error. -/
+example (createWorkQueue : Work → WorkQueue)
+    : executeQueryWithFuel createWorkQueue schema resolvers [] requiresInt 5
+        (.object "Query" 0)
+      = .single { data := .null, errors := 1 } :=
+  rfl
+
+/-- A request error imposes no contract on the unused queue constructor. -/
+example (createWorkQueue : Work → WorkQueue)
+    : queryWorkQueueConforms createWorkQueue schema resolvers [] requiresInt 5
+        (.object "Query" 0) := by
+  intro _ coerces
+  change none = some _ at coerces
+  cases coerces
+
+/-- A supplied value passes coercion and executes like the variable-free query. -/
+example (createWorkQueue : Work → WorkQueue)
+    : executeQueryWithFuel createWorkQueue schema resolvers [("x", .int 1)] requiresInt 5
+        (.object "Query" 0)
+      = executeQueryWithFuel createWorkQueue schema resolvers [("x", .int 1)]
+          { selectionSet := [field "a"] } 5 (.object "Query" 0) :=
+  rfl
 
 /-- A property derived for all independent work witnesses transfers to complete query
 outcomes.

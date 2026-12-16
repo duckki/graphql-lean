@@ -1,5 +1,6 @@
 import Proofs.GraphQL.Algorithms.ExecutionBreadth.Semantics.Queue
 import Proofs.GraphQL.SchemaWellFormedness.PossibleTypes
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-!
 Final wrapper facts for breadth execution.
@@ -162,7 +163,8 @@ theorem executeQueryWithFuel_eq_spec_of_rootSourceAppliesBool_false
           = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
               operation fuel source := by
   intro hroot
-  simp [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, hroot]
+  simp only [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel]
+  cases GraphQL.Execution.coerceVariableValues operation variableValues <;> simp [hroot]
 
 theorem executeQueryWithFuel_eq_spec_of_rootSelectionSet_eq
     (schema : Schema) (operation : Operation)
@@ -171,19 +173,23 @@ theorem executeQueryWithFuel_eq_spec_of_rootSelectionSet_eq
     (source : ResolverValue ObjectRef)
     : rootSourceAppliesBool schema operation source = true
       -> executeRootSelectionSet schema (ResolverMap.fromSpecResolvers resolvers)
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             fuel (operation.rootType schema) source operation.selectionSet
           = GraphQL.Execution.executeRootSelectionSet schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               fuel (operation.rootType schema) source operation.selectionSet
       -> executeQueryWithFuel schema (ResolverMap.fromSpecResolvers resolvers)
             variableValues operation fuel source
           = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
               operation fuel source := by
   intro hroot hselection
-  simp [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, hroot,
-    hselection, GraphQL.Execution.selectionSetResultToResponse]
-  rfl
+  cases hcoerce : GraphQL.Execution.coerceVariableValues operation variableValues with
+  | none => simp [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, hcoerce]
+  | some coercedVariableValues =>
+      cases GraphQL.Execution.coerceVariableValues_eq_some hcoerce
+      simp [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, hcoerce, hroot,
+        hselection, GraphQL.Execution.selectionSetResultToResponse]
+      rfl
 
 theorem spec_executeRootSelectionSet_empty
     (schema : Schema) (resolvers : GraphQL.Execution.Resolvers ObjectRef)
@@ -217,7 +223,7 @@ theorem breadthExecutionPreservesSpecExecution_of_empty_root_selectionSet
     simpa [hselectionSet]
       using executeRootSelectionSet_eq_spec_empty (ObjectRef := ObjectRef)
         schema resolvers
-        (GraphQL.Execution.coerceVariableValues operation variableValues)
+        (GraphQL.Execution.applyVariableDefaults operation variableValues)
         (preservationFuelBound schema operation) (operation.rootType schema) source
   · exact
       let hfalse : rootSourceAppliesBool schema operation source = false := by
@@ -2243,7 +2249,7 @@ theorem breadthExecutionPreservesSpecExecution_proof
     : breadthExecutionPreservesSpecExecution schema operation := by
   intro hschema hvalid ObjectRef resolvers variableValues source _hvars
   let coercedVariableValues :=
-    GraphQL.Execution.coerceVariableValues operation variableValues
+    GraphQL.Execution.applyVariableDefaults operation variableValues
   by_cases hroot : rootSourceAppliesBool schema operation source = true
   · apply executeQueryWithFuel_eq_spec_of_rootSelectionSet_eq
       (ObjectRef := ObjectRef) schema operation resolvers variableValues

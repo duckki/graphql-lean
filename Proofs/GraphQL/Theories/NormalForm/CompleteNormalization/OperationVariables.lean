@@ -50,13 +50,13 @@ private theorem lookupVariableValue?_foldlDefaults_eq_some
           · exact hlookup
         · exact hlookup
 
-theorem lookupVariableValue?_coerceVariableValues_eq_some
+theorem lookupVariableValue?_applyVariableDefaults_eq_some
     (operation : Operation)
     (variableValues : Execution.VariableValues)
     {name : Name} {value : Execution.CoercedInputValue}
     (hlookup : Execution.lookupVariableValue? variableValues name = some value)
     : Execution.lookupVariableValue?
-        (Execution.coerceVariableValues operation variableValues) name
+        (Execution.applyVariableDefaults operation variableValues) name
       = some value := by
   exact lookupVariableValue?_foldlDefaults_eq_some
     operation.variableDefinitions variableValues hlookup
@@ -126,6 +126,20 @@ private theorem lookupVariableValue?_foldlDefaults_default_eq_some
                   lookupVariableValue?_foldlDefaults_eq_some suffix _ hadd
                 ⟩)
 
+theorem lookupVariableValue?_applyVariableDefaults_default_eq_some
+    (operation : Operation)
+    (variableValues : Execution.VariableValues)
+    {variableDefinition : VariableDefinition} {defaultValue : ConstInputValue}
+    (hmem : variableDefinition ∈ operation.variableDefinitions)
+    (hdefault : variableDefinition.defaultValue = some defaultValue)
+    : ∃ value,
+        Execution.lookupVariableValue?
+          (Execution.applyVariableDefaults operation variableValues)
+          variableDefinition.name
+        = some value :=
+  lookupVariableValue?_foldlDefaults_default_eq_some operation.variableDefinitions
+    variableValues hmem hdefault
+
 private theorem foldlDefaults_eq_self_of_defaults_present
     : ∀ (variableDefinitions : List VariableDefinition)
         (variableValues : Execution.VariableValues),
@@ -168,44 +182,44 @@ private theorem foldlDefaults_eq_self_of_defaults_present
               rw [hlookup] at hvalue
               contradiction
 
-theorem coerceVariableValues_idempotent
+theorem applyVariableDefaults_idempotent
     (operation : Operation) (variableValues : Execution.VariableValues)
-    : Execution.coerceVariableValues operation
-        (Execution.coerceVariableValues operation variableValues)
-      = Execution.coerceVariableValues operation variableValues := by
-  unfold Execution.coerceVariableValues
+    : Execution.applyVariableDefaults operation
+        (Execution.applyVariableDefaults operation variableValues)
+      = Execution.applyVariableDefaults operation variableValues := by
+  unfold Execution.applyVariableDefaults
   apply foldlDefaults_eq_self_of_defaults_present
   intro variableDefinition defaultValue hmem hdefault
   exact lookupVariableValue?_foldlDefaults_default_eq_some
     operation.variableDefinitions variableValues hmem hdefault
 
-theorem inputValueBoolean?_coerceVariableValues_eq_some
+theorem inputValueBoolean?_applyVariableDefaults_eq_some
     (operation : Operation)
     (variableValues : Execution.VariableValues)
     {name : Name} {value : Bool}
     (hlookup : Execution.inputValueBoolean? variableValues (.variable name) = some value)
     : Execution.inputValueBoolean?
-        (Execution.coerceVariableValues operation variableValues) (.variable name)
+        (Execution.applyVariableDefaults operation variableValues) (.variable name)
       = some value := by
   cases hvariable : Execution.lookupVariableValue? variableValues name with
   | none =>
       simp [Execution.inputValueBoolean?, hvariable] at hlookup
   | some inputValue =>
       have hcoerced :=
-        lookupVariableValue?_coerceVariableValues_eq_some
+        lookupVariableValue?_applyVariableDefaults_eq_some
           operation variableValues hvariable
       simpa [Execution.inputValueBoolean?, hvariable, hcoerced] using hlookup
 
-theorem operationBoolVarsComplete_coerceVariableValues
+theorem operationBoolVarsComplete_applyVariableDefaults
     (operation : Operation)
     (variableValues : Execution.VariableValues)
     (hcomplete : operationBoolVarsComplete operation variableValues)
     : operationBoolVarsComplete operation
-        (Execution.coerceVariableValues operation variableValues) := by
+        (Execution.applyVariableDefaults operation variableValues) := by
   intro name hmem
   rcases hcomplete name hmem with ⟨value, hlookup⟩
   exact ⟨value,
-    inputValueBoolean?_coerceVariableValues_eq_some
+    inputValueBoolean?_applyVariableDefaults_eq_some
       operation variableValues hlookup⟩
 
 theorem completeNormalizeOperation_uses_global_variables (operation : Operation)

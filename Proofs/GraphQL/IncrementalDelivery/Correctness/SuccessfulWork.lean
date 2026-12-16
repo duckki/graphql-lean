@@ -121,13 +121,14 @@ theorem queryOutcome_tasks_succeed {createWorkQueue : Work → WorkQueue}
     (known
       : TaskAt
           ((executeRootSelectionSetCore schema resolvers
-              (coerceVariableValues operation variables) fuel (operation.rootType schema)
+              (applyVariableDefaults operation variables) fuel (operation.rootType schema)
               source operation.selectionSet).run
             0).1.work
           occurrence owners producer payload)
     : payload.failure = none := by
   have witnessed := queryObservation_workHistory conforms observed
-  simp only [applies, ↓reduceIte] at witnessed
+  simp only [queryObservation_coerces_of_zero observed zero, applies, Bool.and_self,
+    ↓reduceIte] at witnessed
   exact witnessed.tasks_succeed
     (ExecutionErrors.executeRootSelectionSetCore_positive schema resolvers _ fuel
       (operation.rootType schema) source operation.selectionSet 0).2 zero known

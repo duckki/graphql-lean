@@ -54,11 +54,14 @@ example (state : State) (before after : List (List GraphEvent))
   state.runNormalized_termination_stable before after done
 
 example (sources : Work → EventSource (List GraphEvent)) (schema : Schema)
-    (resolvers : Execution.Resolvers ObjectRef) (variables : Execution.VariableValues)
+    (resolvers : Execution.Resolvers ObjectRef)
+    (variables coercedVariables : Execution.VariableValues)
     (operation : Operation) (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
     (inputs : List (List GraphEvent)) (complete : Bool)
+    (coerces : Execution.coerceVariableValues operation variables = some coercedVariables)
     (applies : Execution.rootSourceAppliesBool schema operation root = true)
-    : let completed := queryCompletion schema resolvers variables operation fuel root
+    : let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
       let work := completed.work
       let response := Execution.selectionSetResultToResponse completed.result
       let (initial, cursor) := ResponseStreamCursor.buildResponse response work
@@ -69,8 +72,8 @@ example (sources : Work → EventSource (List GraphEvent)) (schema : Schema)
       → queryWorkQueueConforms factory schema resolvers variables operation fuel root
         ∧ queryObservation factory schema resolvers variables operation fuel root
             (.incremental initial updates) complete :=
-  ResponseStreamCursor.queryObservation sources schema resolvers variables operation fuel
-    root inputs complete applies
+  ResponseStreamCursor.queryObservation sources schema resolvers variables
+    coercedVariables operation fuel root inputs complete coerces applies
 
 -- A cancelled finite stream ignores late input, but still has incomplete semantic work.
 private def stream : Execution.DeliveryNode := { ref := 0, path := [] }

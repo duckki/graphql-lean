@@ -330,11 +330,10 @@ def operationOutcomes (semantics : OutcomeSemantics.{u})
   CaseCursor.selectionSetOutcomes semantics schema (operation.rootType schema) []
     operation.selectionSet CaseCursor.BooleanEnvironment.unresolved
 
-/-- Feasible outcomes after applying operation defaults and supplied values. -/
+/-- Feasible outcomes under coerced variable values (`Execution.coerceVariableValues`). -/
 def operationOutcomesWithVariables (semantics : OutcomeSemantics.{u})
-    (schema : Schema) (variableValues : VariableValues) (operation : Operation)
+    (schema : Schema) (coercedVariableValues : VariableValues) (operation : Operation)
     : OutcomeSet semantics.Summary :=
-  let coercedVariableValues := Execution.coerceVariableValues operation variableValues
   CaseCursor.selectionSetOutcomes semantics schema (operation.rootType schema) []
     operation.selectionSet
     (CaseCursor.BooleanEnvironment.concrete coercedVariableValues)
@@ -363,18 +362,15 @@ is `ExactCases.analysisWithVariablesOptimal`. -/
 def AnalysisWithVariablesOptimal
     {semantics : OutcomeSemantics.{u}}
     (abstractFor : VariableValues -> Algebra.{v})
-    (schema : Schema) (variableValues : VariableValues) (operation : Operation)
+    (schema : Schema) (coercedVariableValues : VariableValues) (operation : Operation)
     {le
-      : (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
-        -> (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
-        -> Prop}
-    (laws
-      : BestTransferLaws semantics
-          (abstractFor (Execution.coerceVariableValues operation variableValues)) le)
+      : (abstractFor coercedVariableValues).Summary
+        -> (abstractFor coercedVariableValues).Summary -> Prop}
+    (laws : BestTransferLaws semantics (abstractFor coercedVariableValues) le)
     : Prop :=
   BestBound le laws.approximates
-    (operationOutcomesWithVariables semantics schema variableValues operation)
-    (summarizeOperationWithVariables abstractFor schema variableValues operation)
+    (operationOutcomesWithVariables semantics schema coercedVariableValues operation)
+    (summarizeOperationWithVariables abstractFor schema coercedVariableValues operation)
 
 end ExactCases
 

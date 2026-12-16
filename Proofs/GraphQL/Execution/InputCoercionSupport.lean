@@ -123,6 +123,35 @@ theorem coerceInputValueListBounded_success_of_items
         by simp [coerceInputValueListBounded, hhead, hrest]
       ⟩
 
+-- An undefined item, from an unbound variable, becomes `null` in a nullable item type.
+theorem coerceInputValueListBounded_success_of_items_or_undefined
+    {schema : Schema} {values : VariableValues} {fuel : Nat} {inputType : TypeRef}
+    {items : List InputValue}
+    (hitems
+      : ∀ item,
+          item ∈ items
+          -> (∃ coerced,
+                coerceInputValueBounded schema values fuel inputType item
+                = .success coerced)
+              ∨ (coerceInputValueBounded schema values fuel inputType item = .undefined
+                  ∧ inputType.isNonNull = false))
+    : ∃ coerced,
+        coerceInputValueListBounded schema values fuel inputType items = .ok coerced := by
+  induction items with
+  | nil => exact ⟨[], by simp [coerceInputValueListBounded]⟩
+  | cons head rest ih =>
+      obtain ⟨coercedRest, hrest⟩ :=
+        ih (fun item hmem => hitems item (List.mem_cons_of_mem _ hmem))
+      rcases hitems head (by simp) with ⟨coercedHead, hhead⟩ | ⟨hhead, hnullable⟩
+      · exact ⟨
+          coercedHead :: coercedRest,
+          by simp [coerceInputValueListBounded, hhead, hrest]
+        ⟩
+      · exact ⟨
+          .null :: coercedRest,
+          by simp [coerceInputValueListBounded, hhead, hnullable, hrest]
+        ⟩
+
 theorem coerceInputObjectFieldsBounded_success_of_fields
     {schema : Schema} {values : VariableValues} {fuel : Nat}
     {definitions : List InputValueDefinition} {fields : List (Name × InputValue)}

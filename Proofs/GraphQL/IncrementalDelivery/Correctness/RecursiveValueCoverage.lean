@@ -88,6 +88,6 @@ theorem ResponsePositionsDeliveredOrFailed_holds (schema : Schema) (operation : 
   apply ResponsePositionsDeliveredOrFailed_of_fields
   intro ObjectRef resolvers variables fuel source containers _
   exact responseFieldCoverage_holds containers schema resolvers
-    (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+    (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
 
 end GraphQL.IncrementalDelivery.Correctness

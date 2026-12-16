@@ -2,6 +2,7 @@ import Proofs.GraphQL.Execution.ArgumentCoercion
 import Proofs.GraphQL.Theories.QueryInclusion.Execution
 import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.Validity.Variables
 import Proofs.GraphQL.Theories.ExecutionReadiness
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-! Error-free annotated execution for resolver values that conform to field types. -/
 
@@ -1268,7 +1269,7 @@ theorem executeQueryAnnotated_supported
         executeQueryAnnotated schema (supportedResolvers schema)
           suppliedValues operation (.object (operation.rootType schema) PUnit.unit)
         = { data := .object (operation.rootType schema) fields, errors := 0 } := by
-  let variableValues := coerceVariableValues operation suppliedValues
+  let variableValues := applyVariableDefaults operation suppliedValues
   have hobject : schema.objectType (operation.rootType schema) :=
     NormalForm.CompleteNormalization.operation_root_object_of_valid hschema hoperation
   have hready : NormalForm.selectionSetSemanticsReady schema
@@ -1285,7 +1286,7 @@ theorem executeQueryAnnotated_supported
       (supportedResolvers schema) variableValues hschema
       (supportedResolvers_supported schema) (operation.rootType schema)
       PUnit.unit operation.selectionSet hobject hready
-      (by simpa [operationArgumentsCoercible, variableValues] using hcoercion)
+      (by simpa [variableValues] using hcoercion.arguments)
       (hinhabited variableValues) hmerge
       (executeQueryFuelBound schema operation)
       (doesNotExhaustFuel schema operation) with ⟨fields, hfields⟩
@@ -1295,7 +1296,8 @@ theorem executeQueryAnnotated_supported
       (.object (operation.rootType schema) PUnit.unit) = true := by
     simp only [rootSourceAppliesBool, runtimeObjectType?]
     exact NormalForm.object_typeIncludesObjectBool_self schema hobject
-  simp [hroot, variableValues, hfields, runtimeObjectType?]
+  simp [coerceVariableValues_eq_some_of_isSome hcoercion.coerces, hroot, variableValues,
+    hfields, runtimeObjectType?]
 
 abbrev RuntimePlan := Nat -> Name -> Name
 
@@ -1394,7 +1396,7 @@ theorem executeQueryAnnotated_planned_supported
         executeQueryAnnotated schema (plannedResolvers schema plan)
           suppliedValues operation (.object (operation.rootType schema) 0)
         = { data := .object (operation.rootType schema) fields, errors := 0 } := by
-  let variableValues := coerceVariableValues operation suppliedValues
+  let variableValues := applyVariableDefaults operation suppliedValues
   have hobject : schema.objectType (operation.rootType schema) :=
     NormalForm.CompleteNormalization.operation_root_object_of_valid hschema hoperation
   have hready : NormalForm.selectionSetSemanticsReady schema
@@ -1411,7 +1413,7 @@ theorem executeQueryAnnotated_planned_supported
       (plannedResolvers schema plan) variableValues hschema
       (plannedResolvers_supported schema plan hplan) (operation.rootType schema) 0
       operation.selectionSet hobject hready
-      (by simpa [operationArgumentsCoercible, variableValues] using hcoercion)
+      (by simpa [variableValues] using hcoercion.arguments)
       (hinhabited variableValues) hmerge
       (executeQueryFuelBound schema operation)
       (doesNotExhaustFuel schema operation) with ⟨fields, hfields⟩
@@ -1421,7 +1423,8 @@ theorem executeQueryAnnotated_planned_supported
       (.object (operation.rootType schema) 0) = true := by
     simp only [rootSourceAppliesBool, runtimeObjectType?]
     exact NormalForm.object_typeIncludesObjectBool_self schema hobject
-  simp [hroot, variableValues, hfields, runtimeObjectType?]
+  simp [coerceVariableValues_eq_some_of_isSome hcoercion.coerces, hroot, variableValues,
+    hfields, runtimeObjectType?]
 
 def RuntimePlan.shift (plan : RuntimePlan) : RuntimePlan :=
   fun depth typeName => plan (depth + 1) typeName
@@ -1558,7 +1561,7 @@ theorem executeQueryAnnotated_spine_supported
         executeQueryAnnotated schema (spineResolvers schema)
           suppliedValues operation (.object (operation.rootType schema) plan)
         = { data := .object (operation.rootType schema) fields, errors := 0 } := by
-  let variableValues := coerceVariableValues operation suppliedValues
+  let variableValues := applyVariableDefaults operation suppliedValues
   have hobject : schema.objectType (operation.rootType schema) :=
     NormalForm.CompleteNormalization.operation_root_object_of_valid hschema hoperation
   have hready : NormalForm.selectionSetSemanticsReady schema
@@ -1575,7 +1578,7 @@ theorem executeQueryAnnotated_spine_supported
       (spineResolvers schema) variableValues hschema
       (spineResolvers_supported schema) (operation.rootType schema) plan
       operation.selectionSet hobject hready
-      (by simpa [operationArgumentsCoercible, variableValues] using hcoercion)
+      (by simpa [variableValues] using hcoercion.arguments)
       (hinhabited variableValues) hmerge
       (executeQueryFuelBound schema operation)
       (doesNotExhaustFuel schema operation) with ⟨fields, hfields⟩
@@ -1585,7 +1588,8 @@ theorem executeQueryAnnotated_spine_supported
       (.object (operation.rootType schema) plan) = true := by
     simp only [rootSourceAppliesBool, runtimeObjectType?]
     exact NormalForm.object_typeIncludesObjectBool_self schema hobject
-  simp [hroot, variableValues, hfields, runtimeObjectType?]
+  simp [coerceVariableValues_eq_some_of_isSome hcoercion.coerces, hroot, variableValues,
+    hfields, runtimeObjectType?]
 
 end QueryInclusion
 end GraphQL

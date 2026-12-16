@@ -63,10 +63,10 @@ theorem queryObservation_disjoint_positions {createWorkQueue : Work → WorkQueu
   have witnessed := queryObservation_workHistory conforms observed
   split at witnessed
   · obtain ⟨paths, coherent⟩ := Semantics.MixedOwnerPaths.executeRoot_owners schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet 0
     obtain ⟨sourceSlices, seeded, sourcePositions⟩ := executeRoot_source_positions schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet 0
     exact witnessed.disjoint_positions coherent seeded sourcePositions
   · subst result

@@ -72,7 +72,7 @@ Galois connection.
 ## Variable-aware known-false pruning
 
 The supplied-variable entry points of both backends extract through the request-aware
-condition-tree path after applying operation defaults. Only known-inactive `@include`
+condition-tree path under the coerced request values. Only known-inactive `@include`
 and `@skip` selections are removed. Known-active, missing, and unavailable conditions
 remain explicit, and every recursively summarized field selection set repeats the same
 boundary-local pruning. The backends then differ on a remaining condition whose value is
@@ -193,8 +193,8 @@ The entry points are:
 Condition-tree and selection-set functions are algorithm-specific helpers under
 `CaseCursor` and `CaseForest`, not generic entry points. The variable-independent
 operation summary begins with every Boolean unresolved. The variable-aware operation
-summary applies operation defaults and passes the resulting request values to the
-batched evaluator.
+summary takes coerced request values, the result of `Execution.coerceVariableValues`,
+and passes them to the batched evaluator.
 
 The model intentionally does not assert that the cursor and forest evaluators return
 equal algebra terms. Their alternative schedules can associate `join` differently, and
@@ -246,7 +246,8 @@ uses `Soundness` directly.
 
 The ExactCases backend also supports variable-indexed algebras without forgetting the
 coerced request variables. `AnalysisWithVariablesSound` targets
-`summarizeOperationWithVariables`; its witness is
+`summarizeOperationWithVariables` under the values that `Execution.coerceVariableValues`
+returns; a request error executes to null data and needs no summary. Its witness is
 `ExactCases.analysisWithVariablesSound`. The proof module retains the fuel-parameterized
 `operationWithVariablesSoundWithFuel` theorem used by concrete analysis proofs, but its
 statement is not part of the public definition module.
@@ -417,7 +418,8 @@ implementation lemmas.
 `MaxResponseSize.ExactCases.outcomeSemantics` collects every multiplicity admitted by the
 uniform list-size model. The public `AnalysisOptimal` and
 `AnalysisWithVariablesOptimal` propositions say that the corresponding estimate is the
-least bound of those outcomes. Their witnesses are `analysisOptimal` and
+least bound of those outcomes; the variable-aware form compares the outcomes under the
+coerced values of a request that coerces. Their witnesses are `analysisOptimal` and
 `analysisWithVariablesOptimal`. The private proof packages show that zero, addition,
 the affine field rule, and `Nat.max` satisfy the framework's localized least-bound
 obligations. The proof is algebraically valid for every `Nat`; interpreting the

@@ -122,17 +122,20 @@ example
 -----------------------------------------------------------------------------------------
 
 /-- Query conformance checks exactly the queue constructed for the execution-derived work.
-Witness: unfold the predicate, retaining ordinary/invalid-root guards and no global law.
+Witness: unfold the predicate, retaining request-error, ordinary, and invalid-root guards
+and no global law.
 -/
 example (createWorkQueue : Execution.Work → Execution.WorkQueue) (schema : Schema)
     (resolvers : Execution.Resolvers ObjectRef) (variables : Execution.VariableValues)
     (operation : Operation) (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
     : queryWorkQueueConforms createWorkQueue schema resolvers variables
         operation fuel root
-      ↔ let work := (queryCompletion schema resolvers variables operation fuel root).work
-        Execution.rootSourceAppliesBool schema operation root = true
-        → work.size ≠ 0
-        → (createWorkQueue work).Conforms work :=
+      ↔ ∀ coercedVariables,
+          Execution.coerceVariableValues operation variables = some coercedVariables
+          → Execution.rootSourceAppliesBool schema operation root = true
+          → let work :=
+              (queryCompletion schema resolvers coercedVariables operation fuel root).work
+            work.size ≠ 0 → (createWorkQueue work).Conforms work :=
   Iff.rfl
 
 /-- Separating conformance from observation preserves the former combined assumption.
@@ -148,11 +151,12 @@ example (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
         ∧ queryObservation createWorkQueue schema resolvers variables
             operation fuel root result complete)
       ↔ ∃ createWorkQueue : Execution.Work → Execution.WorkQueue,
-          (Execution.rootSourceAppliesBool schema operation root = true
-            → let prepared := Execution.coerceVariableValues operation variables
-              let completed :=
-                ((Execution.executeRootSelectionSetCore schema resolvers prepared fuel
-                    (operation.rootType schema) root operation.selectionSet).run
+          (∀ coercedVariables,
+            Execution.coerceVariableValues operation variables = some coercedVariables
+            → Execution.rootSourceAppliesBool schema operation root = true
+            → let completed :=
+                ((Execution.executeRootSelectionSetCore schema resolvers coercedVariables
+                    fuel (operation.rootType schema) root operation.selectionSet).run
                   0).1
               completed.work.size ≠ 0
               → (createWorkQueue completed.work).Conforms completed.work)
@@ -188,17 +192,19 @@ Witness: introduce or unpack the admitted input history; cursor and direct repla
 example (schema : Schema) (operation : Operation)
     : ImplementationCorrect schema operation
       ↔ ∀ {ObjectRef : Type} (resolvers : Execution.Resolvers ObjectRef)
-          (variables : Execution.VariableValues) (fuel : Nat)
+          (variables coercedVariables : Execution.VariableValues) (fuel : Nat)
           (root : Execution.ResolverValue ObjectRef)
           (schedule : EventSource (List GraphEvent)) (inputs : List (List GraphEvent))
           (complete : Bool),
-          let completed := queryCompletion schema resolvers variables operation fuel root
+          let completed :=
+            queryCompletion schema resolvers coercedVariables operation fuel root
           let work := completed.work
           let response := Execution.selectionSetResultToResponse completed.result
           let (initial, cursor) := ResponseStreamCursor.initialize response work
           let (updates, finalCursor) := cursor.run inputs
           let createWorkQueue := fun work => createWorkQueueForSchedule work schedule
-          Execution.rootSourceAppliesBool schema operation root = true
+          Execution.coerceVariableValues operation variables = some coercedVariables
+          → Execution.rootSourceAppliesBool schema operation root = true
           → work.size ≠ 0
           → schedule.ValidFor work
           → schedule.admissible inputs
@@ -208,28 +214,32 @@ example (schema : Schema) (operation : Operation)
             ∧ queryObservation createWorkQueue schema resolvers variables
                 operation fuel root (.incremental initial updates) complete := by
   constructor
-  · intro holds ObjectRef resolvers variables fuel root schedule inputs complete
+  · intro holds ObjectRef resolvers variables coercedVariables fuel root schedule inputs
+      complete
     dsimp only
-    intro applies nonempty valid admitted finished
+    intro coerces applies nonempty valid admitted finished
     exact holds resolvers variables fuel root schedule _ complete
-      ⟨applies, nonempty, valid, inputs, admitted, finished, rfl⟩
+      ⟨coercedVariables, coerces, applies, nonempty, valid, inputs, admitted, finished, rfl⟩
   · intro holds ObjectRef resolvers variables fuel root schedule result complete
     dsimp only
     intro observed
-    rcases observed with ⟨applies, nonempty, valid, inputs, admitted, finished, same⟩
+    rcases observed with ⟨coercedVariables, coerces, applies, nonempty, valid, inputs,
+      admitted, finished, same⟩
     subst result
-    exact holds resolvers variables fuel root schedule inputs complete
-      applies nonempty valid admitted finished
+    exact holds resolvers variables coercedVariables fuel root schedule inputs complete
+      coerces applies nonempty valid admitted finished
 
 /-- Prefix observations require no termination premise.
 Witness: the public statement at `complete = false` makes the finish implication vacuous.
 -/
 example (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
-    (variables : Execution.VariableValues) (operation : Operation) (fuel : Nat)
-    (root : Execution.ResolverValue ObjectRef) (schedule : EventSource (List GraphEvent))
-    (inputs : List (List GraphEvent))
+    (variables coercedVariables : Execution.VariableValues) (operation : Operation)
+    (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
+    (schedule : EventSource (List GraphEvent)) (inputs : List (List GraphEvent))
+    (coerces : Execution.coerceVariableValues operation variables = some coercedVariables)
     (applies : Execution.rootSourceAppliesBool schema operation root = true)
-    : let completed := queryCompletion schema resolvers variables operation fuel root
+    : let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
       let (initial, updates, _) := replayIncrementalResponse completed inputs
       completed.work.size ≠ 0 → schedule.ValidFor completed.work
       → schedule.admissible inputs
@@ -241,6 +251,8 @@ example (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
   exact (implementationCorrect_holds schema operation resolvers variables fuel
           root schedule _ false
           ⟨
+            coercedVariables,
+            coerces,
             applies,
             nonempty,
             valid,
@@ -254,11 +266,13 @@ example (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
 Witness: the named complete-run wrapper, with no host-finished or initialization premise.
 -/
 example (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
-    (variables : Execution.VariableValues) (operation : Operation) (fuel : Nat)
-    (root : Execution.ResolverValue ObjectRef) (schedule : EventSource (List GraphEvent))
-    (inputs : List (List GraphEvent))
+    (variables coercedVariables : Execution.VariableValues) (operation : Operation)
+    (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
+    (schedule : EventSource (List GraphEvent)) (inputs : List (List GraphEvent))
+    (coerces : Execution.coerceVariableValues operation variables = some coercedVariables)
     (applies : Execution.rootSourceAppliesBool schema operation root = true)
-    : let completed := queryCompletion schema resolvers variables operation fuel root
+    : let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
       let (initial, cursor) :=
         ResponseStreamCursor.initialize
           (Execution.selectionSetResultToResponse completed.result) completed.work
@@ -267,8 +281,8 @@ example (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
       → schedule.admissible inputs → finalCursor.queue.terminated = true
       → queryOutcome (fun work => createWorkQueueForSchedule work schedule)
           schema resolvers variables operation fuel root (.incremental initial updates) :=
-  ResponseStreamCursor.queryOutcome schema resolvers variables operation fuel root
-    schedule inputs applies
+  ResponseStreamCursor.queryOutcome schema resolvers variables coercedVariables operation
+    fuel root schedule inputs coerces applies
 
 /-- Under the existing work/source premises, cursor prefixes have safe IDs and disjoint
 slices; terminated cursors have valid lifecycles and zero-error response reconstruction.
@@ -276,11 +290,13 @@ Witness: the reusable end-to-end theorem; its proof no longer lives in this regr
 -/
 example (sources : Execution.Work → EventSource (List GraphEvent))
     (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
-    (variables : Execution.VariableValues) (operation : Operation) (fuel : Nat)
-    (root : Execution.ResolverValue ObjectRef) (inputs : List (List GraphEvent))
-    (complete : Bool)
+    (variables coercedVariables : Execution.VariableValues) (operation : Operation)
+    (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
+    (inputs : List (List GraphEvent)) (complete : Bool)
+    (coerces : Execution.coerceVariableValues operation variables = some coercedVariables)
     (applies : Execution.rootSourceAppliesBool schema operation root = true)
-    : let completed := queryCompletion schema resolvers variables operation fuel root
+    : let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
       let work := completed.work
       let response := Execution.selectionSetResultToResponse completed.result
       let (initial, cursor) := ResponseStreamCursor.initialize response work
@@ -302,8 +318,9 @@ example (sources : Execution.Work → EventSource (List GraphEvent))
                             root))) := by
   dsimp only
   intro nonempty valid admitted finished
-  exact ResponseStreamCursor.queryCorrectness schema resolvers variables operation fuel root
-    (sources _) inputs complete applies nonempty valid admitted finished
+  exact ResponseStreamCursor.queryCorrectness schema resolvers variables coercedVariables
+    operation fuel root (sources _) inputs complete coerces applies nonempty valid admitted
+    finished
 
 /-- Complete admitted reference observations inherit failure-aware position coverage.
 Witness: the shared implementation replay bridge supplies the public theorem's premises.

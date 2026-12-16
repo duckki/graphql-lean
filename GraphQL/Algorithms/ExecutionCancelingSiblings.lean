@@ -149,13 +149,15 @@ def executeQueryWithFuel
     (variableValues : VariableValues) (operation : Operation)
     (fuel : Nat) (source : ResolverValue ObjectRef)
     : Response :=
-  let coercedVariableValues := coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    selectionSetResultToResponse
-      (executeRootSelectionSet schema resolvers coercedVariableValues
-        fuel (operation.rootType schema) source operation.selectionSet)
-  else
-    { data := .null, errors := 1 }
+  match coerceVariableValues operation variableValues with
+  | none => { data := .null, errors := 1 }
+  | some coercedVariableValues =>
+      if rootSourceAppliesBool schema operation source then
+        selectionSetResultToResponse
+          (executeRootSelectionSet schema resolvers coercedVariableValues
+            fuel (operation.rootType schema) source operation.selectionSet)
+      else
+        { data := .null, errors := 1 }
 
 def executeQuery
     (schema : Schema) (resolvers : Resolvers ObjectRef)

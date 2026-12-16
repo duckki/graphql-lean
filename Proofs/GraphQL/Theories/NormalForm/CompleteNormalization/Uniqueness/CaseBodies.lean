@@ -163,13 +163,14 @@ private theorem completeNormalBooleanStem_body_argumentsCoercible_of_mem
         hcomplete hagrees hpair)
     (selectionArgumentsCoercible_of_mem hready hmem)
 
-private theorem variableValuesAgreeWithCase_coerceVariableValues
+private theorem variableValuesAgreeWithCase_applyVariableDefaults
     (operation : Operation) {variables : List BoolVar} {boolCase : BoolCase}
     {variableValues : Execution.VariableValues}
     (hcomplete : completeNormalBoolCase variables boolCase)
     (hagrees : variableValuesAgreeWithCase variableValues boolCase variables)
     : variableValuesAgreeWithCase
-        (Execution.coerceVariableValues operation variableValues) boolCase variables := by
+        (Execution.applyVariableDefaults operation variableValues) boolCase
+        variables := by
   intro varName hmem
   have hcaseVar : varName ∈ boolCase.map Prod.fst :=
     (hcomplete.2.2 varName).2 hmem
@@ -181,7 +182,7 @@ private theorem variableValuesAgreeWithCase_coerceVariableValues
   have hvalue :
       Execution.inputValueBoolean? variableValues (.variable varName) = some value := by
     simpa [hlookup] using hagrees varName hmem
-  exact (inputValueBoolean?_coerceVariableValues_eq_some operation variableValues
+  exact (inputValueBoolean?_applyVariableDefaults_eq_some operation variableValues
     hvalue).trans hlookup.symm
 
 private theorem selectedCompleteNormalBodies_semanticallyEquivalent
@@ -512,14 +513,14 @@ def CompleteNormalSelectionMatch
         -> operationArgumentsCoercible schema variableValues rightOperation
         -> boolVarsComplete leftVariables variableValues
         -> variableValuesAgreeWithCase
-            (Execution.coerceVariableValues leftOperation variableValues)
+            (Execution.applyVariableDefaults leftOperation variableValues)
             leftCase leftVariables
         -> variableValuesAgreeWithCase
-            (Execution.coerceVariableValues rightOperation variableValues)
+            (Execution.applyVariableDefaults rightOperation variableValues)
             rightCase rightVariables
         -> SelectionSetEqualUpToReorderingWithCoercion schema
-            (Execution.coerceVariableValues leftOperation variableValues)
-            (Execution.coerceVariableValues rightOperation variableValues)
+            (Execution.applyVariableDefaults leftOperation variableValues)
+            (Execution.applyVariableDefaults rightOperation variableValues)
             parentType leftBody rightBody
 
 theorem completeNormalSelectionEqualUpToReordering_of_match
@@ -534,8 +535,14 @@ theorem completeNormalSelectionEqualUpToReordering_of_match
   rintro ⟨leftCase, rightCase, leftBody, rightBody, hleftCase,
     hrightCase, hleftStem, hrightStem, _hleftNormal, _hrightNormal,
     _hleftFree, _hrightFree, hequivalent, hequal⟩
-  exact ⟨leftCase, rightCase, leftBody, rightBody, hleftCase,
-    hrightCase, hleftStem, hrightStem, hequivalent, hequal⟩
+  refine ⟨leftCase, rightCase, leftBody, rightBody, hleftCase,
+    hrightCase, hleftStem, hrightStem, hequivalent, ?_⟩
+  intro variableValues _leftValues _rightValues hleftCoerce hrightCoerce hleftArguments
+    hrightArguments hcomplete hagreesLeft hagreesRight
+  obtain rfl := Execution.coerceVariableValues_eq_some hleftCoerce
+  obtain rfl := Execution.coerceVariableValues_eq_some hrightCoerce
+  exact hequal variableValues ⟨_, hleftCoerce, hleftArguments⟩
+    ⟨_, hrightCoerce, hrightArguments⟩ hcomplete hagreesLeft hagreesRight
 
 theorem completeNormalSelection_has_match
     {schema : Schema}
@@ -574,8 +581,8 @@ theorem completeNormalSelection_has_match
     (hsem
       : selectionSetsSemanticallyEquivalentForCompleteBoolVars schema
           (leftVarName :: leftVariables) leftOperation rightOperation
-          (Execution.coerceVariableValues leftOperation)
-          (Execution.coerceVariableValues rightOperation) parentType
+          (Execution.applyVariableDefaults leftOperation)
+          (Execution.applyVariableDefaults rightOperation) parentType
           leftSelectionSet rightSelectionSet)
     {leftSelection : Selection} (hleftMem : leftSelection ∈ leftSelectionSet)
     (hleftTypes : selectionSetTypenameFree leftSelectionSet := by typename_free)
@@ -628,15 +635,15 @@ theorem completeNormalSelection_has_match
         -> operationArgumentsCoercible schema variableValues rightOperation
         -> boolVarsComplete (leftVarName :: leftVariables) variableValues
         -> variableValuesAgreeWithCase
-            (Execution.coerceVariableValues leftOperation variableValues)
+            (Execution.applyVariableDefaults leftOperation variableValues)
             leftCase (leftVarName :: leftVariables)
         -> variableValuesAgreeWithCase
-            (Execution.coerceVariableValues rightOperation variableValues)
+            (Execution.applyVariableDefaults rightOperation variableValues)
             rightCase (rightVarName :: rightVariables)
         ->
         SelectionSetEqualUpToReorderingWithCoercion schema
-          (Execution.coerceVariableValues leftOperation variableValues)
-          (Execution.coerceVariableValues rightOperation variableValues)
+          (Execution.applyVariableDefaults leftOperation variableValues)
+          (Execution.applyVariableDefaults rightOperation variableValues)
           parentType leftBody rightBody := by
       intro variableValues hleftOperationReady hrightOperationReady hcomplete
         hagreesLeft hagreesRight
@@ -644,16 +651,16 @@ theorem completeNormalSelection_has_match
         hrightOperationReady hagreesLeft hagreesRight
       have hleftSelectionSetReady :
           selectionSetArgumentsCoercible schema
-            (Execution.coerceVariableValues leftOperation variableValues)
+            (Execution.applyVariableDefaults leftOperation variableValues)
             parentType leftSelectionSet := by
-        unfold operationArgumentsCoercible at hleftOperationReady
-        simpa [hleftRoot, hleftSelectionSet] using hleftOperationReady
+        rw [operationArgumentsCoercible_iff] at hleftOperationReady
+        simpa [hleftRoot, hleftSelectionSet] using hleftOperationReady.2
       have hrightSelectionSetReady :
           selectionSetArgumentsCoercible schema
-            (Execution.coerceVariableValues rightOperation variableValues)
+            (Execution.applyVariableDefaults rightOperation variableValues)
             parentType rightSelectionSet := by
-        unfold operationArgumentsCoercible at hrightOperationReady
-        simpa [hrightRoot, hrightSelectionSet] using hrightOperationReady
+        rw [operationArgumentsCoercible_iff] at hrightOperationReady
+        simpa [hrightRoot, hrightSelectionSet] using hrightOperationReady.2
       have hleftCoercion :=
         completeNormalBooleanStem_body_argumentsCoercible_of_mem
           hleftSelectionSetReady hleftMem hleftCase hagreesLeft hleftStem
@@ -706,22 +713,22 @@ theorem completeNormalSelection_has_match
       hbodyNilSem baseValues hleftOperationReady hrightOperationReady
     have hleftSelectionSetReady :
         selectionSetArgumentsCoercible schema
-          (Execution.coerceVariableValues leftOperation
+          (Execution.applyVariableDefaults leftOperation
             (boolCaseVariableValues leftCase baseValues))
           parentType leftSelectionSet := by
-      unfold operationArgumentsCoercible at hleftOperationReady
-      simpa [hleftRoot, hleftSelectionSet] using hleftOperationReady
+      rw [operationArgumentsCoercible_iff] at hleftOperationReady
+      simpa [hleftRoot, hleftSelectionSet] using hleftOperationReady.2
     have hleftCoercion :=
       completeNormalBooleanStem_body_argumentsCoercible_of_mem
         hleftSelectionSetReady hleftMem hleftCaseAtOperation
-          (variableValuesAgreeWithCase_coerceVariableValues leftOperation
+          (variableValuesAgreeWithCase_applyVariableDefaults leftOperation
             hleftCaseAtOperation
             (variableValuesAgreeWithCase_boolCaseVariableValues baseValues
               hleftCaseAtOperation))
           hleftStem
     have hrightCoercion :
         selectionSetArgumentsCoercible schema
-          (Execution.coerceVariableValues rightOperation
+          (Execution.applyVariableDefaults rightOperation
             (boolCaseVariableValues leftCase baseValues))
           parentType [] := by
       simp [selectionSetArgumentsCoercible]

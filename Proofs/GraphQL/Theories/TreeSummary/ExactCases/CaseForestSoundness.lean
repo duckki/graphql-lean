@@ -1674,10 +1674,10 @@ theorem Soundness.executeQueryAnnotatedWithFuel_soundAt
     (pruningValues : VariableValues)
     (hmatch
       : BooleanValuesMatchForPruning
-          (coerceVariableValues operation variableValues) pruningValues)
+          (applyVariableDefaults operation variableValues) pruningValues)
     (soundness
       : Soundness concrete abstract schema
-          (coerceVariableValues operation variableValues))
+          (applyVariableDefaults operation variableValues))
     (fuel : Nat)
     (source : ResolverValue ObjectRef)
     (hschema : SchemaWellFormedness.schemaWellFormed schema)
@@ -1688,20 +1688,25 @@ theorem Soundness.executeQueryAnnotatedWithFuel_soundAt
             source))
         (CaseForest.summarizeSelectionSetWithPruning abstract schema
           (operation.rootType schema) []
-          operation.selectionSet (coerceVariableValues operation variableValues)
+          operation.selectionSet (applyVariableDefaults operation variableValues)
           pruningValues) := by
   have hrootObject : schema.objectType (operation.rootType schema) := by
     rw [Validation.operationDefinitionValid_rootType_eq hoperation]
     exact hschema.2.1
-  let coercedVariableValues := coerceVariableValues operation variableValues
+  let coercedVariableValues := applyVariableDefaults operation variableValues
+  rcases hcoerce : coerceVariableValues operation variableValues with _ | coercedValues
+  · simpa [executeQueryAnnotatedWithFuel, hcoerce, foldAnnotatedResponse,
+      foldAnnotatedResponseValue]
+      using soundness.toSoundnessCore.empty_sound_any _
+  obtain rfl := Execution.coerceVariableValues_eq_some hcoerce
   cases hroot : rootSourceAppliesBool schema operation source with
   | false =>
-      simpa [executeQueryAnnotatedWithFuel, hroot, foldAnnotatedResponse,
+      simpa [executeQueryAnnotatedWithFuel, hcoerce, hroot, foldAnnotatedResponse,
         foldAnnotatedResponseValue]
         using soundness.toSoundnessCore.empty_sound_any
           (CaseForest.summarizeSelectionSetWithPruning abstract schema
             (operation.rootType schema) []
-            operation.selectionSet (coerceVariableValues operation variableValues)
+            operation.selectionSet (applyVariableDefaults operation variableValues)
             pruningValues)
   | true =>
       obtain ⟨runtimeType, ref, rfl, hinclude⟩ :=
@@ -1818,14 +1823,14 @@ theorem Soundness.executeQueryAnnotatedWithFuel_soundAt
                 (.object (operation.rootType schema) ref) executionGroups with
       | error errors =>
           rw [hresult] at hrelated'
-          simpa [executeQueryAnnotatedWithFuel, hroot, coercedVariableValues,
+          simpa [executeQueryAnnotatedWithFuel, hcoerce, hroot, coercedVariableValues,
             executionGroups, hresult, foldAnnotatedResponse,
             foldAnnotatedResponseValue,
             foldAnnotatedResponseFieldsResult] using hrelated'
       | ok completed =>
           rcases completed with ⟨fields, errors⟩
           rw [hresult] at hrelated'
-          simpa [executeQueryAnnotatedWithFuel, hroot, coercedVariableValues,
+          simpa [executeQueryAnnotatedWithFuel, hcoerce, hroot, coercedVariableValues,
             executionGroups, hresult, foldAnnotatedResponse,
             foldAnnotatedResponseValue,
             foldAnnotatedResponseFieldsResult] using hrelated'
@@ -1841,14 +1846,15 @@ def OperationWithVariablesSoundWithFuel
   SchemaWellFormedness.schemaWellFormed schema
   -> Validation.operationDefinitionValid schema operation
   -> ∀ (ObjectRef : Type) (resolvers : Resolvers ObjectRef)
-        (variableValues : VariableValues) (fuel : Nat)
+        (variableValues coercedVariableValues : VariableValues) (fuel : Nat)
         (source : ResolverValue ObjectRef),
-      let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-      (soundnessFor coercedVariableValues).approximates
-        (foldAnnotatedResponse concrete
-          (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
-            source))
-        (summarizeOperationWithVariables algebraFor schema variableValues operation)
+      Execution.coerceVariableValues operation variableValues = some coercedVariableValues
+      -> (soundnessFor coercedVariableValues).approximates
+          (foldAnnotatedResponse concrete
+            (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
+              source))
+          (summarizeOperationWithVariables algebraFor schema coercedVariableValues
+            operation)
 
 theorem operationWithVariablesSoundWithFuel
     {concrete : ConcreteAlgebra.{u}}
@@ -1856,15 +1862,18 @@ theorem operationWithVariablesSoundWithFuel
     (soundnessFor : ∀ values, Soundness concrete (algebraFor values) schema values)
     (operation : Operation)
     : OperationWithVariablesSoundWithFuel algebraFor soundnessFor operation := by
-  intro hschema hoperation ObjectRef resolvers variableValues fuel source
-  let coercedVariableValues := coerceVariableValues operation variableValues
+  intro hschema hoperation ObjectRef resolvers variableValues coercedVariableValues fuel
+    source hcoerce
+  obtain rfl := Execution.coerceVariableValues_eq_some hcoerce
   have hrelated :=
     Soundness.executeQueryAnnotatedWithFuel_soundAt operation resolvers
       variableValues
-      coercedVariableValues (by intro variableName value hvalue; rw [hvalue]; rfl)
-      (soundnessFor coercedVariableValues) fuel source hschema hoperation
+      (applyVariableDefaults operation variableValues)
+      (by intro variableName value hvalue; rw [hvalue]; rfl)
+      (soundnessFor (applyVariableDefaults operation variableValues)) fuel source hschema
+      hoperation
   simpa [summarizeOperationWithVariables, CaseForest.summarizeSelectionSet,
-    CaseForest.summarizeSelectionSetWithPruning, coercedVariableValues]
+    CaseForest.summarizeSelectionSetWithPruning]
     using hrelated
 
 theorem analysisWithVariablesSound
@@ -1873,10 +1882,11 @@ theorem analysisWithVariablesSound
     (soundnessFor : ∀ values, Soundness concrete (algebraFor values) schema values)
     (operation : Operation)
     : AnalysisWithVariablesSound algebraFor soundnessFor operation := by
-  intro hschema hoperation ObjectRef resolvers variableValues source
+  intro hschema hoperation ObjectRef resolvers variableValues coercedVariableValues source
+    hcoerce
   have hsound := operationWithVariablesSoundWithFuel algebraFor soundnessFor operation
-    hschema hoperation ObjectRef resolvers variableValues
-    (executeQueryFuelBound schema operation) source
+    hschema hoperation ObjectRef resolvers variableValues coercedVariableValues
+    (executeQueryFuelBound schema operation) source hcoerce
   simpa [executeQueryAnnotated] using hsound
 
 end WithVariablesProof

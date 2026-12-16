@@ -504,13 +504,17 @@ theorem executeQueryWithFuel_canceling_spec_responseEquivalent
         (GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
           operation fuel source) := by
   unfold executeQueryWithFuel GraphQL.Execution.executeQueryWithFuel
-  split <;> rename_i hroot
-  · apply responseEquivalent_of_rootAligned
-    exact
-      executeRootSelectionSet_canceling_spec_aligned schema resolvers
-        (coerceVariableValues operation variableValues) fuel
-        (operation.rootType schema) source operation.selectionSet
-  · simp [responseDataAndErrorPresenceEquivalent]
+  cases coerceVariableValues operation variableValues with
+  | none => simp [responseDataAndErrorPresenceEquivalent]
+  | some coercedVariableValues =>
+      dsimp only
+      split <;> rename_i hroot
+      · apply responseEquivalent_of_rootAligned
+        exact
+          executeRootSelectionSet_canceling_spec_aligned schema resolvers
+            coercedVariableValues fuel (operation.rootType schema) source
+            operation.selectionSet
+      · simp [responseDataAndErrorPresenceEquivalent]
 
 theorem siblingCancelingExecutionPreservesSpecExecution_proof
     (schema : Schema) (operation : Operation)

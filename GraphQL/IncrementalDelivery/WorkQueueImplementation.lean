@@ -1173,8 +1173,9 @@ def replayIncrementalResponse
   let (updates, finalQueue, _) := queue.run publisher inputs
   (initial, updates, finalQueue.terminated)
 
-/-- An admitted implementation observation of the nonempty incremental query branch.
-Work is derived from execution; `schedule` must be valid for that work. A finite admitted
+/-- An admitted implementation observation of the nonempty incremental query branch, which
+requires successful variable coercion and an applicable root. Work is derived from
+execution; `schedule` must be valid for that work. A finite admitted
 input history witnesses the result by direct queue/publisher replay and spec mapping.
 With `complete = true`, the resulting queue must have terminated; otherwise prefixes may
 be interrupted or stalled. This operational predicate assumes neither queue conformance
@@ -1186,14 +1187,18 @@ def queryScheduleMatches (schema : Schema) (resolvers : Execution.Resolvers Obje
     (result : Execution.ExecutionObservation)
     (complete : Bool := false)
     : Prop :=
-  let completed := queryCompletion schema resolvers variables operation fuel root
-  Execution.rootSourceAppliesBool schema operation root = true
-  ∧ completed.work.size ≠ 0
-  ∧ schedule.ValidFor completed.work
-  ∧ ∃ inputs,
-      schedule.admissible inputs
-      ∧ let (initial, updates, terminated) := replayIncrementalResponse completed inputs
-        (complete = true → terminated = true) ∧ result = .incremental initial updates
+  ∃ coercedVariables,
+    Execution.coerceVariableValues operation variables = some coercedVariables
+    ∧ Execution.rootSourceAppliesBool schema operation root = true
+    ∧ let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
+      completed.work.size ≠ 0
+      ∧ schedule.ValidFor completed.work
+      ∧ ∃ inputs,
+          schedule.admissible inputs
+          ∧ let (initial, updates, terminated) :=
+              replayIncrementalResponse completed inputs
+            (complete = true → terminated = true) ∧ result = .incremental initial updates
 
 /-- Every admitted implementation observation supplies the general query-correctness
 premises for the reference queue constructor: query-local conformance and faithful

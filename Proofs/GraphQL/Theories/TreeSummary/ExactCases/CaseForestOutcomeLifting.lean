@@ -1513,16 +1513,16 @@ theorem selectionSetOutcomes_concrete_iff
 
 theorem operationOutcomesWithVariables_iff_forest
     {semantics : OutcomeSemantics.{u}} (schema : Schema)
-    (variableValues : VariableValues) (operation : Operation)
+    (coercedVariableValues : VariableValues) (operation : Operation)
     (outcome : semantics.Summary)
-    : operationOutcomesWithVariables semantics schema variableValues operation outcome
+    : operationOutcomesWithVariables semantics schema coercedVariableValues operation
+        outcome
       ↔ CaseForestProof.selectionSetOutcomes semantics schema
-          (operation.rootType schema) [] operation.selectionSet
-          (Execution.coerceVariableValues operation variableValues) outcome := by
+          (operation.rootType schema) [] operation.selectionSet coercedVariableValues
+          outcome := by
   unfold operationOutcomesWithVariables
   exact (selectionSetOutcomes_concrete_iff schema (operation.rootType schema)
-    operation.selectionSet (Execution.coerceVariableValues operation variableValues)
-    outcome).symm
+    operation.selectionSet coercedVariableValues outcome).symm
 
 end CaseForestOutcomeLifting
 end ExactCases

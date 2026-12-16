@@ -36,6 +36,16 @@ private theorem cost_add_le_add {left lower right upper : Bound}
 private theorem cost_zero_le (cost : Bound) : Bound.zero ≤ cost :=
   ⟨Nat.zero_le _, Nat.zero_le _⟩
 
+private theorem estimate_le_refl (cost : Cost) : cost ≤ cost :=
+  ⟨Int.le_refl _, Nat.le_refl _⟩
+
+-- A variable request error returns null data, which has no actual cost.
+theorem actualCost_requestError (schema : Schema) (model : CostModel)
+    : actualCost schema model { data := .null, errors := 1 } = Cost.zero := by
+  simp [actualCost, Internal.responseRootCost, Internal.evaluateAnnotatedResponse,
+    TreeSummary.foldAnnotatedResponse, foldAnnotatedResponseValue, concreteAlgebra,
+    Internal.ResponseObservation.empty, Cost.add, Cost.zero]
+
 private theorem cost_add_zero (cost : Bound) : Bound.add cost Bound.zero = cost := by
   cases cost
   simp [Bound.add, Bound.zero]
@@ -2124,11 +2134,12 @@ private theorem executeQueryAnnotatedWithFuel_rootShape
       ∨ ∃ runtimeType fields, response.data = .object runtimeType fields := by
   simp only [executeQueryAnnotatedWithFuel]
   split
-  · next hroot =>
-      split
+  · exact Or.inl rfl
+  · split
+    · split
       · exact Or.inl rfl
       · exact Or.inr ⟨_, _, rfl⟩
-  · exact Or.inl rfl
+    · exact Or.inl rfl
 
 private theorem operation_rootType (schema : Schema) (operation : Operation)
     : operation.rootType schema = schema.queryType := by
@@ -2151,6 +2162,9 @@ private theorem executeQueryAnnotatedWithFuel_rootParentTypes
   intro parentType hparent
   unfold evaluateAnnotatedResponse at hparent
   simp only [executeQueryAnnotatedWithFuel] at hparent
+  split at hparent
+  · simp [TreeSummary.foldAnnotatedResponse, foldAnnotatedResponseValue, concreteAlgebra,
+      ResponseObservation.empty] at hparent
   split at hparent
   · split at hparent
     · simp [TreeSummary.foldAnnotatedResponse, foldAnnotatedResponseValue,
@@ -2288,13 +2302,12 @@ private def bestTransferLaws (schema : Schema) (model : CostModel)
 -- bound of its local modeled field costs, recursively through every child selection
 -- set.
 theorem analysisWithVariablesOptimal (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (operation : Operation)
-    : AnalysisWithVariablesOptimal schema model variableValues operation := by
+    (coercedVariableValues : Execution.VariableValues) (operation : Operation)
+    : AnalysisWithVariablesOptimal schema model coercedVariableValues operation := by
   have hbest :=
     TreeSummary.ExactCases.summarizeOperationWithVariables_best
-      (algebra schema model) (schema := schema) variableValues operation
-      (bestTransferLaws schema model
-        (Execution.coerceVariableValues operation variableValues))
+      (algebra schema model) (schema := schema) coercedVariableValues operation
+      (bestTransferLaws schema model coercedVariableValues)
   change BestBound SummaryBound SummaryBound _ _ at hbest
   simpa [AnalysisWithVariablesOptimal] using hbest
 
@@ -2399,26 +2412,33 @@ theorem analysisWithVariablesSoundWithFuel
     (schema : Schema) (model : CostModel) (operation : Operation)
     : AnalysisWithVariablesSoundWithFuel schema model operation := by
   intro hschema hoperation ObjectRef resolvers variableValues fuel source hadmissible
-  let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-  have hrefinement :=
-    TreeSummary.ExactCases.operationWithVariablesSoundWithFuel
-      (algebra schema model)
-      (fun values => (soundness schema model values).toSoundness) operation
-      hschema hoperation
-      ObjectRef resolvers variableValues fuel source
-  have hcost := actualCost_le_staticBound schema model
-    (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel source)
-    ((TreeSummary.ExactCases.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation) [] schema.queryType)
-    (executeQueryAnnotatedWithFuel_rootShape schema resolvers variableValues operation
-      fuel source)
-    (hrefinement [] schema.queryType
-      (executeQueryAnnotatedWithFuel_rootParentTypes schema model resolvers
-        variableValues operation fuel source)
-      hadmissible)
-  simpa [ResponseWithinEstimatedSizes, actualCost, Internal.evaluateAnnotatedResponse,
-    estimateOperationWithVariables, coercedVariableValues]
-    using hcost
+  cases hcoerce : Execution.coerceVariableValues operation variableValues with
+  | none =>
+      simp only [executeQueryAnnotatedWithFuel, hcoerce, actualCost_requestError,
+        estimateOperationWithVariables]
+      exact estimate_le_refl Cost.zero
+  | some coercedVariableValues =>
+      have hrefinement :=
+        TreeSummary.ExactCases.operationWithVariablesSoundWithFuel
+          (algebra schema model)
+          (fun values => (soundness schema model values).toSoundness) operation
+          hschema hoperation
+          ObjectRef resolvers variableValues coercedVariableValues fuel source hcoerce
+      have hcost := actualCost_le_staticBound schema model
+        (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
+          source)
+        ((TreeSummary.ExactCases.summarizeOperationWithVariables
+          (algebra schema model) schema coercedVariableValues operation) []
+          schema.queryType)
+        (executeQueryAnnotatedWithFuel_rootShape schema resolvers variableValues operation
+          fuel source)
+        (hrefinement [] schema.queryType
+          (executeQueryAnnotatedWithFuel_rootParentTypes schema model resolvers
+            variableValues operation fuel source)
+          hadmissible)
+      simpa [ResponseWithinEstimatedSizes, actualCost, Internal.evaluateAnnotatedResponse,
+        estimateOperationWithVariables, hcoerce]
+        using hcost
 
 theorem analysisWithVariablesSound
     (schema : Schema) (model : CostModel) (operation : Operation)
@@ -2645,26 +2665,34 @@ theorem analysisWithVariablesSoundWithFuel
     : AnalysisWithVariablesSoundWithFuel schema model operation := by
   intro hschema hoperation hnonnegative ObjectRef resolvers variableValues fuel source
     hadmissible
-  let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-  have hrefinement :=
-    TreeSummary.Syntactic.operationWithVariablesSoundWithFuel
-      (concrete := concreteAlgebra schema model)
-      (algebra schema model)
-      (fun values => soundness schema model hnonnegative values) operation hschema
-      hoperation ObjectRef resolvers variableValues fuel source
-  have hcost := actualCost_le_staticBound schema model
-    (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel source)
-    ((TreeSummary.Syntactic.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation) [] schema.queryType)
-    (executeQueryAnnotatedWithFuel_rootShape schema resolvers variableValues operation
-      fuel source)
-    (hrefinement [] schema.queryType
-      (executeQueryAnnotatedWithFuel_rootParentTypes schema model resolvers
-        variableValues operation fuel source)
-      hadmissible)
-  simpa [ResponseWithinEstimatedSizes, actualCost,
-    Internal.evaluateAnnotatedResponse, Syntactic.estimateOperationWithVariables,
-    coercedVariableValues] using hcost
+  cases hcoerce : Execution.coerceVariableValues operation variableValues with
+  | none =>
+      simp only [executeQueryAnnotatedWithFuel, hcoerce, actualCost_requestError,
+        Syntactic.estimateOperationWithVariables]
+      exact estimate_le_refl Cost.zero
+  | some coercedVariableValues =>
+      have hrefinement :=
+        TreeSummary.Syntactic.operationWithVariablesSoundWithFuel
+          (concrete := concreteAlgebra schema model)
+          (algebra schema model)
+          (fun values => soundness schema model hnonnegative values) operation hschema
+          hoperation ObjectRef resolvers variableValues coercedVariableValues fuel source
+          hcoerce
+      have hcost := actualCost_le_staticBound schema model
+        (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
+          source)
+        ((TreeSummary.Syntactic.summarizeOperationWithVariables
+          (algebra schema model) schema coercedVariableValues operation) []
+          schema.queryType)
+        (executeQueryAnnotatedWithFuel_rootShape schema resolvers variableValues operation
+          fuel source)
+        (hrefinement [] schema.queryType
+          (executeQueryAnnotatedWithFuel_rootParentTypes schema model resolvers
+            variableValues operation fuel source)
+          hadmissible)
+      simpa [ResponseWithinEstimatedSizes, actualCost,
+        Internal.evaluateAnnotatedResponse, Syntactic.estimateOperationWithVariables,
+        hcoerce] using hcost
 
 theorem analysisWithVariablesSound
     (schema : Schema) (model : CostModel) (operation : Operation)

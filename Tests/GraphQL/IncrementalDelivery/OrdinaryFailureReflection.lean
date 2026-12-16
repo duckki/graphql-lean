@@ -136,8 +136,8 @@ example (createWorkQueue : Work → WorkQueue) (result : ExecutionObservation)
     (initialZero : result.initialErrors = 0) (containers : Bool)
     : result.AddressesResponsePositions containers .null := by
   exact queryOutcome_addresses_nullReference schema resolvers []
-    { selectionSet := selections } 30 (.object "Query" 0) createWorkQueue result (by cbv)
-    conforms outcome initialZero (by cbv) containers
+    { selectionSet := selections } 30 (.object "Query" 0) createWorkQueue result
+    (by decide) conforms outcome initialZero (by cbv) containers
 
 #print axioms executeRoot_explains_failures
 #print axioms preparedResponseCovers_bubblingRoot

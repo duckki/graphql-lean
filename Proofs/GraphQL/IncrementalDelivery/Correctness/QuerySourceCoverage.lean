@@ -74,7 +74,7 @@ theorem queryOutcome_source_coverage {createWorkQueue : Work → WorkQueue}
     (zero : result.totalErrors = 0) (containers : Bool)
     : let completed :=
         ((executeRootSelectionSetCore schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema)
             source operation.selectionSet).run
           0).1
       let response := selectionSetResultToResponse completed.result
@@ -88,14 +88,14 @@ theorem queryOutcome_source_coverage {createWorkQueue : Work → WorkQueue}
   have witnessed := queryObservation_workHistory conforms observed
   split at witnessed
   · obtain ⟨paths, coherent⟩ := Semantics.MixedOwnerPaths.executeRoot_owners schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet 0
     obtain ⟨sourceSlices, seeded, sourcePositions⟩ := executeRoot_source_positions schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet 0
     exact witnessed.source_coverage coherent
       (ExecutionErrors.executeRootSelectionSetCore_positive schema resolvers
-        (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+        (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
         operation.selectionSet 0).2 seeded sourcePositions zero containers
   · subst result
     simp [ExecutionObservation.totalErrors] at zero

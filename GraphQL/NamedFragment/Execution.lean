@@ -21,9 +21,9 @@ abbrev VariableValues := GraphQL.Execution.VariableValues
 
 variable {ObjectRef : Type}
 
--- Fragment-aware operation entry point for the modeled default-value portion of spec
--- 6.1.2 `CoerceVariableValues`.
-def coerceVariableValues (operation : Operation) (variableValues : VariableValues)
+-- Fragment-aware operation entry point for the default-value portion of spec 6.1.2
+-- `CoerceVariableValues`.
+def applyVariableDefaults (operation : Operation) (variableValues : VariableValues)
     : VariableValues :=
   operation.variableDefinitions.foldl
     (fun coercedValues variableDefinition =>
@@ -36,6 +36,16 @@ def coerceVariableValues (operation : Operation) (variableValues : VariableValue
               (variableDefinition.name, defaultValue) :: coercedValues
           | none => coercedValues)
     variableValues
+
+-- Fragment-aware operation entry point for spec 6.1.2 `CoerceVariableValues`, with the
+-- request-error rule of `GraphQL.Execution.coerceVariableValues`.
+def coerceVariableValues (operation : Operation) (variableValues : VariableValues)
+    : Option VariableValues :=
+  if operation.variableDefinitions.all
+      (GraphQL.Execution.variableValueAllowedBool variableValues) then
+    some (applyVariableDefaults operation variableValues)
+  else
+    none
 
 structure ExecutableField where
   fieldName : Name
@@ -329,17 +339,19 @@ def executeQueryWithFuel
     (variableValues : VariableValues) (operation : Operation)
     (fuel : Nat) (source : ResolverValue ObjectRef)
     : Response :=
-  let coercedVariableValues := coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    let completed :=
-      executeRootSelectionSet schema resolvers coercedVariableValues
-        fuel (operation.rootType schema) source operation.fragmentDefinitions
-        operation.selectionSet
-    match completed with
-    | .error errors => { data := .null, errors := errors }
-    | .ok (fields, errors) => { data := .object fields, errors := errors }
-  else
-    { data := .null, errors := 1 }
+  match coerceVariableValues operation variableValues with
+  | none => { data := .null, errors := 1 }
+  | some coercedVariableValues =>
+      if rootSourceAppliesBool schema operation source then
+        let completed :=
+          executeRootSelectionSet schema resolvers coercedVariableValues
+            fuel (operation.rootType schema) source operation.fragmentDefinitions
+            operation.selectionSet
+        match completed with
+        | .error errors => { data := .null, errors := errors }
+        | .ok (fields, errors) => { data := .object fields, errors := errors }
+      else
+        { data := .null, errors := 1 }
 
 def executeQuery
     (schema : Schema) (resolvers : Resolvers ObjectRef)

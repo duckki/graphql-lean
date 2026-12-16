@@ -33,7 +33,8 @@ retaining the same environment through parent and child fields. Inline fragments
 test the current concrete object type instead of expanding to other implementations.
 The proof `ExecutionReadiness.operationArgumentsCoercible_of_defaults` combines
 it with schema validity, operation validity, and fully supplied non-null typed
-variable values to establish argument coercibility. Both the comparison-branch
+variable values to establish `operationArgumentsCoercible`: variable coercion
+reports no request error, and every enabled field's arguments coerce. Both the comparison-branch
 and complete-normal-form Boolean witnesses use this weaker condition.
 
 The stronger `NormalForm.operationFieldsValidInPossibleTypes` belongs to
@@ -221,3 +222,70 @@ are in `Proofs/GraphQL/Theories/ExecutionReadiness/SchemaConstraints.lean`.
 `Tests/GraphQL/Theories/ExecutionReadiness/SchemaConstraints.lean` checks default
 presence, nullable arguments, output wrappers, and inhabited composite outputs,
 and audits the three public witnesses' axiom dependencies.
+
+## Coerced variable values
+
+The guarantees above construct suitable variable values. The coerced-variable section
+of `GraphQL/Theories/ExecutionReadiness.lean` instead fixes a valid operation and valid
+variable values (`Execution.variableValuesValid`): supplied values have their
+variables' types and every non-null variable without a default is supplied, so no
+non-null variable is missing or `null` and `Execution.coerceVariableValues` reports no
+request error. It asks which argument-coercion failures remain.
+
+Validation cannot exclude `null` for a nullable variable. Spec 5.8.5 lets such a
+variable reach a non-null location when the variable or the location has a default,
+and the `null` can come from the request or from the variable's own default:
+
+```graphql
+query ($x: Int = 5) { f(a: $x) }        # f(a: Int!): `{"x": null}` fails
+query ($x: Int = null) { g(a: $x) }     # g(a: Int! = 3): fails with no variables
+```
+
+The same `null` reaches `@skip`/`@include` through `$b: Boolean = true`, where it
+leaves the condition unresolved, so it behaves like `false`.
+
+A `null` is harmless where it is read at a nullable location: the same `$x: Int` bound
+to `null` coerces at `h(a: Int)`. So the condition is about where each variable is
+read, not about its value alone:
+
+- `InputValueVariableUse schema value locationType name useType` says that coercing
+  `value` at `locationType` reads variable `name` at `useType`. It follows coercion
+  through non-null wrappers, list items, single values coerced to one-item lists, and
+  input-object fields.
+- `inputValueNullVariablesAtNullable` requires every variable bound to `null` to be read
+  at a nullable `useType`. `argumentsNullVariablesAtNullable` applies it to each
+  supplied argument at its declared input type.
+- `selectionSetNullVariablesAtNullable` applies that to every enabled field at its
+  runtime object type, following the traversal of `selectionSetArgumentsCoercible`.
+
+`CoercedVariableArgumentsCoercible` relates the two on the coerced values, under schema
+well-formedness, operation validity, and valid variable values:
+
+- Necessity: `selectionSetArgumentsCoercible` implies
+  `selectionSetNullVariablesAtNullable`, so every such `null` use fails.
+- Sufficiency: with `schemaInterfaceArgumentDefaultsPreserved`, the converse holds, so
+  these `null` uses are the only failures that remain.
+
+The schema rule is not a consequence of successful coercion: an operation can coerce
+on a schema that breaks the rule elsewhere. So the statement keeps the two directions
+apart instead of stating an equivalence.
+`ExecutionReadiness.coercedVariableArgumentsCoercible_holds` proves it.
+
+Sufficiency needs the schema rule for unbound variables, not only omitted arguments. In
+`query ($x: Int) { ... on I { f(a: $x) } }`, the default on `I.f(a: Int! = 1)`
+admits the nullable `$x`. When `$x` is not supplied, the implementing
+`Query.f(a: Int!)` has no default to fall back on, and coercion fails with no
+`null` involved. `operationCoercibleInPossibleTypes` does not catch this case,
+because it inspects only arguments omitted from the operation text.
+
+The proof is in `Proofs/GraphQL/Theories/ExecutionReadiness/VariableValues.lean`.
+For sufficiency, it generalizes the input-coercion validity proof from fully supplied,
+non-null variables to bound `null`s and unbound nullable variables. A `null` read at a
+nullable location coerces to `null`. An unbound variable coerces to undefined, and the
+enclosing argument or input-object field falls back to the default that 5.8.5 requires
+at a non-null location. For necessity, coercing `null` at a non-null location is an
+error, and the error reaches the enclosing argument.
+`Tests/GraphQL/Theories/ExecutionReadiness/VariableValues.lean` checks the request
+errors, each `null` case above, the harmless `null` at a nullable argument, the
+null-variable condition on both, and the unbound interface case, and audits the
+witness's axiom dependencies.

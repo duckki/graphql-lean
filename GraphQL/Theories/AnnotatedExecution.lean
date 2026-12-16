@@ -238,19 +238,22 @@ def executeQueryAnnotatedWithFuel
     (fuel : Nat)
     (source : ResolverValue ObjectRef)
     : AnnotatedResponse :=
-  let coercedVariableValues := coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    match executeQueryAnnotatedCollectedFields schema resolvers coercedVariableValues fuel
-            (operation.rootType schema) source
-            (collectFields schema coercedVariableValues (operation.rootType schema) source
-              operation.selectionSet) with
-    | .error errors =>
-        { data := .null, errors }
-    | .ok (fields, errors) =>
-        let runtimeType := (runtimeObjectType? source).getD (operation.rootType schema)
-        { data := .object runtimeType fields, errors }
-  else
-    { data := .null, errors := 1 }
+  match coerceVariableValues operation variableValues with
+  | none => { data := .null, errors := 1 }
+  | some coercedVariableValues =>
+      if rootSourceAppliesBool schema operation source then
+        match executeQueryAnnotatedCollectedFields schema resolvers coercedVariableValues
+                fuel (operation.rootType schema) source
+                (collectFields schema coercedVariableValues (operation.rootType schema)
+                  source operation.selectionSet) with
+        | .error errors =>
+            { data := .null, errors }
+        | .ok (fields, errors) =>
+            let runtimeType :=
+              (runtimeObjectType? source).getD (operation.rootType schema)
+            { data := .object runtimeType fields, errors }
+      else
+        { data := .null, errors := 1 }
 
 -- Default annotated-response entry point using the same public fuel bound as
 -- `Execution.executeQuery`.

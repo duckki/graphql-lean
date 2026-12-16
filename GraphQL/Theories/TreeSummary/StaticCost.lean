@@ -551,43 +551,52 @@ def algebra (schema : Schema) (model : CostModel)
 
 namespace ExactCases
 
-/-- Exact-case estimate after applying operation-variable defaults and supplied values.
-A `@skip` or `@include` condition that does not resolve to a Boolean is false, as in
-execution. -/
+/-- Exact-case estimate of a request under its coerced variable values. A request error
+(`Execution.coerceVariableValues` returns `none`) estimates to zero, the cost of its null
+response. A `@skip` or `@include` condition that does not resolve to a Boolean is false,
+as in execution. -/
 def estimateOperationWithVariables (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Cost :=
-  let selectionCost :=
-    (TreeSummary.ExactCases.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation)
-      [] schema.queryType
-  {
-    typeCost :=
-      max 0
-        (namedTypeCost schema model schema.queryType + Int.ofNat selectionCost.typeCost)
-    fieldCost := selectionCost.fieldCost
-  }
+  match Execution.coerceVariableValues operation variableValues with
+  | none => .zero
+  | some coercedVariableValues =>
+      let selectionCost :=
+        (TreeSummary.ExactCases.summarizeOperationWithVariables
+          (algebra schema model) schema coercedVariableValues operation)
+          [] schema.queryType
+      {
+        typeCost :=
+          max 0
+            (namedTypeCost schema model schema.queryType
+              + Int.ofNat selectionCost.typeCost)
+        fieldCost := selectionCost.fieldCost
+      }
 
 end ExactCases
 
 namespace Syntactic
 
-/-- Fast syntactic estimate after applying defaults and supplied variable values. A
-`@skip` or `@include` condition that does not resolve to a Boolean stays unknown, and
-both of its branches are joined. -/
+/-- Fast syntactic estimate of a request under its coerced variable values. A request
+error estimates to zero. A `@skip` or `@include` condition that does not resolve to a
+Boolean stays unknown, and both of its branches are joined. -/
 def estimateOperationWithVariables (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Cost :=
-  let selectionCost :=
-    (TreeSummary.Syntactic.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation)
-      [] schema.queryType
-  {
-    typeCost :=
-      max 0
-        (namedTypeCost schema model schema.queryType + Int.ofNat selectionCost.typeCost)
-    fieldCost := selectionCost.fieldCost
-  }
+  match Execution.coerceVariableValues operation variableValues with
+  | none => .zero
+  | some coercedVariableValues =>
+      let selectionCost :=
+        (TreeSummary.Syntactic.summarizeOperationWithVariables
+          (algebra schema model) schema coercedVariableValues operation)
+          [] schema.queryType
+      {
+        typeCost :=
+          max 0
+            (namedTypeCost schema model schema.queryType
+              + Int.ofNat selectionCost.typeCost)
+        fieldCost := selectionCost.fieldCost
+      }
 
 end Syntactic
 
@@ -848,15 +857,14 @@ def outcomeSemantics (schema : Schema) (model : CostModel)
 feasible modeled outcomes. Its witness is
 `StaticCost.ExactCases.analysisWithVariablesOptimal` in the static-cost proof module. -/
 def AnalysisWithVariablesOptimal (schema : Schema) (model : CostModel)
-    (variableValues : Execution.VariableValues) (operation : Operation)
+    (coercedVariableValues : Execution.VariableValues) (operation : Operation)
     : Prop :=
-  let coercedVariableValues := Execution.coerceVariableValues operation variableValues
   Optimality.BestBound SummaryBound SummaryBound
     (TreeSummary.ExactCases.operationOutcomesWithVariables
       (outcomeSemantics schema model coercedVariableValues)
-      schema variableValues operation)
+      schema coercedVariableValues operation)
     (TreeSummary.ExactCases.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation)
+      (algebra schema model) schema coercedVariableValues operation)
 
 end ExactCases
 
@@ -871,7 +879,8 @@ namespace ExactCases
 variables either query branches on, `larger` selects every response path `operation`
 selects, with the same field and equivalent argument syntax at each step, and the
 variables both queries define have the same type and default. Both queries are estimated
-for the same request, and signed type weights are allowed.
+for the same request, which `larger` must accept: a request error estimates to zero.
+Signed type weights are allowed.
 
 Neither query needs to be in normal form: summaries are indexed by the parent runtime
 type, so the estimate depends only on the fields collected at each runtime object, which
@@ -885,6 +894,7 @@ def EstimateMonotoneUnderInclusion (schema : Schema) (model : CostModel) : Prop 
       Validation.operationDefinitionValid schema operation
       -> Validation.operationDefinitionValid schema larger
       -> QueryInclusion.includes schema larger operation
+      -> (Execution.coerceVariableValues larger variableValues).isSome = true
       -> estimateOperationWithVariables schema model variableValues operation
           ≤ estimateOperationWithVariables schema model variableValues larger
 
@@ -984,21 +994,25 @@ def algebra (schema : Schema) (model : CostModel)
 
 namespace ExactCases
 
-/-- Exact-case estimate under IBM's static rule, after applying operation-variable
-defaults and supplied values. -/
+/-- Exact-case estimate of a request under IBM's static rule, under its coerced variable
+values. A request error estimates to zero. -/
 def estimateOperationWithVariables (schema : Schema) (model : CostModel)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Cost :=
-  let selectionCost :=
-    (TreeSummary.ExactCases.summarizeOperationWithVariables
-      (algebra schema model) schema variableValues operation)
-      []
-  {
-    typeCost :=
-      max 0
-        (namedTypeCost schema model schema.queryType + Int.ofNat selectionCost.typeCost)
-    fieldCost := selectionCost.fieldCost
-  }
+  match Execution.coerceVariableValues operation variableValues with
+  | none => .zero
+  | some coercedVariableValues =>
+      let selectionCost :=
+        (TreeSummary.ExactCases.summarizeOperationWithVariables
+          (algebra schema model) schema coercedVariableValues operation)
+          []
+      {
+        typeCost :=
+          max 0
+            (namedTypeCost schema model schema.queryType
+              + Int.ofNat selectionCost.typeCost)
+        fieldCost := selectionCost.fieldCost
+      }
 
 end ExactCases
 

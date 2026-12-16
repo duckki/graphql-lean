@@ -70,7 +70,7 @@ theorem WorkObservation.addresses_reference
 
 /-- Error-free initial query coverage reduces to the pure root-execution comparison.
 Witness: the actual query observation supplies the root work history and execution path
-certificates; invalid roots contradict initial zero errors. This is a checked dependency
+certificates; variable request errors and invalid roots contradict initial zero errors. This is a checked dependency
 edge, not yet the public theorem's witness: `comparison` remains to be proved by execution.
 -/
 theorem ResponsePositionsDeliveredOrFailed_of_preparedComparison
@@ -80,11 +80,12 @@ theorem ResponsePositionsDeliveredOrFailed_of_preparedComparison
           (source : ResolverValue ObjectRef),
           let completed :=
             ((executeRootSelectionSetCore schema resolvers
-                (coerceVariableValues operation variables) fuel
+                (applyVariableDefaults operation variables) fuel
                 (operation.rootType schema) source operation.selectionSet).run
               0).1
           let response := selectionSetResultToResponse completed.result
           operation.incrementalArgumentsValid variables
+          → (coerceVariableValues operation variables).isSome = true
           → rootSourceAppliesBool schema operation source = true
           → response.errors = 0
           → ∀ containers,
@@ -97,22 +98,23 @@ theorem ResponsePositionsDeliveredOrFailed_of_preparedComparison
     initialZero containers
   have witnessed := queryObservation_workHistory conforms observed
   split at witnessed
-  · rename_i applies
+  · rename_i prepared
+    obtain ⟨coerces, applies⟩ := Bool.and_eq_true_iff.mp prepared
     obtain ⟨paths, coherent⟩ := Semantics.MixedOwnerPaths.executeRoot_owners schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet 0
     obtain ⟨slices, seeded, unique⟩ := executeRoot_source_positions schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet 0
     have initial : result.initialErrors
         = (selectionSetResultToResponse
             ((executeRootSelectionSetCore schema resolvers
-                (coerceVariableValues operation variables) fuel (operation.rootType schema)
+                (applyVariableDefaults operation variables) fuel (operation.rootType schema)
                 source operation.selectionSet).run 0).1.result).errors := by
       cases witnessed <;> rfl
     exact witnessed.addresses_reference coherent seeded unique
-      (comparison resolvers variables fuel source valid applies (initial ▸ initialZero)
-        containers)
+      (comparison resolvers variables fuel source valid coerces applies
+        (initial ▸ initialZero) containers)
   · subst result
     simp [ExecutionObservation.initialErrors] at initialZero
 

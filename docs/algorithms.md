@@ -61,10 +61,11 @@ The main public correctness statement is
 It is resolver-parametric: for every resolver environment, variable assignment,
 explicit fuel value, and source value, a well-formed schema and valid operation
 give equivalent ungrouped and spec-facing executions, assuming
-`NormalForm.operationBoolVarsComplete operation (Execution.coerceVariableValues
-operation variableValues)`. Both public executors materialize operation defaults
-before field collection and materialize schema-derived argument values before
-calling resolvers.
+`NormalForm.coercedOperationBoolVarsComplete operation variableValues`: every modeled
+directive variable has a Boolean value after successful variable coercion. Both public
+executors report the same variable request errors, materialize operation defaults
+before field collection, and materialize schema-derived argument values before calling
+resolvers.
 
 The equivalence relation is `responseDataAndErrorPresenceEquivalent`, not exact
 response equality:

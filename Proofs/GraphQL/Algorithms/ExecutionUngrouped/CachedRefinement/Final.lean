@@ -35,14 +35,14 @@ theorem executeQueryWithFuel_eq_uncached_of_globalCacheSound
     (source : ResolverValue ObjectRef)
     (hcache
       : GlobalFieldPreviousCacheSound schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues))
+          (GraphQL.Execution.applyVariableDefaults operation variableValues))
     : executeQueryWithFuel schema resolvers variableValues operation fuel source
       = ExecutionUngroupedUncached.executeQueryWithFuel schema resolvers
           variableValues operation fuel source :=
   executeQueryWithFuel_eq_uncached_of_outputVisitResult schema resolvers
     variableValues operation fuel source
     (visitSubfields_output_eq_uncached_of_globalCacheSound schema resolvers
-      (GraphQL.Execution.coerceVariableValues operation variableValues) hcache fuel
+      (GraphQL.Execution.applyVariableDefaults operation variableValues) hcache fuel
       (operation.rootType schema) source operation.selectionSet
       (FieldCacheValue.object source []))
 
@@ -57,6 +57,11 @@ theorem executeQueryWithFuel_eq_uncached_of_valid
               variableValues operation fuel source := by
   intro hschema hvalid
   unfold executeQueryWithFuel ExecutionUngroupedUncached.executeQueryWithFuel
+  rcases hcoerce : GraphQL.Execution.coerceVariableValues operation variableValues
+    with _ | coercedValues
+  · rfl
+  obtain rfl := GraphQL.Execution.coerceVariableValues_eq_some hcoerce
+  dsimp only
   by_cases hroot : rootSourceAppliesBool schema operation source = true
   · cases source with
     | null => simp [rootSourceAppliesBool, runtimeObjectType?] at hroot
@@ -64,7 +69,7 @@ theorem executeQueryWithFuel_eq_uncached_of_valid
     | list values => simp [rootSourceAppliesBool, runtimeObjectType?] at hroot
     | object runtimeType ref =>
         let coercedVariableValues :=
-          GraphQL.Execution.coerceVariableValues operation variableValues
+          GraphQL.Execution.applyVariableDefaults operation variableValues
         have hrootObject : schema.objectType (operation.rootType schema) := by
           have hrootEq := Validation.operationDefinitionValid_rootType_eq hvalid
           rw [hrootEq]
@@ -145,7 +150,7 @@ theorem ungroupedExecutionPreservesSpecExecution_of_executeQueryWithFuel_eq_unca
         -> ∀ {ObjectRef : Type} (resolvers : Resolvers ObjectRef)
               variableValues fuel (source : ResolverValue ObjectRef),
             operationBoolVarsComplete operation
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
             -> executeQueryWithFuel schema resolvers variableValues operation fuel source
                 = ExecutionUngroupedUncached.executeQueryWithFuel schema resolvers
                     variableValues operation fuel source)
@@ -156,7 +161,18 @@ theorem ungroupedExecutionPreservesSpecExecution_of_executeQueryWithFuel_eq_unca
     ExecutionUngroupedUncached.ungroupedExecutionPreservesSpecExecution_proof
       schema operation hschema hvalid resolvers variableValues fuel source
       hcomplete
-  rw [hbridge hschema hvalid resolvers variableValues fuel source hcomplete]
+  have hbridge'
+      : executeQueryWithFuel schema resolvers variableValues operation fuel source
+        = ExecutionUngroupedUncached.executeQueryWithFuel schema resolvers
+            variableValues operation fuel source := by
+    cases hcoerce : GraphQL.Execution.coerceVariableValues operation variableValues with
+    | none =>
+        simp [executeQueryWithFuel, ExecutionUngroupedUncached.executeQueryWithFuel,
+          hcoerce]
+    | some _coercedValues =>
+        exact hbridge hschema hvalid resolvers variableValues fuel source
+          (hcomplete.complete (by simp [hcoerce]))
+  rw [hbridge']
   simpa [responseDataAndErrorPresenceEquivalent,
     ExecutionUngroupedUncached.responseDataAndErrorPresenceEquivalent]
     using huncached
@@ -170,7 +186,7 @@ theorem
         -> ∀ {ObjectRef : Type} (resolvers : Resolvers ObjectRef)
               variableValues fuel (source : ResolverValue ObjectRef),
             operationBoolVarsComplete operation
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
             -> executeQueryWithFuel schema resolvers variableValues operation fuel source
                 = ExecutionUngroupedUncached.executeQueryWithFuel schema resolvers
                     variableValues operation fuel source)
@@ -181,7 +197,18 @@ theorem
     ExecutionUngroupedUncached.ungroupedExecutionEquivalentToCancelingSiblingsExecution_proof
       schema operation hschema hvalid resolvers variableValues fuel source
       hcomplete
-  rw [hbridge hschema hvalid resolvers variableValues fuel source hcomplete]
+  have hbridge'
+      : executeQueryWithFuel schema resolvers variableValues operation fuel source
+        = ExecutionUngroupedUncached.executeQueryWithFuel schema resolvers
+            variableValues operation fuel source := by
+    cases hcoerce : GraphQL.Execution.coerceVariableValues operation variableValues with
+    | none =>
+        simp [executeQueryWithFuel, ExecutionUngroupedUncached.executeQueryWithFuel,
+          hcoerce]
+    | some _coercedValues =>
+        exact hbridge hschema hvalid resolvers variableValues fuel source
+          (hcomplete.complete (by simp [hcoerce]))
+  rw [hbridge']
   simpa [responseDataAndErrorPresenceEquivalent,
     ExecutionUngroupedUncached.responseDataAndErrorPresenceEquivalent]
     using huncached

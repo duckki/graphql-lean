@@ -28,7 +28,8 @@ are documented in [schemas](schema.md), [operations](operations.md),
   merge compatibility.
 - **Named fragments:** a separate fragment-aware layer with syntax, validation,
   execution, and inlining.
-- **Input preparation:** operation-variable defaults, argument materialization,
+- **Input preparation:** operation-variable defaults, the request error for a missing
+  or `null` non-null variable, argument materialization,
   schema argument defaults, nested input-object defaults, and opaque custom-scalar
   payloads.
 - **Execution:** resolver-parametric field collection and grouped execution,
@@ -38,8 +39,12 @@ are documented in [schemas](schema.md), [operations](operations.md),
 ## Main model: assumptions and exclusions
 
 Input values are assumed already coerced and type-conformant where scalar
-semantics matter. Default materialization is covered; full input coercion and
-request-error handling are not. Execution is a finite, pure model with bounded
+semantics matter. Default materialization and the request error for a missing or
+`null` non-null variable are covered; per-type input coercion of variable values and
+other request errors are not. Theorems that need conforming variable values assume
+`Execution.variableValuesValid` alongside operation validity. A request error is
+reported as null data with one
+counted error. Execution is a finite, pure model with bounded
 recursion. Errors are represented by counts rather than detailed error objects.
 An absent selection set and an empty one, `{}`, share a representation, so a leaf
 field with `{}` and a composite field with no selection set, both invalid, cannot be
@@ -57,8 +62,8 @@ Not covered:
 - Custom directives and directive definitions beyond the modeled built-ins.
 - Scalar/enum parsing and coercion details, including result coercion.
 - Schema introspection, including `__schema` and `__type`.
-- Request errors, detailed execution errors, messages, paths, locations, and
-  response `extensions`.
+- Request errors other than variable nullability, detailed execution errors,
+  messages, paths, locations, and response `extensions`.
 - Response serialization, transport, and HTTP behavior.
 - Asynchronous resolver effects, host scheduling, resolver context, and resolver
   information metadata.

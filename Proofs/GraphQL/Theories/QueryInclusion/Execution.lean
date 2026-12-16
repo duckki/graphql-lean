@@ -9,6 +9,7 @@ import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.FilterExecution
 import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.Validity.Variables
 import Proofs.GraphQL.SchemaWellFormedness.PossibleTypes
 import GraphQL.Theories.QueryInclusionSemantics
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-! Soundness of the executable query-inclusion check for annotated execution. -/
 
@@ -135,126 +136,28 @@ theorem lookupVariableValue?_append
         simp [lookupVariableValue?, hname,
           lookupVariableValue?_append rest suffix name]
 
-private theorem lookupVariableValue?_foldlDefaults_of_name_not_mem
-    (definitions : List VariableDefinition) (variableValues : VariableValues)
-    (name : Name) (hname : name ∉ definitions.map VariableDefinition.name)
-    : lookupVariableValue?
-        (definitions.foldl
-          (fun values definition =>
-            match lookupVariableValue? values definition.name with
-            | some _value => values
-            | none =>
-                match definition.defaultValue with
-                | some defaultValue => (definition.name, defaultValue) :: values
-                | none => values)
-          variableValues)
-        name
-      = lookupVariableValue? variableValues name := by
-  induction definitions generalizing variableValues with
-  | nil => rfl
-  | cons definition rest ih =>
-      simp only [List.map_cons, List.mem_cons, not_or] at hname
-      simp only [List.foldl_cons]
-      apply (ih _ hname.2).trans
-      split
-      · rfl
-      · split
-        · simp only [lookupVariableValue?]
-          split
-          · rename_i heq
-            exact (hname.1 heq.symm).elim
-          · rfl
-        · rfl
-
-theorem lookupVariableValue?_coerceVariableValues_of_name_not_defined
+theorem lookupVariableValue?_applyVariableDefaults_of_name_not_defined
     (operation : Operation) (variableValues : VariableValues) (name : Name)
     (hname : name ∉ operation.variableDefinitions.map VariableDefinition.name)
-    : lookupVariableValue? (coerceVariableValues operation variableValues) name
-      = lookupVariableValue? variableValues name := by
-  exact lookupVariableValue?_foldlDefaults_of_name_not_mem
-    operation.variableDefinitions variableValues name hname
+    : lookupVariableValue? (applyVariableDefaults operation variableValues) name
+      = lookupVariableValue? variableValues name :=
+  Execution.lookupVariableValue?_applyVariableDefaults_of_not_mem operation variableValues
+    name hname
 
-private theorem lookupVariableValue?_foldlDefaults_at_definition
-    {definitions : List VariableDefinition} {definition : VariableDefinition}
-    (hnodup : (definitions.map VariableDefinition.name).Nodup)
-    (hdefinition : definition ∈ definitions) (variableValues : VariableValues)
-    : lookupVariableValue?
-        (definitions.foldl
-          (fun values candidate =>
-            match lookupVariableValue? values candidate.name with
-            | some _value => values
-            | none =>
-                match candidate.defaultValue with
-                | some defaultValue => (candidate.name, defaultValue) :: values
-                | none => values)
-          variableValues)
-        definition.name
-      = match lookupVariableValue? variableValues definition.name with
-        | some value => some value
-        | none => definition.defaultValue := by
-  induction definitions generalizing variableValues with
-  | nil => simp at hdefinition
-  | cons candidate rest ih =>
-      simp only [List.map_cons, List.nodup_cons] at hnodup
-      rcases List.mem_cons.mp hdefinition with rfl | hrest
-      · simp only [List.foldl_cons]
-        cases hlookup : lookupVariableValue? variableValues definition.name with
-        | some value =>
-            simpa [hlookup]
-              using lookupVariableValue?_foldlDefaults_of_name_not_mem rest variableValues
-                definition.name hnodup.1
-        | none =>
-            cases hdefault : definition.defaultValue with
-            | none =>
-                simpa [hlookup, hdefault]
-                  using lookupVariableValue?_foldlDefaults_of_name_not_mem rest
-                    variableValues definition.name hnodup.1
-            | some defaultValue =>
-                have hadded : lookupVariableValue?
-                    ((definition.name, defaultValue) :: variableValues)
-                    definition.name = some defaultValue := by
-                  simp [lookupVariableValue?]
-                simpa [hlookup, hdefault]
-                  using (lookupVariableValue?_foldlDefaults_of_name_not_mem rest
-                          ((definition.name, defaultValue) :: variableValues)
-                          definition.name hnodup.1).trans
-                    hadded
-      · simp only [List.foldl_cons]
-        let nextValues :=
-          match lookupVariableValue? variableValues candidate.name with
-          | some _value => variableValues
-          | none =>
-              match candidate.defaultValue with
-              | some defaultValue => (candidate.name, defaultValue) :: variableValues
-              | none => variableValues
-        have hne : candidate.name ≠ definition.name := by
-          intro heq
-          apply hnodup.1
-          rw [heq]
-          exact List.mem_map.mpr ⟨definition, hrest, rfl⟩
-        have hnextLookup : lookupVariableValue? nextValues definition.name
-            = lookupVariableValue? variableValues definition.name := by
-          simp only [nextValues]
-          split
-          · rfl
-          · split
-            · simp [lookupVariableValue?, hne]
-            · rfl
-        rw [ih hnodup.2 hrest nextValues, hnextLookup]
-
-theorem lookupVariableValue?_coerceVariableValues_at_definition
+theorem lookupVariableValue?_applyVariableDefaults_at_definition
     {operation : Operation} {definition : VariableDefinition}
     (hnodup : (operation.variableDefinitions.map VariableDefinition.name).Nodup)
     (hdefinition : definition ∈ operation.variableDefinitions)
     (variableValues : VariableValues)
-    : lookupVariableValue? (coerceVariableValues operation variableValues) definition.name
+    : lookupVariableValue? (applyVariableDefaults operation variableValues)
+        definition.name
       = match lookupVariableValue? variableValues definition.name with
         | some value => some value
-        | none => definition.defaultValue := by
-  exact lookupVariableValue?_foldlDefaults_at_definition hnodup hdefinition
+        | none => definition.defaultValue :=
+  Execution.lookupVariableValue?_applyVariableDefaults_of_mem hnodup hdefinition
     variableValues
 
-theorem coerceVariableValues_shared_lookup_equivalent
+theorem applyVariableDefaults_shared_lookup_equivalent
     {left right : Operation} {leftDefinition rightDefinition : VariableDefinition}
     (hdefinitions
       : sharedVariableDefinitionsSyntacticallyCompatible left.variableDefinitions
@@ -268,13 +171,13 @@ theorem coerceVariableValues_shared_lookup_equivalent
     : Option.Rel
         (fun leftValue rightValue =>
           InputValue.equivalent leftValue.toInputValue rightValue.toInputValue)
-        (lookupVariableValue? (coerceVariableValues left variableValues)
+        (lookupVariableValue? (applyVariableDefaults left variableValues)
           leftDefinition.name)
-        (lookupVariableValue? (coerceVariableValues right variableValues)
+        (lookupVariableValue? (applyVariableDefaults right variableValues)
           rightDefinition.name) := by
-  rw [lookupVariableValue?_coerceVariableValues_at_definition hleftNodup
+  rw [lookupVariableValue?_applyVariableDefaults_at_definition hleftNodup
       hleftDefinition,
-    lookupVariableValue?_coerceVariableValues_at_definition hrightNodup
+    lookupVariableValue?_applyVariableDefaults_at_definition hrightNodup
       hrightDefinition]
   rw [← hname]
   cases hlookup : lookupVariableValue? variableValues leftDefinition.name with

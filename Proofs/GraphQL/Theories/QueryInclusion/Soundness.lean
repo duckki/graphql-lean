@@ -2,6 +2,7 @@ import Proofs.GraphQL.Theories.QueryInclusion.GuardedFieldGroup
 import Proofs.GraphQL.Theories.ResponsePath.ReferenceChecker
 import Proofs.GraphQL.Theories.AnnotatedExecution
 import GraphQL.Theories.QueryInclusionSemantics
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-! Soundness of the executable query-inclusion checker. -/
 
@@ -125,44 +126,49 @@ theorem executeQueryAnnotated_zero_error_decompose
         ∧ (executeQueryAnnotated schema resolvers suppliedValues operation source).data
           = .object runtimeType fields
         ∧ executeQueryAnnotatedCollectedFields schema resolvers
-            (coerceVariableValues operation suppliedValues)
+            (applyVariableDefaults operation suppliedValues)
             (executeQueryFuelBound schema operation) (operation.rootType schema)
             (.object runtimeType ref)
-            (collectFields schema (coerceVariableValues operation suppliedValues)
+            (collectFields schema (applyVariableDefaults operation suppliedValues)
               (operation.rootType schema) (.object runtimeType ref)
               operation.selectionSet)
           = .ok (fields, 0) := by
   unfold executeQueryAnnotated executeQueryAnnotatedWithFuel at herrors ⊢
-  split at herrors
-  · rename_i hroot
-    rcases NormalForm.GroundTypeNormalization.rootSourceAppliesBool_true_object schema
-        operation source hroot with ⟨runtimeType, ref, rfl, hincludes⟩
-    cases hresult
-          : executeQueryAnnotatedCollectedFields schema resolvers
-              (coerceVariableValues operation suppliedValues)
+  cases hcoerce : coerceVariableValues operation suppliedValues with
+  | none => simp [hcoerce] at herrors
+  | some coercedVariableValues =>
+      cases coerceVariableValues_eq_some hcoerce
+      simp only [hcoerce] at herrors ⊢
+      split at herrors
+      · rename_i hroot
+        rcases NormalForm.GroundTypeNormalization.rootSourceAppliesBool_true_object schema
+            operation source hroot with ⟨runtimeType, ref, rfl, hincludes⟩
+        cases hresult
+              : executeQueryAnnotatedCollectedFields schema resolvers
+                  (applyVariableDefaults operation suppliedValues)
+                  (executeQueryFuelBound schema operation) (operation.rootType schema)
+                  (.object runtimeType ref)
+                  (collectFields schema (applyVariableDefaults operation suppliedValues)
+                    (operation.rootType schema) (.object runtimeType ref)
+                    operation.selectionSet) with
+        | error errors =>
+            simp only [hresult] at herrors
+            have hpositive := executeQueryAnnotatedCollectedFields_error_positive schema
+              resolvers (applyVariableDefaults operation suppliedValues)
               (executeQueryFuelBound schema operation) (operation.rootType schema)
               (.object runtimeType ref)
-              (collectFields schema (coerceVariableValues operation suppliedValues)
+              (collectFields schema (applyVariableDefaults operation suppliedValues)
                 (operation.rootType schema) (.object runtimeType ref)
-                operation.selectionSet) with
-    | error errors =>
-        simp only [hresult] at herrors
-        have hpositive := executeQueryAnnotatedCollectedFields_error_positive schema
-          resolvers (coerceVariableValues operation suppliedValues)
-          (executeQueryFuelBound schema operation) (operation.rootType schema)
-          (.object runtimeType ref)
-          (collectFields schema (coerceVariableValues operation suppliedValues)
-            (operation.rootType schema) (.object runtimeType ref)
-            operation.selectionSet) errors hresult
-        omega
-    | ok result =>
-        rcases result with ⟨fields, errors⟩
-        simp only [hresult] at herrors
-        subst errors
-        refine ⟨runtimeType, ref, fields, rfl, ?_, ?_, hresult⟩
-        · simpa [Schema.typeIncludesObjectBool] using List.contains_iff_mem.mp hincludes
-        · simp [hroot, hresult, runtimeObjectType?]
-  · simp at herrors
+                operation.selectionSet) errors hresult
+            omega
+        | ok result =>
+            rcases result with ⟨fields, errors⟩
+            simp only [hresult] at herrors
+            subst errors
+            refine ⟨runtimeType, ref, fields, rfl, ?_, ?_, hresult⟩
+            · simpa [Schema.typeIncludesObjectBool] using List.contains_iff_mem.mp hincludes
+            · simp [hroot, runtimeObjectType?]
+      · simp at herrors
 
 -- Reference-checker acceptance under every complete Boolean environment implies
 -- execution inclusion under shared-definition and root-type agreement.
@@ -245,8 +251,8 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
       -> Option.Rel
           (fun leftValue rightValue =>
             InputValue.equivalent leftValue.toInputValue rightValue.toInputValue)
-          (lookupVariableValue? (coerceVariableValues left suppliedValues) variableName)
-          (lookupVariableValue? (coerceVariableValues right suppliedValues)
+          (lookupVariableValue? (applyVariableDefaults left suppliedValues) variableName)
+          (lookupVariableValue? (applyVariableDefaults right suppliedValues)
             variableName) := by
     intro variableName hleftVariable hrightVariable
     rcases hleftDefinitionOfSelectionVariable variableName hleftVariable with
@@ -254,17 +260,17 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
     rcases hrightDefinitionOfSelectionVariable variableName hrightVariable with
       ⟨rightDefinition, hrightDefinition, hrightName⟩
     simpa [hleftName, hrightName]
-      using coerceVariableValues_shared_lookup_equivalent hdefinitions'
+      using applyVariableDefaults_shared_lookup_equivalent hdefinitions'
         hleftVariableDefinitionsValid.1 hrightVariableDefinitionsValid.1
         hleftDefinition hrightDefinition (hleftName.trans hrightName.symm)
         suppliedValues
   let conditionValues :=
-    coerceVariableValues right suppliedValues
-      ++ coerceVariableValues left suppliedValues
+    applyVariableDefaults right suppliedValues
+      ++ applyVariableDefaults left suppliedValues
   have hconditionLeft : ∀ variableName,
       variableName ∈ Validation.selectionSetVariables left.selectionSet
       -> inputValueBoolean? conditionValues (.variable variableName)
-          = inputValueBoolean? (coerceVariableValues left suppliedValues)
+          = inputValueBoolean? (applyVariableDefaults left suppliedValues)
               (.variable variableName) := by
     intro variableName hleftVariable
     by_cases hrightVariable :
@@ -274,7 +280,7 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
       dsimp only [conditionValues]
       simp only [inputValueBoolean?, lookupVariableValue?_append]
       cases hrightLookup : lookupVariableValue?
-          (coerceVariableValues right suppliedValues) variableName
+          (applyVariableDefaults right suppliedValues) variableName
       · rfl
       · simpa [inputValueBoolean?, hrightLookup] using hboolean.symm
     · rcases hleftDefinitionOfSelectionVariable variableName hleftVariable with
@@ -290,9 +296,9 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
             definition hdefinition
         simpa [hdefinitionName] using hused
       have hrightLookup :=
-        lookupVariableValue?_coerceVariableValues_of_name_not_defined right
+        lookupVariableValue?_applyVariableDefaults_of_name_not_defined right
           suppliedValues variableName hrightNameNotDefined
-      have hleftLookup := lookupVariableValue?_coerceVariableValues_at_definition
+      have hleftLookup := lookupVariableValue?_applyVariableDefaults_at_definition
         hleftVariableDefinitionsValid.1 hleftDefinition suppliedValues
       dsimp only [conditionValues]
       simp only [inputValueBoolean?, lookupVariableValue?_append, hrightLookup]
@@ -312,42 +318,42 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
   let commonFuel := max leftFuel rightFuel
   have hleftCommon :
       executeQueryAnnotatedCollectedFields schema resolvers
-        (coerceVariableValues left suppliedValues) commonFuel
+        (applyVariableDefaults left suppliedValues) commonFuel
         (right.rootType schema)
         (.object runtimeType ref)
-        (collectFields schema (coerceVariableValues left suppliedValues)
+        (collectFields schema (applyVariableDefaults left suppliedValues)
           (right.rootType schema) (.object runtimeType ref) left.selectionSet)
         = .ok (leftFields, 0) := by
     rw [← hroot]
     change executeQueryAnnotatedCollectedFields schema resolvers
-        (coerceVariableValues left suppliedValues) commonFuel
+        (applyVariableDefaults left suppliedValues) commonFuel
         (left.rootType schema)
         (.object runtimeType ref)
-        (collectFields schema (coerceVariableValues left suppliedValues)
+        (collectFields schema (applyVariableDefaults left suppliedValues)
           (left.rootType schema) (.object runtimeType ref) left.selectionSet)
         = .ok (leftFields, 0)
     rw [show commonFuel = leftFuel + (commonFuel - leftFuel) by
       exact (Nat.add_sub_of_le (Nat.le_max_left _ _)).symm]
     exact executeQueryAnnotatedCollectedFields_success_mono schema resolvers
-      (coerceVariableValues left suppliedValues) leftFuel (left.rootType schema)
+      (applyVariableDefaults left suppliedValues) leftFuel (left.rootType schema)
       (.object runtimeType ref)
-      (collectFields schema (coerceVariableValues left suppliedValues)
+      (collectFields schema (applyVariableDefaults left suppliedValues)
         (left.rootType schema) (.object runtimeType ref) left.selectionSet)
       leftFields hleftResult (commonFuel - leftFuel)
   have hrightCommon :
       executeQueryAnnotatedCollectedFields schema resolvers
-        (coerceVariableValues right suppliedValues) commonFuel
+        (applyVariableDefaults right suppliedValues) commonFuel
         (right.rootType schema)
         (.object runtimeType ref)
-        (collectFields schema (coerceVariableValues right suppliedValues)
+        (collectFields schema (applyVariableDefaults right suppliedValues)
           (right.rootType schema) (.object runtimeType ref) right.selectionSet)
         = .ok (rightFields, 0) := by
     rw [show commonFuel = rightFuel + (commonFuel - rightFuel) by
       exact (Nat.add_sub_of_le (Nat.le_max_right _ _)).symm]
     exact executeQueryAnnotatedCollectedFields_success_mono schema resolvers
-      (coerceVariableValues right suppliedValues) rightFuel (right.rootType schema)
+      (applyVariableDefaults right suppliedValues) rightFuel (right.rootType schema)
       (.object runtimeType ref)
-      (collectFields schema (coerceVariableValues right suppliedValues)
+      (collectFields schema (applyVariableDefaults right suppliedValues)
         (right.rootType schema) (.object runtimeType ref) right.selectionSet)
       rightFields hrightResult (commonFuel - rightFuel)
   have hleftNodup : selectionSetArgumentsNodup left.selectionSet :=
@@ -358,8 +364,8 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
       (Validation.operationDefinitionValid_selectionSetValid _hrightValid)
   rw [hleftData, hrightData]
   apply selectionSetIncludesBoolWithFuel_annotated_execution schema resolvers hschema
-    (right.size + 1) conditionValues (coerceVariableValues left suppliedValues)
-    (coerceVariableValues right suppliedValues) (right.rootType schema)
+    (right.size + 1) conditionValues (applyVariableDefaults left suppliedValues)
+    (applyVariableDefaults right suppliedValues) (right.rootType schema)
     runtimeType ref left.selectionSet right.selectionSet commonFuel leftFields rightFields
   · exact hrightRuntime
   · exact hactualCheck
@@ -377,14 +383,15 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
     dsimp only [conditionValues]
     simp only [inputValueBoolean?, lookupVariableValue?_append]
     cases hrightLookup
-          : lookupVariableValue? (coerceVariableValues right suppliedValues)
+          : lookupVariableValue? (applyVariableDefaults right suppliedValues)
               variableName with
     | some resolved => rfl
     | none =>
         have hleftLookup
-            : lookupVariableValue? (coerceVariableValues left suppliedValues) variableName
+            : lookupVariableValue? (applyVariableDefaults left suppliedValues)
+                variableName
               = none := by
-          have hrightAt := lookupVariableValue?_coerceVariableValues_at_definition
+          have hrightAt := lookupVariableValue?_applyVariableDefaults_at_definition
             hrightVariableDefinitionsValid.1 hrightDefinition suppliedValues
           rw [hrightName, hrightLookup] at hrightAt
           cases hsupplied : lookupVariableValue? suppliedValues variableName with
@@ -396,19 +403,19 @@ theorem includes_of_selectionSetChecks {schema : Schema} {left right : Operation
                   variableName ∈ left.variableDefinitions.map VariableDefinition.name
               · rcases List.mem_map.mp hleftDeclared with
                   ⟨leftDefinition, hleftDefinition, hleftName⟩
-                have hrel := coerceVariableValues_shared_lookup_equivalent hdefinitions'
+                have hrel := applyVariableDefaults_shared_lookup_equivalent hdefinitions'
                   hleftVariableDefinitionsValid.1 hrightVariableDefinitionsValid.1
                   hleftDefinition hrightDefinition
                   (hleftName.trans hrightName.symm) suppliedValues
                 rw [hleftName, hrightName, hrightLookup] at hrel
                 cases hcandidate
                       : lookupVariableValue?
-                          (coerceVariableValues left suppliedValues) variableName with
+                          (applyVariableDefaults left suppliedValues) variableName with
                 | none => rfl
                 | some leftValue =>
                     rw [hcandidate] at hrel
                     cases hrel
-              · rw [lookupVariableValue?_coerceVariableValues_of_name_not_defined left
+              · rw [lookupVariableValue?_applyVariableDefaults_of_name_not_defined left
                   suppliedValues variableName hleftDeclared]
                 exact hsupplied
         rw [hleftLookup]
@@ -551,8 +558,8 @@ theorem includesToIncludesUnannotated {schema : Schema} {left right : Operation}
       -> Option.Rel
           (fun leftValue rightValue =>
             InputValue.equivalent leftValue.toInputValue rightValue.toInputValue)
-          (lookupVariableValue? (coerceVariableValues left suppliedValues) variableName)
-          (lookupVariableValue? (coerceVariableValues right suppliedValues)
+          (lookupVariableValue? (applyVariableDefaults left suppliedValues) variableName)
+          (lookupVariableValue? (applyVariableDefaults right suppliedValues)
             variableName) := by
     intro variableName hleftVariable hrightVariable
     rcases hleftDefinitionOfSelectionVariable variableName hleftVariable with
@@ -560,7 +567,7 @@ theorem includesToIncludesUnannotated {schema : Schema} {left right : Operation}
     rcases hrightDefinitionOfSelectionVariable variableName hrightVariable with
       ⟨rightDefinition, hrightDefinition, hrightName⟩
     simpa [hleftName, hrightName]
-      using coerceVariableValues_shared_lookup_equivalent hincludes.1
+      using applyVariableDefaults_shared_lookup_equivalent hincludes.1
         hleftVariableDefinitionsValid.1 hrightVariableDefinitionsValid.1
         hleftDefinition hrightDefinition (hleftName.trans hrightName.symm)
         suppliedValues
@@ -569,42 +576,42 @@ theorem includesToIncludesUnannotated {schema : Schema} {left right : Operation}
   let commonFuel := max leftFuel rightFuel
   have hleftCommon :
       executeQueryAnnotatedCollectedFields schema resolvers
-        (coerceVariableValues left suppliedValues) commonFuel
+        (applyVariableDefaults left suppliedValues) commonFuel
         (right.rootType schema)
         (.object runtimeType ref)
-        (collectFields schema (coerceVariableValues left suppliedValues)
+        (collectFields schema (applyVariableDefaults left suppliedValues)
           (right.rootType schema) (.object runtimeType ref) left.selectionSet)
         = .ok (leftFields, 0) := by
     rw [← hroot]
     change executeQueryAnnotatedCollectedFields schema resolvers
-        (coerceVariableValues left suppliedValues) commonFuel
+        (applyVariableDefaults left suppliedValues) commonFuel
         (left.rootType schema)
         (.object runtimeType ref)
-        (collectFields schema (coerceVariableValues left suppliedValues)
+        (collectFields schema (applyVariableDefaults left suppliedValues)
           (left.rootType schema) (.object runtimeType ref) left.selectionSet)
         = .ok (leftFields, 0)
     rw [show commonFuel = leftFuel + (commonFuel - leftFuel) by
       exact (Nat.add_sub_of_le (Nat.le_max_left _ _)).symm]
     exact executeQueryAnnotatedCollectedFields_success_mono schema resolvers
-      (coerceVariableValues left suppliedValues) leftFuel (left.rootType schema)
+      (applyVariableDefaults left suppliedValues) leftFuel (left.rootType schema)
       (.object runtimeType ref)
-      (collectFields schema (coerceVariableValues left suppliedValues)
+      (collectFields schema (applyVariableDefaults left suppliedValues)
         (left.rootType schema) (.object runtimeType ref) left.selectionSet)
       leftFields hleftResult (commonFuel - leftFuel)
   have hrightCommon :
       executeQueryAnnotatedCollectedFields schema resolvers
-        (coerceVariableValues right suppliedValues) commonFuel
+        (applyVariableDefaults right suppliedValues) commonFuel
         (right.rootType schema)
         (.object runtimeType ref)
-        (collectFields schema (coerceVariableValues right suppliedValues)
+        (collectFields schema (applyVariableDefaults right suppliedValues)
           (right.rootType schema) (.object runtimeType ref) right.selectionSet)
         = .ok (rightFields, 0) := by
     rw [show commonFuel = rightFuel + (commonFuel - rightFuel) by
       exact (Nat.add_sub_of_le (Nat.le_max_right _ _)).symm]
     exact executeQueryAnnotatedCollectedFields_success_mono schema resolvers
-      (coerceVariableValues right suppliedValues) rightFuel (right.rootType schema)
+      (applyVariableDefaults right suppliedValues) rightFuel (right.rootType schema)
       (.object runtimeType ref)
-      (collectFields schema (coerceVariableValues right suppliedValues)
+      (collectFields schema (applyVariableDefaults right suppliedValues)
         (right.rootType schema) (.object runtimeType ref) right.selectionSet)
       rightFields hrightResult (commonFuel - rightFuel)
   have hleftNodup : selectionSetArgumentsNodup left.selectionSet :=
@@ -633,8 +640,8 @@ theorem includesToIncludesUnannotated {schema : Schema} {left right : Operation}
     rw [hrightData]
   rw [hleftDataEq, hrightDataEq]
   exact annotatedIncludes_unannotated_execution schema resolvers
-    (coerceVariableValues left suppliedValues)
-    (coerceVariableValues right suppliedValues) (right.rootType schema) runtimeType ref
+    (applyVariableDefaults left suppliedValues)
+    (applyVariableDefaults right suppliedValues) (right.rootType schema) runtimeType ref
     left.selectionSet right.selectionSet commonFuel leftFields rightFields hleftNodup
     hrightNodup hcommonLookups hleftCommon hrightCommon hguide
 

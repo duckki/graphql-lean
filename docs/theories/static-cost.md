@@ -204,9 +204,11 @@ Both backends expose a variable-aware estimator:
 - `StaticCost.ExactCases.estimateOperationWithVariables`;
 - `StaticCost.Syntactic.estimateOperationWithVariables`.
 
-`estimateOperationWithVariables` applies supplied values plus operation defaults for
-argument, input, list-size, and Boolean-condition costs. Passing an explicit empty
-supplied-variable map still materializes operation defaults. The backends differ on a
+`estimateOperationWithVariables` coerces the request's variables as execution does, so
+supplied values plus operation defaults determine argument, input, list-size, and
+Boolean-condition costs. Passing an explicit empty supplied-variable map still
+materializes operation defaults. A request error, a missing or `null` non-null variable,
+estimates to zero, the cost of its null response. The backends differ on a
 `@skip` or `@include` condition that does not resolve to a Boolean, for example because
 its variable has no supplied value or default, or is null:
 
@@ -299,8 +301,8 @@ fields with the summary entry for that object's runtime type.
 
 `ExactCases.AnalysisWithVariablesOptimal` states that the synthesized summary function
 is the pointwise least bound, at every inherited sizing context and parent runtime type,
-of every recursively feasible modeled outcome after applying supplied variable values and
-operation defaults. The statement mentions only
+of every recursively feasible modeled outcome under coerced variable values. The
+statement mentions only
 the pointwise `SummaryBound`, the relational outcome semantics, and the
 computed summary.
 Its theorem witness is `ExactCases.analysisWithVariablesOptimal`; the localized
@@ -317,7 +319,8 @@ argument-derived list sizes, schema and operation defaults, nested weighted-inpu
 defaults, undefined-versus-null input behavior, direct `sizedFields` transfer, signed
 input costs, collected-field deduplication, per-runtime-type sibling and abstract-return
 bounds and their comparison with IBM's static rule, the backends' treatment of an
-unresolved condition variable, execution-derived actual costs, and query pairs related
+unresolved condition variable, zero estimates for variable request errors,
+execution-derived actual costs, and query pairs related
 by inclusion, including the region-splitting pair described under
 [Monotonicity under inclusion](#monotonicity-under-inclusion).
 
@@ -332,13 +335,15 @@ schemaWellFormed schema
     operationDefinitionValid schema operation
     → operationDefinitionValid schema larger
     → QueryInclusion.includes schema larger operation
+    → (Execution.coerceVariableValues larger variableValues).isSome
     → ExactCases.estimateOperationWithVariables schema model variableValues operation
       ≤ ExactCases.estimateOperationWithVariables schema model variableValues larger
 ```
 
 [Query inclusion](query-inclusion.md) compares selected response paths under every
 Boolean assignment, and requires variables defined by both queries to have the same
-type and default. The theorem witness is `ExactCases.estimateMonotoneUnderInclusion`
+type and default. The request must coerce for `larger`: a request error estimates to
+zero, below any estimate of `operation`. The theorem witness is `ExactCases.estimateMonotoneUnderInclusion`
 in `Proofs.GraphQL.Theories.TreeSummary.StaticCost.Monotonicity`.
 
 No normal-form premise is needed. Because summaries are indexed by runtime type, the

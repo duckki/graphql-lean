@@ -393,13 +393,12 @@ def summarizeOperation (algebra : Algebra) (schema : Schema) (operation : Operat
   summarizeSelectionSet algebra schema (operation.rootType schema) []
     operation.selectionSet []
 
-/-- Summarizes an operation after applying its variable defaults and supplied values.
+/-- Summarizes an operation under coerced variable values (`Execution.coerceVariableValues`).
 Known Boolean conditions are pruned; unresolved conditions remain conservative. -/
 def summarizeOperationWithVariables
     (algebraFor : Execution.VariableValues -> Algebra) (schema : Schema)
-    (variableValues : Execution.VariableValues) (operation : Operation)
-    : (algebraFor (Execution.coerceVariableValues operation variableValues)).Summary :=
-  let coercedVariableValues := Execution.coerceVariableValues operation variableValues
+    (coercedVariableValues : Execution.VariableValues) (operation : Operation)
+    : (algebraFor coercedVariableValues).Summary :=
   summarizeSelectionSet (algebraFor coercedVariableValues) schema
     (operation.rootType schema) [] operation.selectionSet coercedVariableValues
 
@@ -475,12 +474,13 @@ def AnalysisSound
   SchemaWellFormedness.schemaWellFormed schema
   -> Validation.operationDefinitionValid schema operation
   -> ∀ (ObjectRef : Type) (resolvers : Resolvers ObjectRef)
-        (variableValues : VariableValues) (source : ResolverValue ObjectRef),
-      let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-      (soundnessFor coercedVariableValues).approximates
-        (foldAnnotatedResponse concrete
-          (executeQueryAnnotated schema resolvers variableValues operation source))
-        (summarizeOperation abstract schema operation)
+        (variableValues coercedVariableValues : VariableValues)
+        (source : ResolverValue ObjectRef),
+      Execution.coerceVariableValues operation variableValues = some coercedVariableValues
+      -> (soundnessFor coercedVariableValues).approximates
+          (foldAnnotatedResponse concrete
+            (executeQueryAnnotated schema resolvers variableValues operation source))
+          (summarizeOperation abstract schema operation)
 
 /-- Per-operation soundness of a variable-indexed syntactic analysis. Its theorem witness
 is `Syntactic.analysisWithVariablesSound` in the syntactic soundness proof module. -/
@@ -493,12 +493,14 @@ def AnalysisWithVariablesSound
   SchemaWellFormedness.schemaWellFormed schema
   -> Validation.operationDefinitionValid schema operation
   -> ∀ (ObjectRef : Type) (resolvers : Resolvers ObjectRef)
-        (variableValues : VariableValues) (source : ResolverValue ObjectRef),
-      let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-      (soundnessFor coercedVariableValues).approximates
-        (foldAnnotatedResponse concrete
-          (executeQueryAnnotated schema resolvers variableValues operation source))
-        (summarizeOperationWithVariables algebraFor schema variableValues operation)
+        (variableValues coercedVariableValues : VariableValues)
+        (source : ResolverValue ObjectRef),
+      Execution.coerceVariableValues operation variableValues = some coercedVariableValues
+      -> (soundnessFor coercedVariableValues).approximates
+          (foldAnnotatedResponse concrete
+            (executeQueryAnnotated schema resolvers variableValues operation source))
+          (summarizeOperationWithVariables algebraFor schema coercedVariableValues
+            operation)
 
 end Syntactic
 end TreeSummary

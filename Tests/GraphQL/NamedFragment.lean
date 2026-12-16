@@ -76,9 +76,9 @@ def objectVariableDefaultQuery : GraphQL.NamedFragment.Operation :=
     selectionSet := [.field "name" "name" [] [] []]
   }
 
-theorem coerceVariableValuesPreservesOperationDefaultSyntax
+theorem applyVariableDefaultsPreservesOperationDefaultSyntax
     : GraphQL.Execution.lookupVariableValue?
-        (GraphQL.NamedFragment.Execution.coerceVariableValues
+        (GraphQL.NamedFragment.Execution.applyVariableDefaults
           objectVariableDefaultQuery []) "payload"
       = some (.object [("z", .int 0), ("a", .int 1)]) := by
   rfl

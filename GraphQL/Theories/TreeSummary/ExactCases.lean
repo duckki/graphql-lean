@@ -1134,15 +1134,14 @@ def summarizeOperation (algebra : Algebra) (schema : Schema) (operation : Operat
   CaseCursor.summarizeSelectionSet algebra schema (operation.rootType schema) []
     operation.selectionSet []
 
-/-- Summarizes one supplied-variable execution case after applying operation defaults.
-The resulting context is closed: Boolean values are known, while missing or null values
-behave like false for modeled directives. The batched path constructs no Boolean
-decision tree. -/
+/-- Summarizes one execution case under coerced variable values
+(`Execution.coerceVariableValues`). The resulting context is closed: Boolean values are
+known, while missing or null values behave like false for modeled directives. The batched
+path constructs no Boolean decision tree. -/
 def summarizeOperationWithVariables
     (algebraFor : Execution.VariableValues -> Algebra) (schema : Schema)
-    (variableValues : Execution.VariableValues) (operation : Operation)
-    : (algebraFor (Execution.coerceVariableValues operation variableValues)).Summary :=
-  let coercedVariableValues := Execution.coerceVariableValues operation variableValues
+    (coercedVariableValues : Execution.VariableValues) (operation : Operation)
+    : (algebraFor coercedVariableValues).Summary :=
   CaseForest.summarizeSelectionSet (algebraFor coercedVariableValues) schema
     (operation.rootType schema) [] operation.selectionSet coercedVariableValues
 
@@ -1222,12 +1221,13 @@ def AnalysisSound
   SchemaWellFormedness.schemaWellFormed schema
   -> Validation.operationDefinitionValid schema operation
   -> ∀ (ObjectRef : Type) (resolvers : Resolvers ObjectRef)
-        (variableValues : VariableValues) (source : ResolverValue ObjectRef),
-      let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-      (soundnessFor coercedVariableValues).approximates
-        (foldAnnotatedResponse concrete
-          (executeQueryAnnotated schema resolvers variableValues operation source))
-        (summarizeOperation abstract schema operation)
+        (variableValues coercedVariableValues : VariableValues)
+        (source : ResolverValue ObjectRef),
+      Execution.coerceVariableValues operation variableValues = some coercedVariableValues
+      -> (soundnessFor coercedVariableValues).approximates
+          (foldAnnotatedResponse concrete
+            (executeQueryAnnotated schema resolvers variableValues operation source))
+          (summarizeOperation abstract schema operation)
 
 /-- Per-operation soundness of a variable-indexed exact-case analysis. Its theorem
 witness is `ExactCases.analysisWithVariablesSound`. -/
@@ -1240,12 +1240,14 @@ def AnalysisWithVariablesSound
   SchemaWellFormedness.schemaWellFormed schema
   -> Validation.operationDefinitionValid schema operation
   -> ∀ (ObjectRef : Type) (resolvers : Resolvers ObjectRef)
-        (variableValues : VariableValues) (source : ResolverValue ObjectRef),
-      let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-      (soundnessFor coercedVariableValues).approximates
-        (foldAnnotatedResponse concrete
-          (executeQueryAnnotated schema resolvers variableValues operation source))
-        (summarizeOperationWithVariables algebraFor schema variableValues operation)
+        (variableValues coercedVariableValues : VariableValues)
+        (source : ResolverValue ObjectRef),
+      Execution.coerceVariableValues operation variableValues = some coercedVariableValues
+      -> (soundnessFor coercedVariableValues).approximates
+          (foldAnnotatedResponse concrete
+            (executeQueryAnnotated schema resolvers variableValues operation source))
+          (summarizeOperationWithVariables algebraFor schema coercedVariableValues
+            operation)
 
 end ExactCases
 

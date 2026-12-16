@@ -24,20 +24,20 @@ private theorem selectionSetsSemanticallyEquivalentForCompleteBoolVars_of_operat
       -> operationsSemanticallyEquivalentForCompleteBoolVars schema variables left right
       -> selectionSetsSemanticallyEquivalentForCompleteBoolVars schema variables
           left right
-          (Execution.coerceVariableValues left)
-          (Execution.coerceVariableValues right)
+          (Execution.applyVariableDefaults left)
+          (Execution.applyVariableDefaults right)
           (left.rootType schema) left.selectionSet right.selectionSet := by
   intro hroot hleftNodup hrightNodup hdefinitions hsem
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro variableValues name value hvalue
-    exact inputValueBoolean?_coerceVariableValues_eq_some
+    exact inputValueBoolean?_applyVariableDefaults_eq_some
       left variableValues hvalue
   · intro variableValues name value hvalue
-    exact inputValueBoolean?_coerceVariableValues_eq_some
+    exact inputValueBoolean?_applyVariableDefaults_eq_some
       right variableValues hvalue
   · intro leftValues rightValues hvalues
     exact
-      Execution.coerceVariableValues_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
+      Execution.applyVariableDefaults_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
         hleftNodup hrightNodup hvalues hdefinitions
   · intro ObjectRef resolvers variableValues fuel source hcomplete
       hleftReady hrightReady hsource
@@ -53,9 +53,11 @@ private theorem selectionSetsSemanticallyEquivalentForCompleteBoolVars_of_operat
         Execution.rootSourceAppliesBool schema right source = true := by
       simp [Execution.rootSourceAppliesBool, Execution.runtimeObjectType?,
         hsourceEq, hrightInclude]
-    simpa [Execution.executeQueryWithFuel, hleftRoot, hrightRoot,
-      Execution.executeSelectionSetAsResponse, Execution.selectionSetResultToResponse,
-      Execution.executeSelectionSet, hroot]
+    simpa [Execution.executeQueryWithFuel,
+      Execution.coerceVariableValues_eq_some_of_isSome hleftReady.coerces,
+      Execution.coerceVariableValues_eq_some_of_isSome hrightReady.coerces, hleftRoot,
+      hrightRoot, Execution.executeSelectionSetAsResponse,
+      Execution.selectionSetResultToResponse, Execution.executeSelectionSet, hroot]
       using hsem resolvers variableValues fuel source hcomplete hleftReady hrightReady
 
 private theorem completeNormalBoolCase_of_operationBoolVarsEquivalent
@@ -189,8 +191,8 @@ theorem complete_normal_operations_equalUpToReordering_of_complete_bool_vars_sem
           have hselectionSem :
               selectionSetsSemanticallyEquivalentForCompleteBoolVars schema
                 (leftVar :: leftVariables) left right
-                (Execution.coerceVariableValues left)
-                (Execution.coerceVariableValues right)
+                (Execution.applyVariableDefaults left)
+                (Execution.applyVariableDefaults right)
                 (left.rootType schema) left.selectionSet right.selectionSet := by
             simpa only [hleftVars]
               using selectionSetsSemanticallyEquivalentForCompleteBoolVars_of_operations
@@ -251,8 +253,8 @@ theorem complete_normal_operations_equalUpToReordering_of_complete_bool_vars_sem
             have hselectionSemReverse :
                 selectionSetsSemanticallyEquivalentForCompleteBoolVars schema
                   (rightVar :: rightVariables) right left
-                  (Execution.coerceVariableValues right)
-                  (Execution.coerceVariableValues left)
+                  (Execution.applyVariableDefaults right)
+                  (Execution.applyVariableDefaults left)
                   (left.rootType schema) right.selectionSet left.selectionSet := by
               refine ⟨hselectionSem.2.1, hselectionSem.1, ?_, ?_⟩
               · intro rightValues leftValues hvalues

@@ -113,7 +113,7 @@ Its nullable field error is carried by the data patch, not the completion notice
 theorem observation_matches
     : queryScheduleMatches schema resolvers [] operation 30
         (.object "Query" 0) schedule result true := by
-  refine ⟨by cbv, by cbv, schedule_valid, inputs, List.prefix_refl _, ?_⟩
+  refine ⟨[], by cbv, by cbv, by cbv, schedule_valid, inputs, List.prefix_refl _, ?_⟩
   refine ⟨?_, rfl⟩
   intro _
   change (replayIncrementalResponse completed inputs).2.2 = true
@@ -159,6 +159,6 @@ theorem coverage_requires_input_boundary
             operation.eraseIncrementalDirectives 30 (.object "Query" 0)).data := by
   have bridge := implementationCorrect_holds schema operation resolvers [] 30
     (.object "Query" 0) schedule result true observation_matches
-  exact ⟨bridge.1, bridge.2, by cbv, by cbv, positions_not_addressed⟩
+  exact ⟨bridge.1, bridge.2, by cbv, by decide, positions_not_addressed⟩
 
 end GraphQL.IncrementalDelivery.Tests.FailureCoverageInputs

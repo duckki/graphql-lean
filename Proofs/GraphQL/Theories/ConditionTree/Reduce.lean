@@ -1,4 +1,5 @@
 import Proofs.GraphQL.Theories.ConditionTree.Reduce.Semantics
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-! Public soundness witnesses for condition-tree reduction. -/
 
@@ -16,10 +17,10 @@ theorem reduceOperation_rootType (schema : Schema) (operation : Operation)
   rfl
 
 @[simp]
-theorem reduceOperation_coerceVariableValues
+theorem reduceOperation_applyVariableDefaults
     (schema : Schema) (operation : Operation) (variableValues : VariableValues)
-    : coerceVariableValues (reduceOperation schema operation) variableValues
-      = coerceVariableValues operation variableValues :=
+    : applyVariableDefaults (reduceOperation schema operation) variableValues
+      = applyVariableDefaults operation variableValues :=
   rfl
 
 @[simp]
@@ -100,40 +101,45 @@ theorem reduceOperation_sound (schema : Schema) (operation : Operation)
   let reduced := reduceOperation schema operation
   have hrootType : reduced.rootType schema = operation.rootType schema := by
     simp [reduced]
-  have hcoerce : coerceVariableValues reduced variableValues
-      = coerceVariableValues operation variableValues := by
-    simp [reduced]
+  have hcoerce : coerceVariableValues (reduceOperation schema operation) variableValues
+      = coerceVariableValues operation variableValues :=
+    coerceVariableValues_congr (by simp [reduceOperation]) variableValues
   have hrootReduced : rootSourceAppliesBool schema reduced source
       = rootSourceAppliesBool schema operation source := by
     simp [reduced]
-  cases hroot : rootSourceAppliesBool schema operation source with
-  | false =>
-      simp only [executeQueryWithFuel]
-      rw [hroot, hrootReduced, hroot]
-      exact Response.semanticEquivalent_refl _
-  | true =>
-      obtain ⟨runtimeType, ref, rfl, hinclude⟩ :=
-        NormalForm.GroundTypeNormalization.rootSourceAppliesBool_true_object
-          schema operation source hroot
-      have hrootObject : schema.objectType (operation.rootType schema) := by
-        rw [Validation.operationDefinitionValid_rootType_eq hoperation]
-        exact hschema.2.1
-      have hruntime : runtimeType = operation.rootType schema :=
-        object_typeIncludesObjectBool_eq_self schema hrootObject hinclude
-      subst runtimeType
-      let coercedVariableValues := coerceVariableValues operation variableValues
-      have hselection := reduction_sound schema (operation.rootType schema)
-        operation.selectionSet operation.variableDefinitions hschema
-        (Validation.operationDefinitionValid_selectionSetValid hoperation)
-        (Validation.operationDefinitionValid_fieldsInSetCanMerge hoperation)
-        resolvers coercedVariableValues fuel (operation.rootType schema) ref hinclude
-      simp only [executeQueryWithFuel]
-      rw [hroot, hrootReduced, hroot]
-      simp only [ite_true]
-      rw [hcoerce, hrootType]
-      simpa [reduced, reduceOperation, Execution.executeSelectionSet,
-        Execution.executeRootSelectionSet, coercedVariableValues]
-        using hselection
+  simp only [executeQueryWithFuel]
+  rw [hcoerce]
+  cases hcoerceOperation : coerceVariableValues operation variableValues with
+  | none => exact Response.semanticEquivalent_refl _
+  | some coercedVariableValues =>
+      cases coerceVariableValues_eq_some hcoerceOperation
+      dsimp only
+      cases hroot : rootSourceAppliesBool schema operation source with
+      | false =>
+          rw [hrootReduced, hroot]
+          exact Response.semanticEquivalent_refl _
+      | true =>
+          obtain ⟨runtimeType, ref, rfl, hinclude⟩ :=
+            NormalForm.GroundTypeNormalization.rootSourceAppliesBool_true_object
+              schema operation source hroot
+          have hrootObject : schema.objectType (operation.rootType schema) := by
+            rw [Validation.operationDefinitionValid_rootType_eq hoperation]
+            exact hschema.2.1
+          have hruntime : runtimeType = operation.rootType schema :=
+            object_typeIncludesObjectBool_eq_self schema hrootObject hinclude
+          subst runtimeType
+          have hselection := reduction_sound schema (operation.rootType schema)
+            operation.selectionSet operation.variableDefinitions hschema
+            (Validation.operationDefinitionValid_selectionSetValid hoperation)
+            (Validation.operationDefinitionValid_fieldsInSetCanMerge hoperation)
+            resolvers (applyVariableDefaults operation variableValues) fuel
+            (operation.rootType schema) ref hinclude
+          rw [hrootReduced, hroot]
+          simp only [ite_true]
+          rw [hrootType]
+          simpa [reduced, reduceOperation, Execution.executeSelectionSet,
+            Execution.executeRootSelectionSet]
+            using hselection
 
 end ConditionTree
 end GraphQL

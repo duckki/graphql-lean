@@ -428,12 +428,10 @@ def coerceInputValue (schema : Schema) (variableValues : VariableValues)
     (coerceInputValueFuel schema variableValues inputType value)
     inputType value
 
--- Spec 6.1.2 `CoerceVariableValues`, default-value branch: partial; for every missing
--- variable, materialize its constant operation default, including an explicit `null`
--- default. Supplied values, including supplied `null`, take precedence. Full input
--- coercion and request errors remain outside the modeled execution result, so supplied
--- values are retained and assumed already coerced and type-conformant.
-def coerceVariableValues (operation : Operation) (variableValues : VariableValues)
+-- Spec 6.1.2 `CoerceVariableValues`, default-value branch: for every missing variable,
+-- materialize its constant operation default, including an explicit `null` default.
+-- Supplied values, including supplied `null`, take precedence.
+def applyVariableDefaults (operation : Operation) (variableValues : VariableValues)
     : VariableValues :=
   operation.variableDefinitions.foldl
     (fun coercedValues variableDefinition =>
@@ -445,6 +443,67 @@ def coerceVariableValues (operation : Operation) (variableValues : VariableValue
               (variableDefinition.name, defaultValue) :: coercedValues
           | none => coercedValues)
     variableValues
+
+-- Spec 6.1.2 `CoerceVariableValues` request-error rule for one variable: a non-null
+-- variable needs a supplied non-null value or, when none is supplied, an operation
+-- default.
+def variableValueAllowedBool (variableValues : VariableValues)
+    (variableDefinition : VariableDefinition)
+    : Bool :=
+  match lookupVariableValue? variableValues variableDefinition.name with
+  | some .null => !variableDefinition.typeRef.isNonNull
+  | some _value => true
+  | none =>
+      variableDefinition.defaultValue.isSome || !variableDefinition.typeRef.isNonNull
+
+-- Spec 6.1.2 `CoerceVariableValues`: `none` is a request error for a missing or `null`
+-- non-null variable; otherwise operation defaults are materialized. Supplied values are
+-- retained without the per-type input coercion rules; see `variableValuesValid`.
+def coerceVariableValues (operation : Operation) (variableValues : VariableValues)
+    : Option VariableValues :=
+  if operation.variableDefinitions.all (variableValueAllowedBool variableValues) then
+    some (applyVariableDefaults operation variableValues)
+  else
+    none
+
+-----------------------------------------------------------------------------------------
+-- Variable Value Validity
+-----------------------------------------------------------------------------------------
+
+-- Each supplied value for a declared variable has the variable's type, as the per-type
+-- branch of spec 6.1.2 `CoerceVariableValues` requires. Entries for undeclared names are
+-- ignored. `coerceVariableValues` does not check this, so theorems that need it assume it.
+def variableValuesConform (schema : Schema) (operation : Operation)
+    (variableValues : VariableValues)
+    : Prop :=
+  ∀ definition value,
+    definition ∈ operation.variableDefinitions
+    -> lookupVariableValue? variableValues definition.name = some value
+    -> Schema.ConstInputValueIsCorrectType schema value definition.typeRef
+
+-- Each non-null variable without an operation default has a supplied value. A supplied
+-- `null` is ruled out separately: it does not conform to a non-null type.
+def requiredVariablesSupplied (operation : Operation) (variableValues : VariableValues)
+    : Prop :=
+  ∀ definition,
+    definition ∈ operation.variableDefinitions
+    -> definition.typeRef.isNonNull = true
+    -> definition.defaultValue = none
+    -> (lookupVariableValue? variableValues definition.name).isSome = true
+
+-- Spec 6.1.2 `CoerceVariableValues` succeeds on these values: supplied values have their
+-- variables' types, and every required variable is supplied. Successful coercion is a
+-- consequence (`variableValuesValid_iff_coerces`). This is about the request's values
+-- only; operation validity is a separate premise.
+def variableValuesValid (schema : Schema) (operation : Operation)
+    (variableValues : VariableValues)
+    : Prop :=
+  variableValuesConform schema operation variableValues
+  ∧ requiredVariablesSupplied operation variableValues
+
+-----------------------------------------------------------------------------------------
+-- Argument Coercion
+-----------------------------------------------------------------------------------------
 
 inductive ArgumentCoercionResult where
   | success (arguments : CoercedArguments)
@@ -864,20 +923,23 @@ def rootSourceAppliesBool
   | none => false
 
 -- Spec 6.1.2 `CoerceVariableValues` followed by spec 6.2.1 `ExecuteQuery`, at an
--- explicit recursion fuel. Supplied values are prepared with operation defaults before
--- field collection.
+-- explicit recursion fuel. A variable-coercion request error, like a root value of the
+-- wrong type, yields null data and one counted error; otherwise supplied values are
+-- prepared with operation defaults before field collection.
 def executeQueryWithFuel
     (schema : Schema) (resolvers : Resolvers ObjectRef)
     (variableValues : VariableValues) (operation : Operation)
     (fuel : Nat) (source : ResolverValue ObjectRef)
     : Response :=
-  let coercedVariableValues := coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    selectionSetResultToResponse
-      (executeRootSelectionSet schema resolvers coercedVariableValues
-        fuel (operation.rootType schema) source operation.selectionSet)
-  else
-    { data := .null, errors := 1 }
+  match coerceVariableValues operation variableValues with
+  | none => { data := .null, errors := 1 }
+  | some coercedVariableValues =>
+      if rootSourceAppliesBool schema operation source then
+        selectionSetResultToResponse
+          (executeRootSelectionSet schema resolvers coercedVariableValues
+            fuel (operation.rootType schema) source operation.selectionSet)
+      else
+        { data := .null, errors := 1 }
 
 -- Default executable query entry point using the schema-aware completion bound.
 def executeQuery

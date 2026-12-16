@@ -52,7 +52,7 @@ theorem queryOutcome_exists_of_singletonDefer (schema : Schema)
       : rootSourceAppliesBool schema operation source = true
         → SingletonDefer
             ((executeRootSelectionSetCore schema resolvers
-                (coerceVariableValues operation variables) fuel
+                (applyVariableDefaults operation variables) fuel
                 (operation.rootType schema) source operation.selectionSet).run
               0).1.work)
     : ∃ result createWorkQueue,

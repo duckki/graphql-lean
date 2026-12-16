@@ -36,34 +36,38 @@ theorem executeRootSelectionSetCore_plain (schema : Schema)
     hn hp hr
 
 /-- Public equivalence for every queue constructor, with no scheduler law or error-free premise.
-Witness: the plain core generates no work, so root packaging takes the ordinary branch.
+Witness: both sides share variable coercion; the plain core generates no work, so root
+packaging takes the ordinary branch.
 -/
 theorem incrementalDirectiveFreeExecutionEquivalentToBasic_holds
     (schema : Schema) (operation : Operation)
     : incrementalDirectiveFreeExecutionEquivalentToBasic schema operation := by
   intro hplain ObjectRef resolvers variables fuel source scheduler
-  have hv : coerceVariableValues operation variables =
-      GraphQL.Execution.coerceVariableValues operation.eraseIncrementalDirectives variables := rfl
+  have hcoerce : coerceVariableValues operation variables =
+      GraphQL.Execution.coerceVariableValues operation.eraseIncrementalDirectives
+        variables := rfl
   have hroot : rootSourceAppliesBool schema operation source =
       GraphQL.Execution.rootSourceAppliesBool schema
         operation.eraseIncrementalDirectives source := rfl
-  cases hs : rootSourceAppliesBool schema operation source
-  · simp [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, ← hroot, hs]
-  · have hr := executeRootSelectionSetCore_plain schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
-      operation.selectionSet hplain 0
-    have hresult := hr.2.1
-    have hwork := hr.2.2
-    simp only [executeQueryWithFuel, executeRootSelectionSet_fromWork,
-      GraphQL.Execution.executeQueryWithFuel,
-      ← hroot, hs, ↓reduceIte]
-    generalize (executeRootSelectionSetCore schema resolvers (coerceVariableValues operation variables)
-      fuel (operation.rootType schema) source operation.selectionSet).run 0 = output
-      at hresult hwork ⊢
-    rcases output with ⟨completed, final⟩
-    dsimp only at hresult hwork ⊢
-    rw [executionFromWork_silent _ _ _ hwork, hresult]
-    rfl
+  simp only [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, ← hcoerce]
+  cases coerceVariableValues operation variables with
+  | none => rfl
+  | some coercedVariables =>
+      dsimp only
+      cases hs : rootSourceAppliesBool schema operation source
+      · simp [← hroot, hs]
+      · have hr := executeRootSelectionSetCore_plain schema resolvers coercedVariables fuel
+          (operation.rootType schema) source operation.selectionSet hplain 0
+        have hresult := hr.2.1
+        have hwork := hr.2.2
+        simp only [executeRootSelectionSet_fromWork, ← hroot, hs, ↓reduceIte]
+        generalize (executeRootSelectionSetCore schema resolvers coercedVariables
+          fuel (operation.rootType schema) source operation.selectionSet).run 0 = output
+          at hresult hwork ⊢
+        rcases output with ⟨completed, final⟩
+        dsimp only at hresult hwork ⊢
+        rw [executionFromWork_silent _ _ _ hwork, hresult]
+        rfl
 
 mutual
   /-- Erasing directives preserves a selection's size; witness: structural mutual

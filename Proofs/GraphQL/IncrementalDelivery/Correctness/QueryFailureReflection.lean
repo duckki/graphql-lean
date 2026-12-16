@@ -35,33 +35,41 @@ theorem queryOutcome_addresses_nullReference (schema : Schema)
     : result.AddressesResponsePositions containers .null := by
   have observed := queryObservation_workHistory conforms outcome
   split at observed
-  · rename_i applies
-    have ordinary : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
-        operation.eraseIncrementalDirectives fuel source
-        = GraphQL.Execution.selectionSetResultToResponse
-            (GraphQL.Execution.executeRootSelectionSet schema resolvers
-              (coerceVariableValues operation variables) fuel (operation.rootType schema)
-              source (SelectionSet.eraseIncrementalDirectives operation.selectionSet)) := by
+  · rename_i prepared
+    obtain ⟨coerces, applies⟩ := Bool.and_eq_true_iff.mp prepared
+    have ordinary
+        : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
+            operation.eraseIncrementalDirectives fuel source
+          = GraphQL.Execution.selectionSetResultToResponse
+              (GraphQL.Execution.executeRootSelectionSet schema resolvers
+                (applyVariableDefaults operation variables) fuel
+                (operation.rootType schema) source
+                (SelectionSet.eraseIncrementalDirectives operation.selectionSet)) := by
       have root : GraphQL.Execution.rootSourceAppliesBool schema
           operation.eraseIncrementalDirectives source = true := applies
-      simp only [GraphQL.Execution.executeQueryWithFuel, root, ↓reduceIte]
+      have variablesCoerce : GraphQL.Execution.coerceVariableValues
+          operation.eraseIncrementalDirectives variables
+          = some (applyVariableDefaults operation variables) :=
+        coerceVariableValues_eq_applyVariableDefaults coerces
+      simp only [GraphQL.Execution.executeQueryWithFuel, variablesCoerce, root,
+        ↓reduceIte]
       rfl
     rw [ordinary] at referenceNull
     cases reference
           : GraphQL.Execution.executeRootSelectionSet schema resolvers
-              (coerceVariableValues operation variables) fuel (operation.rootType schema)
+              (applyVariableDefaults operation variables) fuel (operation.rootType schema)
               source (SelectionSet.eraseIncrementalDirectives operation.selectionSet) with
     | error errors =>
         obtain ⟨paths, coherent⟩ := Semantics.MixedOwnerPaths.executeRoot_owners schema resolvers
-          (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+          (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
           operation.selectionSet 0
         obtain ⟨slices, seeded, unique⟩ := executeRoot_source_positions schema resolvers
-          (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+          (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
           operation.selectionSet 0
         exact observed.addresses_reference coherent seeded unique
           (preparedResponseCovers_bubblingRoot schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema) source
-            operation.selectionSet valid 0 errors reference containers)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
+            operation.selectionSet (valid.prepared coerces) 0 errors reference containers)
     | ok pair =>
         simp [reference, GraphQL.Execution.selectionSetResultToResponse] at referenceNull
   · subst result
@@ -84,15 +92,16 @@ theorem ResponsePositionsDeliveredOrFailed_of_nonbubblingComparison
           (source : ResolverValue ObjectRef) data errors,
           let completed :=
             ((executeRootSelectionSetCore schema resolvers
-                (coerceVariableValues operation variables) fuel
+                (applyVariableDefaults operation variables) fuel
                 (operation.rootType schema) source operation.selectionSet).run
               0).1
           let response := selectionSetResultToResponse completed.result
           operation.incrementalArgumentsValid variables
+          → (coerceVariableValues operation variables).isSome = true
           → rootSourceAppliesBool schema operation source = true
           → response.errors = 0
           → GraphQL.Execution.executeRootSelectionSet schema resolvers
-              (coerceVariableValues operation variables) fuel (operation.rootType schema)
+              (applyVariableDefaults operation variables) fuel (operation.rootType schema)
               source (SelectionSet.eraseIncrementalDirectives operation.selectionSet)
             = .ok (data, errors)
           → ∀ containers,
@@ -101,29 +110,33 @@ theorem ResponsePositionsDeliveredOrFailed_of_nonbubblingComparison
   apply ResponsePositionsDeliveredOrFailed_of_preparedComparison schema operation
   intro ObjectRef resolvers variables fuel source
   dsimp only
-  intro valid applies initialZero containers
+  intro valid coerces applies initialZero containers
   have ordinary : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
       operation.eraseIncrementalDirectives fuel source
       = GraphQL.Execution.selectionSetResultToResponse
           (GraphQL.Execution.executeRootSelectionSet schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema)
             source (SelectionSet.eraseIncrementalDirectives operation.selectionSet)) := by
     have root : GraphQL.Execution.rootSourceAppliesBool schema
         operation.eraseIncrementalDirectives source = true := applies
-    simp only [GraphQL.Execution.executeQueryWithFuel, root, ↓reduceIte]
+    have variablesCoerce : GraphQL.Execution.coerceVariableValues
+        operation.eraseIncrementalDirectives variables
+        = some (applyVariableDefaults operation variables) :=
+      coerceVariableValues_eq_applyVariableDefaults coerces
+    simp only [GraphQL.Execution.executeQueryWithFuel, variablesCoerce, root, ↓reduceIte]
     rfl
   rw [ordinary]
   cases reference
         : GraphQL.Execution.executeRootSelectionSet schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema)
             source (SelectionSet.eraseIncrementalDirectives operation.selectionSet) with
   | error errors =>
       exact preparedResponseCovers_bubblingRoot schema resolvers
-        (coerceVariableValues operation variables) fuel (operation.rootType schema) source
-        operation.selectionSet valid 0 errors reference containers
+        (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
+        operation.selectionSet (valid.prepared coerces) 0 errors reference containers
   | ok pair =>
       obtain ⟨data, errors⟩ := pair
-      exact comparison resolvers variables fuel source data errors valid applies initialZero
-        reference containers
+      exact comparison resolvers variables fuel source data errors valid coerces applies
+        initialZero reference containers
 
 end GraphQL.IncrementalDelivery.Correctness

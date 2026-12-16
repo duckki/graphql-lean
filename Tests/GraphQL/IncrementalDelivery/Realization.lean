@@ -93,7 +93,8 @@ example
   apply queryObservation_iff_workHistory.mpr
   simp [executeRootSelectionSetCore, executeExecutionPlan, executeCollectedFields,
     collectExecutionGroups, collectFields, buildExecutionPlan, getNewDeferMap,
-    Completion.pure, StateT.run, selectionSetResultToResponse,
+    Completion.pure, StateT.run, selectionSetResultToResponse, coerceVariableValues,
+    applyVariableDefaults,
     show rootSourceAppliesBool schema { selectionSet := [] }
       (.object "Query" 0) = true from rfl]
   exact .single rfl

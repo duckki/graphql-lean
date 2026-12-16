@@ -185,8 +185,11 @@ theorem operations_equal {ObjectRef : Type} (resolvers : Resolvers ObjectRef)
       = executeQueryWithFuel schema resolvers values right fuel source := by
   have hroot : rootSourceAppliesBool schema left source
       = rootSourceAppliesBool schema right source := rfl
+  have hleft : coerceVariableValues left values = some values := rfl
+  have hright : coerceVariableValues right values = some values := rfl
   unfold executeQueryWithFuel
-  rw [← hroot]
+  rw [hleft, hright, ← hroot]
+  dsimp only
   split
   · change executeSelectionSetAsResponse schema resolvers values fuel "Query" source left.selectionSet
       = executeSelectionSetAsResponse schema resolvers values fuel "Query" source right.selectionSet

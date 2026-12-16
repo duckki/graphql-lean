@@ -79,23 +79,31 @@ mutual
 end
 
 /-- A narrow correctness input premise, not full incremental validation: enabled stream
-counts cannot produce an argument error. Materialize operation defaults before checking;
-missing count variables use the modeled directive default, while explicit null is invalid.
+counts cannot produce an argument error. Check under the coerced variables; missing count
+variables use the modeled directive default, while explicit null is invalid. A variable
+request error leaves nothing to check.
 -/
 def Operation.incrementalArgumentsValid (operation : Operation)
     (variables : Execution.VariableValues)
     : Prop :=
-  SelectionSet.hasValidIncrementalArguments
-    (Execution.coerceVariableValues operation variables) operation.selectionSet
-  = true
+  ∀ coercedVariables,
+    Execution.coerceVariableValues operation variables = some coercedVariables
+    → SelectionSet.hasValidIncrementalArguments coercedVariables operation.selectionSet
+      = true
 
 instance (operation : Operation) (variables : Execution.VariableValues)
     : Decidable (operation.incrementalArgumentsValid variables) :=
-  inferInstanceAs
-    (Decidable
-      (SelectionSet.hasValidIncrementalArguments
-          (Execution.coerceVariableValues operation variables) operation.selectionSet
-        = true))
+  match coerces : Execution.coerceVariableValues operation variables with
+  | none =>
+      isTrue fun _ other => nomatch coerces.symm.trans other
+  | some coercedVariables =>
+      if valid
+          : SelectionSet.hasValidIncrementalArguments coercedVariables
+              operation.selectionSet
+            = true then
+        isTrue fun _ other => Option.some.inj (coerces.symm.trans other) ▸ valid
+      else
+        isFalse fun holds => valid (holds coercedVariables coerces)
 
 -----------------------------------------------------------------------------------------
 -- Removing incremental directives

@@ -43,6 +43,10 @@ private theorem
     simpa [operationNormal, hrootType] using hrightNormal
   intro ObjectRef resolvers variableValues fuel source hleftCoercible
     hrightCoercible
+  have hleftCoerce :=
+    Execution.coerceVariableValues_eq_some_of_isSome hleftCoercible.coerces
+  have hrightCoerce :=
+    Execution.coerceVariableValues_eq_some_of_isSome hrightCoercible.coerces
   have hrootApplies :
       Execution.rootSourceAppliesBool schema left source =
         Execution.rootSourceAppliesBool schema right source := by
@@ -52,8 +56,8 @@ private theorem
       have hrightRoot :
           Execution.rootSourceAppliesBool schema right source = false := by
         simpa [hleftRoot] using hrootApplies.symm
-      simp [Execution.executeQueryWithFuel, hleftRoot, hrightRoot,
-        Execution.Response.semanticEquivalent,
+      simp [Execution.executeQueryWithFuel, hleftCoerce, hrightCoerce, hleftRoot,
+        hrightRoot, Execution.Response.semanticEquivalent,
         Execution.ResponseValue.semanticEquivalent,
         Execution.ResponseValue.canonical]
   | true =>
@@ -64,15 +68,18 @@ private theorem
         rootSourceAppliesBool_true_object schema left source hleftRoot
       have heffectiveValues :
           Execution.variableValuesCoercionEquivalent
-            (Execution.coerceVariableValues left variableValues)
-            (Execution.coerceVariableValues right variableValues) :=
-        Execution.coerceVariableValues_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
+            (Execution.applyVariableDefaults left variableValues)
+            (Execution.applyVariableDefaults right variableValues) :=
+        Execution.applyVariableDefaults_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
           hleftDefinitionsNodup hrightDefinitionsNodup
           (Execution.variableValuesCoercionEquivalent_refl variableValues)
           hdefinitions
       have hselectionEqualSame :=
         selectionSetEqualUpToReorderingWithCoercion_right_to_left heffectiveValues
-          (hselectionEqual variableValues hleftCoercible hrightCoercible)
+          (hselectionEqual variableValues _ _
+            (Execution.coerceVariableValues_eq_some_of_isSome hleftCoercible.coerces)
+            (Execution.coerceVariableValues_eq_some_of_isSome hrightCoercible.coerces)
+            hleftCoercible.arguments hrightCoercible.arguments)
       have hselectionResponse :=
         selectionSetsSemanticallyEquivalent_of_equalUpToReordering
           hleftArgumentsNodup hrightArgumentsNodup
@@ -80,11 +87,11 @@ private theorem
           hselectionEqualSame resolvers fuel source hsource
       have hrightExecution :
           Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues left variableValues) fuel
+              (Execution.applyVariableDefaults left variableValues) fuel
               (left.rootType schema) source right.selectionSet
             =
           Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues right variableValues) fuel
+              (Execution.applyVariableDefaults right variableValues) fuel
               (left.rootType schema) source right.selectionSet := by
         unfold Execution.executeSelectionSetAsResponse
         rw [CompleteNormalization.executeSelectionSet_eq_of_variableValuesCoercionEquivalent
@@ -93,15 +100,16 @@ private theorem
       have hselectionResponse' :
           Execution.Response.semanticEquivalent
             (Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues left variableValues) fuel
+              (Execution.applyVariableDefaults left variableValues) fuel
               (left.rootType schema) source left.selectionSet)
             (Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues right variableValues) fuel
+              (Execution.applyVariableDefaults right variableValues) fuel
               (left.rootType schema) source right.selectionSet) := by
         rw [← hrightExecution]
         exact hselectionResponse
-      simpa [Execution.executeQueryWithFuel, hleftRoot, hrightRoot,
-        Execution.executeSelectionSetAsResponse, Execution.executeSelectionSet, hrootType]
+      simpa [Execution.executeQueryWithFuel, hleftCoerce, hrightCoerce, hleftRoot,
+        hrightRoot, Execution.executeSelectionSetAsResponse,
+        Execution.executeSelectionSet, hrootType]
         using hselectionResponse'
 
 theorem normal_operations_equalUpToReordering_semanticallyEquivalent

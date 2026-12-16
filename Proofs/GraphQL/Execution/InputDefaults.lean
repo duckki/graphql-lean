@@ -469,4 +469,18 @@ theorem coerceInputValue_success_of_valid
   coerceInputValue_success_of_valid_of_defaults hschema
     (schemaWellFormed_schemaInputDefaultsCoercible hschema) hvalues hvalid
 
+theorem coerceInputValue_succeedsOrOmits_of_valid
+    {schema : Schema} (hschema : SchemaWellFormedness.schemaWellFormed schema)
+    {definitions : List VariableDefinition} {values : VariableValues}
+    (hvalues : variablesHaveValuesOrOmitted schema definitions values)
+    {inputType : TypeRef} {value : InputValue} {locationDefault : Option ConstInputValue}
+    (hvalid
+      : Validation.ValueIsCorrectTypeAtLocation schema definitions value inputType
+          locationDefault)
+    (hnulls : declaredNullVariablesAtNullable schema definitions values value inputType)
+    : InputCoercionSucceedsOrOmits values inputType value locationDefault
+        (coerceInputValue schema values inputType value) :=
+  coerceInputValue_succeedsOrOmits_of_valid_of_defaults hschema
+    (schemaWellFormed_schemaInputDefaultsCoercible hschema) hvalues hvalid hnulls
+
 end GraphQL.Execution

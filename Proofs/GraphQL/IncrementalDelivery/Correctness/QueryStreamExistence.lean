@@ -74,7 +74,7 @@ theorem queryOutcome_exists_of_streamOnly (schema : Schema)
       : rootSourceAppliesBool schema operation source = true
         → StreamOnly
             ((executeRootSelectionSetCore schema resolvers
-                (coerceVariableValues operation variables) fuel
+                (applyVariableDefaults operation variables) fuel
                 (operation.rootType schema) source operation.selectionSet).run
               0).1.work)
     : ∃ result createWorkQueue,
@@ -82,14 +82,16 @@ theorem queryOutcome_exists_of_streamOnly (schema : Schema)
           source
         ∧ queryOutcome createWorkQueue schema resolvers variables operation fuel source
             result := by
-  by_cases applies : rootSourceAppliesBool schema operation source = true
-  · obtain ⟨result, observed⟩ := executeRoot_completeObservation_of_streamOnly schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+  by_cases prepared : ((coerceVariableValues operation variables).isSome
+      && rootSourceAppliesBool schema operation source) = true
+  · obtain ⟨_, applies⟩ := Bool.and_eq_true_iff.mp prepared
+    obtain ⟨result, observed⟩ := executeRoot_completeObservation_of_streamOnly schema resolvers
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet (onlyStreams applies)
     refine ⟨result, queryObservation_iff_workHistory.mpr ?_⟩
-    simpa only [applies, ↓reduceIte] using observed
+    simpa only [prepared, ↓reduceIte] using observed
   · refine ⟨.single { data := .null, errors := 1 },
       queryObservation_iff_workHistory.mpr ?_⟩
-    simp [applies]
+    simp only [prepared, Bool.false_eq_true, ↓reduceIte]
 
 end GraphQL.IncrementalDelivery.Correctness

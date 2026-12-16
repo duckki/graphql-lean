@@ -137,38 +137,46 @@ theorem mergedExecutionEquivalentToBasic_holds (schema : Schema) (operation : Op
     : mergedExecutionEquivalentToBasic schema operation := by
   intro ObjectRef resolvers variables fuel source createWorkQueue result conforms observed zero
   have witnessed := queryObservation_workHistory conforms observed
+  have coerces := queryObservation_coerces_of_zero observed zero
   cases applies : rootSourceAppliesBool schema operation source with
   | false =>
-      simp only [applies, Bool.false_eq_true, ↓reduceIte] at witnessed
+      simp only [coerces, applies, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+        at witnessed
       subst result
       simp [ExecutionObservation.totalErrors] at zero
   | true =>
-      simp only [applies, ↓reduceIte] at witnessed
+      simp only [coerces, applies, Bool.and_self, ↓reduceIte] at witnessed
       obtain ⟨paths, coherent⟩ := Semantics.MixedOwnerPaths.executeRoot_owners schema resolvers
-        (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+        (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
         operation.selectionSet 0
       obtain ⟨slices, seeded, unique⟩ := executeRoot_source_positions schema resolvers
-        (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+        (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
         operation.selectionSet 0
-      have attached := root_source_attached schema resolvers (coerceVariableValues operation variables)
+      have attached := root_source_attached schema resolvers (applyVariableDefaults operation variables)
         fuel (operation.rootType schema) source operation.selectionSet 0 witnessed zero
       obtain ⟨merged, actual, entries⟩ := witnessed.merge_entries coherent
         (ExecutionErrors.executeRootSelectionSetCore_positive schema resolvers
-          (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+          (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
           operation.selectionSet 0).2 seeded unique attached zero
       obtain ⟨data, basic, inventory⟩ := root_source_entries schema resolvers
-        (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+        (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
         operation.selectionSet 0 witnessed zero
-      have response : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
-          operation.eraseIncrementalDirectives fuel source = {data := .object data, errors := 0} := by
+      have response
+          : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
+              operation.eraseIncrementalDirectives fuel source
+            = {data := .object data, errors := 0} := by
         have root : GraphQL.Execution.rootSourceAppliesBool schema
             operation.eraseIncrementalDirectives source = true := applies
-        simp only [GraphQL.Execution.executeQueryWithFuel, root, ↓reduceIte,
-          GraphQL.Execution.executeRootSelectionSet]
+        have variablesCoerce : GraphQL.Execution.coerceVariableValues
+            operation.eraseIncrementalDirectives variables
+            = some (applyVariableDefaults operation variables) :=
+          coerceVariableValues_eq_applyVariableDefaults coerces
+        simp only [GraphQL.Execution.executeQueryWithFuel, variablesCoerce, root,
+          ↓reduceIte, GraphQL.Execution.executeRootSelectionSet]
         change GraphQL.Execution.selectionSetResultToResponse
           (GraphQL.Execution.executeCollectedFields schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema) source
-            (GraphQL.Execution.collectFields schema (coerceVariableValues operation variables)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
+            (GraphQL.Execution.collectFields schema (applyVariableDefaults operation variables)
               (operation.rootType schema) source
               (SelectionSet.eraseIncrementalDirectives operation.selectionSet))) = _
         rw [basic]

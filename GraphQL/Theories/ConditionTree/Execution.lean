@@ -622,18 +622,20 @@ def executeQuery
     (variableValues : VariableValues) (operation : Operation)
     (source : ResolverValue ObjectRef)
     : Response :=
-  let coercedVariableValues := coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    match source with
-    | .object runtimeType _ref =>
-        selectionSetResultToResponse
-          (executeSelectionSet schema resolvers coercedVariableValues
-            (operation.rootType schema) (operation.rootType schema) runtimeType source
-            operation.selectionSet)
-    | .null | .scalar _ | .list _ =>
+  match coerceVariableValues operation variableValues with
+  | none => { data := .null, errors := 1 }
+  | some coercedVariableValues =>
+      if rootSourceAppliesBool schema operation source then
+        match source with
+        | .object runtimeType _ref =>
+            selectionSetResultToResponse
+              (executeSelectionSet schema resolvers coercedVariableValues
+                (operation.rootType schema) (operation.rootType schema) runtimeType source
+                operation.selectionSet)
+        | .null | .scalar _ | .list _ =>
+            { data := .null, errors := 1 }
+      else
         { data := .null, errors := 1 }
-  else
-    { data := .null, errors := 1 }
 
 -----------------------------------------------------------------------------------------
 -- Public execution coverage and soundness

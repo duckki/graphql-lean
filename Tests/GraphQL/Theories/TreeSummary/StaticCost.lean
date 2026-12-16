@@ -1083,6 +1083,28 @@ theorem missingConditionVariableRegression
         = { typeCost := 2, fieldCost := 12 } := by
   native_decide
 
+def mediaRequiredPreviewOperation : Operation :=
+  {
+    mediaConditionalPreviewOperation with
+      variableDefinitions :=
+        [{ name := "withPreview", typeRef := .nonNull (.named "Boolean") }]
+  }
+
+-- A missing or `null` non-null variable is a request error: execution returns null data,
+-- so both estimators report zero. A supplied value estimates the selected paths.
+theorem requestErrorEstimatesZeroRegression
+    : estimateOperationWithVariables mediaSchema mediaCostModel []
+          mediaRequiredPreviewOperation
+        = .zero
+      ∧ GraphQL.TreeSummary.StaticCost.Syntactic.estimateOperationWithVariables
+          mediaSchema mediaCostModel [("withPreview", .null)]
+          mediaRequiredPreviewOperation
+        = .zero
+      ∧ estimateOperationWithVariables mediaSchema mediaCostModel
+          [("withPreview", .boolean false)] mediaRequiredPreviewOperation
+        = { typeCost := 2, fieldCost := 11 } := by
+  native_decide
+
 def mediaSplitOperation : Operation :=
   operation
     [field "media" []

@@ -933,14 +933,18 @@ theorem executeQueryWithFuel_canceling_eager_responseEquivalent
         (Eager.executeQueryWithFuel schema resolvers variableValues operation fuel
           source) := by
   unfold executeQueryWithFuel Eager.executeQueryWithFuel
-  split <;> rename_i hroot
-  · apply
-      responseDataAndErrorPresenceEquivalent_of_selectionSetResultToResponse
-    exact
-      executeRootSelectionSet_canceling_eager_aligned schema resolvers
-        (GraphQL.Execution.coerceVariableValues operation variableValues) fuel
-        (operation.rootType schema) source operation.selectionSet
-  · exact responseDataAndErrorPresenceEquivalent_of_eq rfl
+  cases GraphQL.Execution.coerceVariableValues operation variableValues with
+  | none => exact responseDataAndErrorPresenceEquivalent_of_eq rfl
+  | some coercedVariableValues =>
+      dsimp only
+      split <;> rename_i hroot
+      · apply
+          responseDataAndErrorPresenceEquivalent_of_selectionSetResultToResponse
+        exact
+          executeRootSelectionSet_canceling_eager_aligned schema resolvers
+            coercedVariableValues fuel (operation.rootType schema) source
+            operation.selectionSet
+      · exact responseDataAndErrorPresenceEquivalent_of_eq rfl
 
 end ExecutionUngroupedUncached
 end Algorithms

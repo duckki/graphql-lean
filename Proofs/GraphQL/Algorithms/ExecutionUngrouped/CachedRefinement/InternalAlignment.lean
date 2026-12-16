@@ -601,25 +601,29 @@ theorem executeQueryWithFuel_eq_uncached_of_outputVisitResult
     (source : ResolverValue ObjectRef)
     : outputVisitResult
           (visitSubfields schema resolvers
-            (GraphQL.Execution.coerceVariableValues operation variableValues) fuel
+            (GraphQL.Execution.applyVariableDefaults operation variableValues) fuel
             (operation.rootType schema) source operation.selectionSet
             (.object source []))
         = ExecutionUngroupedUncached.visitSubfields schema resolvers
-            (GraphQL.Execution.coerceVariableValues operation variableValues) fuel
+            (GraphQL.Execution.applyVariableDefaults operation variableValues) fuel
             (operation.rootType schema) source operation.selectionSet (.object [])
       -> executeQueryWithFuel schema resolvers variableValues operation fuel source
           = ExecutionUngroupedUncached.executeQueryWithFuel schema resolvers
               variableValues operation fuel source := by
   intro hvisit
   unfold executeQueryWithFuel ExecutionUngroupedUncached.executeQueryWithFuel
-  by_cases hroot : rootSourceAppliesBool schema operation source = true
-  · simp [hroot]
-    exact
-      congrArg Execution.selectionSetResultToResponse
-        (executeRootSelectionSet_eq_uncached_of_outputVisitResult schema
-          resolvers (GraphQL.Execution.coerceVariableValues operation variableValues)
-          fuel (operation.rootType schema) source operation.selectionSet hvisit)
-  · simp [hroot]
+  cases hcoerce : GraphQL.Execution.coerceVariableValues operation variableValues with
+  | none => rfl
+  | some coercedVariableValues =>
+      obtain rfl := GraphQL.Execution.coerceVariableValues_eq_some hcoerce
+      by_cases hroot : rootSourceAppliesBool schema operation source = true
+      · simp [hroot]
+        exact
+          congrArg Execution.selectionSetResultToResponse
+            (executeRootSelectionSet_eq_uncached_of_outputVisitResult schema
+              resolvers (GraphQL.Execution.applyVariableDefaults operation variableValues)
+              fuel (operation.rootType schema) source operation.selectionSet hvisit)
+      · simp [hroot]
 
 end ExecutionUngrouped
 end Algorithms

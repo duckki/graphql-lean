@@ -1,6 +1,7 @@
 import Proofs.GraphQL.SchemaWellFormedness.InputInhabited
 import Proofs.GraphQL.Validation.InputCompatibility
 import GraphQL.Theories.ExecutionReadiness
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-! Fully supplied, non-null variable environments for coercibility witnesses. -/
 
@@ -18,6 +19,53 @@ def variablesHaveNonNullValues (schema : Schema)
         lookupVariableValue? values definition.name = some value
         ∧ value ≠ .null
         ∧ Schema.ConstInputValueIsCorrectType schema value definition.typeRef
+
+-- Each declared variable is bound to a non-null value of its type, or is unbound with a
+-- nullable type and no default. An unbound variable coerces to undefined, so the
+-- enclosing argument or input-object field applies its own default or omits the entry.
+def variablesHaveNonNullValuesOrOmitted (schema : Schema)
+    (definitions : List VariableDefinition) (values : VariableValues)
+    : Prop :=
+  ∀ definition,
+    definition ∈ definitions
+    -> match lookupVariableValue? values definition.name with
+        | some value =>
+            value ≠ .null
+            ∧ Schema.ConstInputValueIsCorrectType schema value definition.typeRef
+        | none => definition.typeRef.isNonNull = false ∧ definition.defaultValue = none
+
+-- Each declared variable is bound to a value of its type, possibly `null`, or is unbound
+-- with a nullable type and no default. Where a bound `null` may be read is a separate,
+-- per-location condition.
+def variablesHaveValuesOrOmitted (schema : Schema)
+    (definitions : List VariableDefinition) (values : VariableValues)
+    : Prop :=
+  ∀ definition,
+    definition ∈ definitions
+    -> match lookupVariableValue? values definition.name with
+        | some value =>
+            Schema.ConstInputValueIsCorrectType schema value definition.typeRef
+        | none => definition.typeRef.isNonNull = false ∧ definition.defaultValue = none
+
+theorem variablesHaveValuesOrOmitted_of_variablesHaveNonNullValuesOrOmitted
+    {schema : Schema} {definitions : List VariableDefinition} {values : VariableValues}
+    (hvalues : variablesHaveNonNullValuesOrOmitted schema definitions values)
+    : variablesHaveValuesOrOmitted schema definitions values := by
+  intro definition hmem
+  have hentry := hvalues definition hmem
+  revert hentry
+  cases lookupVariableValue? values definition.name with
+  | some value => exact fun hentry => hentry.2
+  | none => exact id
+
+theorem variablesHaveNonNullValuesOrOmitted_of_variablesHaveNonNullValues
+    {schema : Schema} {definitions : List VariableDefinition} {values : VariableValues}
+    (hvalues : variablesHaveNonNullValues schema definitions values)
+    : variablesHaveNonNullValuesOrOmitted schema definitions values := by
+  intro definition hmem
+  obtain ⟨value, hlookup, hnonnull, hcorrect⟩ := hvalues definition hmem
+  simp only [hlookup]
+  exact ⟨hnonnull, hcorrect⟩
 
 private theorem lookupVariableValue_map {definitions : List VariableDefinition}
     (values : VariableDefinition -> ConstInputValue)
@@ -150,11 +198,11 @@ theorem variablesHaveNonNullValues_boolCase
         refine ⟨value, ?_, hnonnull, hcorrect⟩
         simpa [boolCaseVariableValues, lookupVariableValue?, Ne.symm hname] using hlookup
 
-theorem coerceVariableValues_eq_of_variablesHaveNonNullValues
+theorem applyVariableDefaults_eq_of_variablesHaveNonNullValues
     {schema : Schema} {operation : Operation} {values : VariableValues}
     (hvalues : variablesHaveNonNullValues schema operation.variableDefinitions values)
-    : coerceVariableValues operation values = values := by
-  unfold coerceVariableValues
+    : applyVariableDefaults operation values = values := by
+  unfold applyVariableDefaults
   generalize hdefinitions : operation.variableDefinitions = definitions at hvalues ⊢
   clear hdefinitions
   induction definitions with
@@ -165,5 +213,18 @@ theorem coerceVariableValues_eq_of_variablesHaveNonNullValues
       apply ih
       intro definition hmem
       exact hvalues definition (List.mem_cons_of_mem _ hmem)
+
+-- Values that bind every declared variable to a non-null value pass variable coercion
+-- unchanged.
+theorem coerceVariableValues_eq_of_variablesHaveNonNullValues
+    {schema : Schema} {operation : Operation} {values : VariableValues}
+    (hvalues : variablesHaveNonNullValues schema operation.variableDefinitions values)
+    : coerceVariableValues operation values = some values := by
+  conv => rhs; rw [← applyVariableDefaults_eq_of_variablesHaveNonNullValues hvalues]
+  apply coerceVariableValues_of_allowed
+  rw [List.all_eq_true]
+  intro definition hmem
+  obtain ⟨value, hlookup, hnonNull, _⟩ := hvalues definition hmem
+  cases value <;> simp_all [variableValueAllowedBool]
 
 end GraphQL.Execution

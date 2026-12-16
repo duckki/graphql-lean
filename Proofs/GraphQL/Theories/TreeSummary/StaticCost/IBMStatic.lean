@@ -169,28 +169,26 @@ weight to both and clamps both at zero. -/
 theorem estimateWithinIBMStatic (schema : Schema) (model : CostModel)
     : EstimateWithinIBMStatic schema model := by
   intro variableValues operation
-  have hrelated :=
-    TreeSummary.ExactCases.CaseForest.summarizeConditionTree_related
-      (StaticCost.algebra schema model
-        (Execution.coerceVariableValues operation variableValues))
-      (IBMStatic.algebra schema model
-        (Execution.coerceVariableValues operation variableValues))
-      (IBMStatic.relation schema model
-        (Execution.coerceVariableValues operation variableValues))
-      schema []
-      (ConditionTree.ofSelectionSetInScopeWithKnownFalsePruning schema
-        (operation.rootType schema) []
-        (Execution.coerceVariableValues operation variableValues) operation.selectionSet)
-      (Execution.coerceVariableValues operation variableValues)
-      (Execution.coerceVariableValues operation variableValues)
-  have hselection := hrelated [] schema.queryType
   unfold estimateOperationWithVariables IBMStatic.ExactCases.estimateOperationWithVariables
-  simp only [TreeSummary.ExactCases.summarizeOperationWithVariables,
-    TreeSummary.ExactCases.CaseForest.summarizeSelectionSet]
-  refine ⟨?_, hselection.2⟩
-  have htype := hselection.1
-  simp only [Int.ofNat_eq_natCast]
-  omega
+  cases hcoerce : Execution.coerceVariableValues operation variableValues with
+  | none => exact ⟨Int.le_refl _, Nat.le_refl _⟩
+  | some coercedVariableValues =>
+      have hrelated :=
+        TreeSummary.ExactCases.CaseForest.summarizeConditionTree_related
+          (StaticCost.algebra schema model coercedVariableValues)
+          (IBMStatic.algebra schema model coercedVariableValues)
+          (IBMStatic.relation schema model coercedVariableValues)
+          schema []
+          (ConditionTree.ofSelectionSetInScopeWithKnownFalsePruning schema
+            (operation.rootType schema) [] coercedVariableValues operation.selectionSet)
+          coercedVariableValues coercedVariableValues
+      have hselection := hrelated [] schema.queryType
+      simp only [TreeSummary.ExactCases.summarizeOperationWithVariables,
+        TreeSummary.ExactCases.CaseForest.summarizeSelectionSet]
+      refine ⟨?_, hselection.2⟩
+      have htype := hselection.1
+      simp only [Int.ofNat_eq_natCast]
+      omega
 
 end ExactCases
 

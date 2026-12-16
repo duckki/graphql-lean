@@ -528,57 +528,44 @@ def variableSkipOperation (defaultValue : Option ConstInputValue) : Operation :=
   }
 
 theorem suppliedTrueTakesBooleanBranchSmoke
-    : (show Nat from ExactCases.summarizeOperationWithVariables
-        (fun _variableValues => MaxResponseSize.algebra conditionSchema 1)
-        conditionSchema
-        [("showName", .boolean true)] (variableIncludeOperation none))
+    : MaxResponseSize.ExactCases.estimateOperationWithVariables conditionSchema 1
+        [("showName", .boolean true)] (variableIncludeOperation none)
       = 2 := by
   native_decide
 
 theorem suppliedFalseSkipsBooleanBranchSmoke
-    : (show Nat from ExactCases.summarizeOperationWithVariables
-        (fun _variableValues => MaxResponseSize.algebra conditionSchema 1)
-        conditionSchema
-        [("showName", .boolean false)] (variableIncludeOperation none))
+    : MaxResponseSize.ExactCases.estimateOperationWithVariables conditionSchema 1
+        [("showName", .boolean false)] (variableIncludeOperation none)
       = 1 := by
   native_decide
 
 theorem operationVariableDefaultTakesBooleanBranchSmoke
-    : (show Nat from ExactCases.summarizeOperationWithVariables
-        (fun _variableValues => MaxResponseSize.algebra conditionSchema 1)
-        conditionSchema []
-        (variableIncludeOperation (some (.boolean true))))
+    : MaxResponseSize.ExactCases.estimateOperationWithVariables conditionSchema 1
+        [] (variableIncludeOperation (some (.boolean true)))
       = 2 := by
   native_decide
 
 theorem suppliedValueOverridesOperationVariableDefaultSmoke
-    : (show Nat from ExactCases.summarizeOperationWithVariables
-        (fun _variableValues => MaxResponseSize.algebra conditionSchema 1)
-        conditionSchema
-        [("showName", .boolean false)]
-        (variableIncludeOperation (some (.boolean true))))
+    : MaxResponseSize.ExactCases.estimateOperationWithVariables conditionSchema 1
+        [("showName", .boolean false)] (variableIncludeOperation (some (.boolean true)))
       = 1 := by
   native_decide
 
 theorem negativeLiteralUsesOperationVariableDefaultSmoke
-    : (show Nat from ExactCases.summarizeOperationWithVariables
-        (fun _variableValues => MaxResponseSize.algebra conditionSchema 1)
-        conditionSchema []
-        (variableSkipOperation (some (.boolean true))))
+    : MaxResponseSize.ExactCases.estimateOperationWithVariables conditionSchema 1
+        [] (variableSkipOperation (some (.boolean true)))
       = 1 := by
   native_decide
 
 theorem syntacticSuppliedFalseSkipsBooleanBranchSmoke
-    : (show Nat from Syntactic.summarizeOperationWithVariables
-        (fun _variableValues => MaxResponseSize.algebra conditionSchema 1)
-        conditionSchema [("showName", .boolean false)] (variableIncludeOperation none))
+    : MaxResponseSize.Syntactic.estimateOperationWithVariables conditionSchema 1
+        [("showName", .boolean false)] (variableIncludeOperation none)
       = 1 := by
   native_decide
 
 theorem syntacticOperationDefaultTakesBooleanBranchSmoke
-    : (show Nat from Syntactic.summarizeOperationWithVariables
-        (fun _variableValues => MaxResponseSize.algebra conditionSchema 1)
-        conditionSchema [] (variableIncludeOperation (some (.boolean true))))
+    : MaxResponseSize.Syntactic.estimateOperationWithVariables conditionSchema 1
+        [] (variableIncludeOperation (some (.boolean true)))
       = 2 := by
   native_decide
 

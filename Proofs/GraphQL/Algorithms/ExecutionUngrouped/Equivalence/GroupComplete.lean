@@ -435,12 +435,12 @@ theorem executeQueryWithFuel_eq_spec_of_collected_groups_containedAppendInvarian
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hflat
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hcollected
@@ -451,7 +451,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_groups_containedAppendInvarian
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := depth
                 parentType := (operation.rootType schema)
                 source := source
@@ -463,7 +463,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_groups_containedAppendInvarian
     (hcompatible : CollectedGroupsFieldValidationMergeCompatible groups)
     (happend
       : CollectedFieldGroupContainedAppendInvariant schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           depth (operation.rootType schema) source groups)
     : executeQueryWithFuel schema resolvers variableValues operation (depth + 1) source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
@@ -484,12 +484,12 @@ theorem executeQuery_eq_spec_of_collected_groups_containedAppendInvariant
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hflat
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hcollected
@@ -500,7 +500,7 @@ theorem executeQuery_eq_spec_of_collected_groups_containedAppendInvariant
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := depth
                 parentType := (operation.rootType schema)
                 source := source
@@ -512,7 +512,7 @@ theorem executeQuery_eq_spec_of_collected_groups_containedAppendInvariant
     (hcompatible : CollectedGroupsFieldValidationMergeCompatible groups)
     (happend
       : CollectedFieldGroupContainedAppendInvariant schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           depth (operation.rootType schema) source groups)
     : executeQuery schema resolvers variableValues operation source
       = GraphQL.Execution.executeQuery schema resolvers variableValues operation

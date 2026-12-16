@@ -76,7 +76,8 @@ theorem executeRoot_completeObservation (schema : Schema)
 
 /-- Every modeled query has a complete outcome, including arbitrary mixed defer/stream
 nesting, shared selections, errors, and exhausted fuel. Witness: generated finite progress
-and actual response realization; invalid roots return the ordinary error response.
+and actual response realization; variable request errors and invalid roots return the
+ordinary error response.
 This is existence of an allowed outcome, not fairness or completion of every admitted
 prefix.
 -/
@@ -88,15 +89,16 @@ theorem queryOutcome_exists (schema : Schema) (resolvers : Resolvers ObjectRef)
           source
         ∧ queryOutcome createWorkQueue schema resolvers variables operation fuel source
             result := by
-  by_cases applies : rootSourceAppliesBool schema operation source = true
+  by_cases prepared : ((coerceVariableValues operation variables).isSome
+      && rootSourceAppliesBool schema operation source) = true
   · obtain ⟨result, observed⟩ := executeRoot_completeObservation schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet
     refine ⟨result, queryObservation_iff_workHistory.mpr ?_⟩
-    simpa only [applies, ↓reduceIte] using observed
+    simpa only [prepared, ↓reduceIte] using observed
   · refine ⟨.single { data := .null, errors := 1 },
       queryObservation_iff_workHistory.mpr ?_⟩
-    simp [applies]
+    simp only [prepared, Bool.false_eq_true, ↓reduceIte]
 
 /-- The public complete-outcome existence statement holds without extra premises.
 Witness: the unconditional query theorem, universally quantified over execution inputs.

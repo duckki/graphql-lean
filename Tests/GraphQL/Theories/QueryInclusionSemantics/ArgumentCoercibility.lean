@@ -391,8 +391,8 @@ private theorem operationArgumentsFail (responseName : Name)
     (supplied : Execution.VariableValues)
     : ¬ operationArgumentsCoercible exampleSchema supplied
           (exampleOperation responseName) := by
-  intro h
-  have hfragment := h.1
+  intro ⟨_coercedValues, _hcoerce, harguments⟩
+  have hfragment := harguments.1
   have hchildren := hfragment (by rfl) (by cbv <;> simp)
   have hf := hchildren.1 (by rfl)
     ({ name := "f", outputType := .named "String", arguments := [concreteArg] } : FieldDefinition)
@@ -428,6 +428,10 @@ private theorem executionAlwaysErrors (responseName : Name) {ObjectRef : Type}
         (exampleOperation responseName) source).errors
       = 1 := by
   unfold AnnotatedExecution.executeQueryAnnotated AnnotatedExecution.executeQueryAnnotatedWithFuel
+  have hcoerce : Execution.coerceVariableValues (exampleOperation responseName) values
+      = some values := rfl
+  rw [hcoerce]
+  dsimp only
   split
   next happlies =>
     cases source with

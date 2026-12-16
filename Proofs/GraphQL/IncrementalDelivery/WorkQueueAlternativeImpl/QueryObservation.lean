@@ -27,11 +27,14 @@ Witness: exact reader replay and factory equality transfer the reference observa
 -/
 theorem ResponseStreamCursor.queryObservation
     (sources : Work → EventSource (List GraphEvent)) (schema : Schema)
-    (resolvers : Execution.Resolvers ObjectRef) (variables : Execution.VariableValues)
+    (resolvers : Execution.Resolvers ObjectRef)
+    (variables coercedVariables : Execution.VariableValues)
     (operation : Operation) (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
     (inputs : List (List GraphEvent)) (complete : Bool)
+    (coerces : Execution.coerceVariableValues operation variables = some coercedVariables)
     (applies : Execution.rootSourceAppliesBool schema operation root = true)
-    : let completed := queryCompletion schema resolvers variables operation fuel root
+    : let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
       let work := completed.work
       let response := Execution.selectionSetResultToResponse completed.result
       let (initial, cursor) := ResponseStreamCursor.buildResponse response work
@@ -48,7 +51,7 @@ theorem ResponseStreamCursor.queryObservation
   dsimp only
   intro nonempty valid admitted finished
   have generated : ReferenceWorkQueue.ExecutedWork
-      (queryCompletion schema resolvers variables operation fuel root).work :=
+      (queryCompletion schema resolvers coercedVariables operation fuel root).work :=
     ⟨ObjectRef, schema, resolvers, _, fuel, operation.rootType schema, root,
       operation.selectionSet, rfl⟩
   obtain ⟨matching, started⟩ := valid.2.2.2 inputs admitted
@@ -56,22 +59,22 @@ theorem ResponseStreamCursor.queryObservation
   have referenceFinished : complete = true
       → ((ReferenceWorkQueue.ResponseStreamCursor.initialize
             (Execution.selectionSetResultToResponse
-              (queryCompletion schema resolvers variables operation fuel root).result)
-            (queryCompletion schema resolvers variables operation fuel root).work).2.run
+              (queryCompletion schema resolvers coercedVariables operation fuel root).result)
+            (queryCompletion schema resolvers coercedVariables operation fuel root).work).2.run
           inputs).2.queue.terminated = true := by
     intro done
     rw [← ResponseStreamCursor.run_buildResponse_terminated _ _ inputs generated matching started]
     exact finished done
   have observed := ReferenceWorkQueue.ResponseStreamCursor.queryObservation sources schema
-    resolvers variables operation fuel root inputs complete applies nonempty valid admitted
-    referenceFinished
-  refine ⟨
-    fun _ _ => createWorkQueueForScheduleConforms_holds _ _ generated nonempty valid,
-    ?_
-  ⟩
+    resolvers variables coercedVariables operation fuel root inputs complete coerces applies
+    nonempty valid admitted referenceFinished
+  refine ⟨fun otherVariables otherCoerces _ => ?_, ?_⟩
+  · obtain rfl : coercedVariables = otherVariables :=
+      Option.some.inj (coerces.symm.trans otherCoerces)
+    exact fun _ => createWorkQueueForScheduleConforms_holds _ _ generated nonempty valid
   have observation := observed.2
   simp only [GraphQL.IncrementalDelivery.queryObservation, Execution.executeQueryWithFuel,
-    applies, ↓reduceIte, Correctness.executeRootSelectionSet_fromWork]
+    coerces, applies, ↓reduceIte, Correctness.executeRootSelectionSet_fromWork]
     at observation ⊢
   rw [executionFromWork_congr _
       (fun work => ReferenceWorkQueue.createWorkQueueForSchedule work (sources work)) _ _ factory,
@@ -82,11 +85,13 @@ theorem ResponseStreamCursor.queryObservation
 /-- An admitted terminated reader is a complete query outcome, not merely a closed reader. -/
 theorem ResponseStreamCursor.queryOutcome
     (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
-    (variables : Execution.VariableValues) (operation : Operation) (fuel : Nat)
-    (root : Execution.ResolverValue ObjectRef) (schedule : EventSource (List GraphEvent))
-    (inputs : List (List GraphEvent))
+    (variables coercedVariables : Execution.VariableValues) (operation : Operation)
+    (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
+    (schedule : EventSource (List GraphEvent)) (inputs : List (List GraphEvent))
+    (coerces : Execution.coerceVariableValues operation variables = some coercedVariables)
     (applies : Execution.rootSourceAppliesBool schema operation root = true)
-    : let completed := queryCompletion schema resolvers variables operation fuel root
+    : let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
       let work := completed.work
       let response := Execution.selectionSetResultToResponse completed.result
       let (initial, cursor) := ResponseStreamCursor.buildResponse response work
@@ -100,6 +105,7 @@ theorem ResponseStreamCursor.queryOutcome
   dsimp only
   intro nonempty valid admitted finished
   exact (ResponseStreamCursor.queryObservation (fun _ => schedule) schema resolvers variables
-    operation fuel root inputs true applies nonempty valid admitted (fun _ => finished)).2
+    coercedVariables operation fuel root inputs true coerces applies nonempty valid admitted
+    (fun _ => finished)).2
 
 end GraphQL.IncrementalDelivery.AlternativeWorkQueue

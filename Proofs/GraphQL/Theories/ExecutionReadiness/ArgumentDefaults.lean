@@ -114,8 +114,9 @@ theorem operationArgumentsCoercible_of_defaults
     (hvalues : variablesHaveNonNullValues schema operation.variableDefinitions values)
     (hdefaults : operationCoercibleInPossibleTypes schema operation)
     : operationArgumentsCoercible schema values operation := by
-  unfold operationArgumentsCoercible
-  rw [coerceVariableValues_eq_of_variablesHaveNonNullValues hvalues]
+  rw [operationArgumentsCoercible_iff]
+  refine ⟨by simp [coerceVariableValues_eq_of_variablesHaveNonNullValues hvalues], ?_⟩
+  rw [applyVariableDefaults_eq_of_variablesHaveNonNullValues hvalues]
   have hroot : schema.objectType (operation.rootType schema) := by
     cases operation.operationType
     exact hschema.2.1

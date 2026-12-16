@@ -463,23 +463,20 @@ theorem CaseForest.summarizeSelectionSet_best
 theorem summarizeOperationWithVariables_forest_best
     {semantics : OutcomeSemantics.{u}}
     (abstractFor : VariableValues -> Algebra.{v}) {schema : Schema}
-    (variableValues : VariableValues) (operation : Operation)
+    (coercedVariableValues : VariableValues) (operation : Operation)
     {le
-      : (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
-        -> (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
+      : (abstractFor coercedVariableValues).Summary
+        -> (abstractFor coercedVariableValues).Summary
         -> Prop}
-    (laws
-      : BestTransferLaws semantics
-          (abstractFor (Execution.coerceVariableValues operation variableValues)) le)
+    (laws : BestTransferLaws semantics (abstractFor coercedVariableValues) le)
     : BestBound le laws.approximates
         (CaseForestProof.selectionSetOutcomes semantics schema
-          (operation.rootType schema) [] operation.selectionSet
-          (Execution.coerceVariableValues operation variableValues))
-        (summarizeOperationWithVariables abstractFor schema variableValues
+          (operation.rootType schema) [] operation.selectionSet coercedVariableValues)
+        (summarizeOperationWithVariables abstractFor schema coercedVariableValues
           operation) := by
   unfold summarizeOperationWithVariables
   exact CaseForest.summarizeSelectionSet_best laws schema (operation.rootType schema) []
-    operation.selectionSet (Execution.coerceVariableValues operation variableValues)
+    operation.selectionSet coercedVariableValues
 
 end ExactCases
 end TreeSummary

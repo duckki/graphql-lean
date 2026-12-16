@@ -64,13 +64,11 @@ variable {ObjectRef : Type}
 -- Field Collection
 -----------------------------------------------------------------------------------------
 
-/-- Spec 6.1.2 `CoerceVariableValues`, default-value branch: partial; for every missing
-variable, materialize its constant operation default, including an explicit `null`
-default. Supplied values, including supplied `null`, take precedence. Full input coercion
-and request errors remain outside the modeled execution result, so supplied values are
-retained and assumed already coerced and type-conformant.
+/-- Spec 6.1.2 `CoerceVariableValues`, default-value branch: for every missing variable,
+materialize its constant operation default, including an explicit `null` default. Supplied
+values, including supplied `null`, take precedence.
 -/
-def coerceVariableValues (operation : Operation) (variableValues : VariableValues)
+def applyVariableDefaults (operation : Operation) (variableValues : VariableValues)
     : VariableValues :=
   operation.variableDefinitions.foldl
     (fun coercedValues variableDefinition =>
@@ -82,6 +80,18 @@ def coerceVariableValues (operation : Operation) (variableValues : VariableValue
               (variableDefinition.name, defaultValue) :: coercedValues
           | none => coercedValues)
     variableValues
+
+/-- Spec 6.1.2 `CoerceVariableValues`: `none` is a request error for a missing or `null`
+non-null variable, as in the main execution model; otherwise operation defaults are
+materialized. Supplied values are retained without per-type input coercion.
+-/
+def coerceVariableValues (operation : Operation) (variableValues : VariableValues)
+    : Option VariableValues :=
+  if operation.variableDefinitions.all
+      (GraphQL.Execution.variableValueAllowedBool variableValues) then
+    some (applyVariableDefaults operation variableValues)
+  else
+    none
 
 /-- Spec 6.3.2 `CollectFields` inline `@skip`/`@include` checks: local per-directive
 helper, not a named spec algorithm. The spec skips or includes a selection exactly when
@@ -1061,12 +1071,14 @@ def executeQueryWithFuel (createWorkQueue : Work → WorkQueue)
     (variableValues : VariableValues) (operation : Operation) (fuel : Nat)
     (source : ResolverValue ObjectRef)
     : ExecutionResult :=
-  let variables := coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    executeRootSelectionSet createWorkQueue schema resolvers variables fuel
-      (operation.rootType schema) source operation.selectionSet
-  else
-    .single { data := .null, errors := 1 }
+  match coerceVariableValues operation variableValues with
+  | none => .single { data := .null, errors := 1 }
+  | some variables =>
+      if rootSourceAppliesBool schema operation source then
+        executeRootSelectionSet createWorkQueue schema resolvers variables fuel
+          (operation.rootType schema) source operation.selectionSet
+      else
+        .single { data := .null, errors := 1 }
 
 /-- Schema-aware recursion fuel bound. The operation size bounds the number of
 response-field boundaries along a path; the schema factor bounds list/type completion

@@ -330,11 +330,12 @@ private theorem argumentOperation_notCoercible
   have harg := hfield.1 rfl
   exact Bool.noConfusion (harg.1 requiredArgument (by simp) rfl rfl)
 
-attribute [local simp] executeQuery executeQueryWithFuel executeQueryFuelBound
+attribute [local simp] executeQuery executeQueryWithFuel coerceVariableValues
+  executeQueryFuelBound
   rootSourceAppliesBool runtimeObjectType? Schema.typeIncludesObjectBool
   Schema.getPossibleTypes Schema.objectTypesImplementingInterface Schema.objectTypes
   Schema.objectTypeImplementsInterfaceBool Schema.interfaceTypeImplementsInterfaceBool
-  coerceVariableValues Operation.size Selection.size SelectionSet.size
+  applyVariableDefaults Operation.size Selection.size SelectionSet.size
   typeDefinitionsExecutionCompletionFuel fieldDefinitionsExecutionCompletionFuel
   typeRefExecutionCompletionFuel executeRootSelectionSet collectFields collectSelection
   mergeExecutableGroups addExecutableGroup selectionDirectivesAllowBool

@@ -11,6 +11,7 @@ import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.OperationNormali
 import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.Semantics
 import Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.FilterReadiness
 import Proofs.GraphQL.Theories.NormalForm.Shared.Execution
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-!
 Bool-case execution lemmas for the ungrouped execution algorithm.
@@ -2209,21 +2210,21 @@ theorem executeQueryWithFuel_completeNormalizeOperation_eq_of_filter_normalizati
     (variableValues : Execution.VariableValues)
     (depth : Nat) (source : Execution.ResolverValue ObjectRef)
     : operationBoolVarsComplete operation
-        (Execution.coerceVariableValues operation variableValues)
+        (Execution.applyVariableDefaults operation variableValues)
       -> (∀ runtimeCase,
             runtimeCase ∈ NormalForm.allBoolCases (NormalForm.operationBoolVars operation)
             -> NormalForm.CompleteNormalization.variableValuesAgreeWithCase
-                (Execution.coerceVariableValues operation variableValues)
+                (Execution.applyVariableDefaults operation variableValues)
                 runtimeCase (NormalForm.operationBoolVars operation)
             -> visitSubfields schema resolvers
-                  (Execution.coerceVariableValues operation variableValues)
+                  (Execution.applyVariableDefaults operation variableValues)
                   depth (operation.rootType schema)
                   source
                   (NormalForm.filterSelectionSetBoolCase runtimeCase
                     operation.selectionSet)
                   (Execution.ResponseValue.object [])
                 = visitSubfields schema resolvers
-                    (Execution.coerceVariableValues operation variableValues) depth
+                    (Execution.applyVariableDefaults operation variableValues) depth
                     (operation.rootType schema) source
                     (NormalForm.normalizeSelectionSet schema (operation.rootType schema)
                       (NormalForm.filterSelectionSetBoolCase runtimeCase
@@ -2236,42 +2237,50 @@ theorem executeQueryWithFuel_completeNormalizeOperation_eq_of_filter_normalizati
   intro hcomplete hnormalizeBranch
   rw [executeQueryWithFuel]
   rw [executeQueryWithFuel]
-  rw [NormalForm.CompleteNormalization.completeNormalizeOperation_rootSourceAppliesBool]
-  cases hroot : Execution.rootSourceAppliesBool schema operation source
-  · simp
-  · rcases
-      NormalForm.CompleteNormalization.operationBoolVarsComplete_caseForVariableValues
-        (Execution.coerceVariableValues operation variableValues) operation
-        hcomplete with
-      ⟨runtimeCase, hruntime, hagrees⟩
-    have hvisit :
-        visitSubfields schema resolvers
-            (Execution.coerceVariableValues operation variableValues) depth
-            (operation.rootType schema)
-            source operation.selectionSet (Execution.ResponseValue.object [])
-          =
-        visitSubfields schema resolvers
-          (Execution.coerceVariableValues operation variableValues) depth
-          (operation.rootType schema)
-          source
-          (NormalForm.completeNormalizeRootSelectionSet schema
-            (NormalForm.operationBoolVars operation) (operation.rootType schema)
-            operation.selectionSet)
-          (Execution.ResponseValue.object []) :=
-      visitSubfields_completeNormalizeRootSelectionSet_eq_of_filter_normalization
-        schema resolvers (Execution.coerceVariableValues operation variableValues)
-        operation depth (operation.rootType schema)
-        source runtimeCase operation.selectionSet (Execution.ResponseValue.object [])
-        hruntime hagrees
-        (by
-          intro varName hmem
-          exact hmem)
-        (hnormalizeBranch runtimeCase hruntime hagrees)
-    simp only [↓reduceIte]
-    simp only [executeRootSelectionSet]
-    rw [hvisit]
-    simp [Execution.coerceVariableValues, NormalForm.completeNormalizeOperation,
-      Operation.rootType, OperationType.rootType]
+  rw [NormalForm.CompleteNormalization.completeNormalizeOperation_rootSourceAppliesBool,
+    Execution.coerceVariableValues_congr
+      (NormalForm.CompleteNormalization.completeNormalizeOperation_variableDefinitions
+        schema operation)]
+  cases hcoerce : Execution.coerceVariableValues operation variableValues with
+  | none => rfl
+  | some coercedVariableValues =>
+      cases Execution.coerceVariableValues_eq_some hcoerce
+      dsimp only
+      cases hroot : Execution.rootSourceAppliesBool schema operation source
+      · simp
+      · rcases
+          NormalForm.CompleteNormalization.operationBoolVarsComplete_caseForVariableValues
+            (Execution.applyVariableDefaults operation variableValues) operation
+            hcomplete with
+          ⟨runtimeCase, hruntime, hagrees⟩
+        have hvisit :
+            visitSubfields schema resolvers
+                (Execution.applyVariableDefaults operation variableValues) depth
+                (operation.rootType schema)
+                source operation.selectionSet (Execution.ResponseValue.object [])
+              =
+            visitSubfields schema resolvers
+              (Execution.applyVariableDefaults operation variableValues) depth
+              (operation.rootType schema)
+              source
+              (NormalForm.completeNormalizeRootSelectionSet schema
+                (NormalForm.operationBoolVars operation) (operation.rootType schema)
+                operation.selectionSet)
+              (Execution.ResponseValue.object []) :=
+          visitSubfields_completeNormalizeRootSelectionSet_eq_of_filter_normalization
+            schema resolvers (Execution.applyVariableDefaults operation variableValues)
+            operation depth (operation.rootType schema)
+            source runtimeCase operation.selectionSet (Execution.ResponseValue.object [])
+            hruntime hagrees
+            (by
+              intro varName hmem
+              exact hmem)
+            (hnormalizeBranch runtimeCase hruntime hagrees)
+        simp only [↓reduceIte]
+        simp only [executeRootSelectionSet]
+        rw [hvisit]
+        simp [NormalForm.completeNormalizeOperation, Operation.rootType,
+          OperationType.rootType]
 
 theorem executeQueryWithFuel_completeNormalizeOperation_eq_of_filter_freshPlanNormalizes
     (schema : Schema) (operation : Operation)
@@ -2279,14 +2288,14 @@ theorem executeQueryWithFuel_completeNormalizeOperation_eq_of_filter_freshPlanNo
     (variableValues : Execution.VariableValues)
     (depth : Nat) (source : Execution.ResolverValue ObjectRef)
     : operationBoolVarsComplete operation
-        (Execution.coerceVariableValues operation variableValues)
+        (Execution.applyVariableDefaults operation variableValues)
       -> (∀ runtimeCase,
             runtimeCase ∈ NormalForm.allBoolCases (NormalForm.operationBoolVars operation)
             -> NormalForm.CompleteNormalization.variableValuesAgreeWithCase
-                (Execution.coerceVariableValues operation variableValues)
+                (Execution.applyVariableDefaults operation variableValues)
                 runtimeCase (NormalForm.operationBoolVars operation)
             -> SelectionSetFreshPlanNormalizes schema resolvers
-                (Execution.coerceVariableValues operation variableValues) depth
+                (Execution.applyVariableDefaults operation variableValues) depth
                 (operation.rootType schema) source
                 (NormalForm.filterSelectionSetBoolCase runtimeCase operation.selectionSet)
                 (NormalForm.normalizeSelectionSet schema (operation.rootType schema)

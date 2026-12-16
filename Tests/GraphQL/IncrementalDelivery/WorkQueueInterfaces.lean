@@ -87,16 +87,19 @@ example (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
     (result : Execution.ExecutionObservation) (complete : Bool)
     : queryScheduleMatches schema resolvers variables operation fuel root schedule result
         complete
-      ↔ let completed := queryCompletion schema resolvers variables operation fuel root
-        Execution.rootSourceAppliesBool schema operation root = true
-        ∧ completed.work.size ≠ 0
-        ∧ schedule.ValidFor completed.work
-        ∧ ∃ inputs,
-            schedule.admissible inputs
-            ∧ let (initial, updates, terminated) :=
-                replayIncrementalResponse completed inputs
-              (complete = true → terminated = true)
-              ∧ result = .incremental initial updates :=
+      ↔ ∃ coercedVariables,
+          Execution.coerceVariableValues operation variables = some coercedVariables
+          ∧ Execution.rootSourceAppliesBool schema operation root = true
+          ∧ let completed :=
+              queryCompletion schema resolvers coercedVariables operation fuel root
+            completed.work.size ≠ 0
+            ∧ schedule.ValidFor completed.work
+            ∧ ∃ inputs,
+                schedule.admissible inputs
+                ∧ let (initial, updates, terminated) :=
+                    replayIncrementalResponse completed inputs
+                  (complete = true → terminated = true)
+                  ∧ result = .incremental initial updates :=
   Iff.rfl
 
 end GraphQL.IncrementalDelivery.Tests.WorkQueueInterfaces

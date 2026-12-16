@@ -1,4 +1,5 @@
 import Proofs.GraphQL.Algorithms.ExecutionUngrouped.Equivalence.AppendSelection
+import Proofs.GraphQL.Execution.VariableCoercion
 
 /-!
 Append-selection state witnesses and query-level wrappers.
@@ -613,16 +614,20 @@ theorem executeQueryWithFuel_eq_spec_of_root_fields_eq
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hfields
       : executeRootSelectionSet schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source operation.selectionSet
         = GraphQL.Execution.executeRootSelectionSet schema resolvers
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             depth (operation.rootType schema) source operation.selectionSet)
     : executeQueryWithFuel schema resolvers variableValues operation depth source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
           depth source := by
-  rw [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, hroot,
-    hfields]
+  rw [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel]
+  cases hcoerce : GraphQL.Execution.coerceVariableValues operation variableValues with
+  | none => rfl
+  | some coercedVariableValues =>
+      cases GraphQL.Execution.coerceVariableValues_eq_some hcoerce
+      simp only [hroot, hfields]
 
 theorem executeQueryWithFuel_eq_spec_of_root_false
     {ObjectIdentity : Type}
@@ -633,8 +638,8 @@ theorem executeQueryWithFuel_eq_spec_of_root_false
     : executeQueryWithFuel schema resolvers variableValues operation depth source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
           depth source := by
-  rw [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel, hroot]
-  simp
+  rw [executeQueryWithFuel, GraphQL.Execution.executeQueryWithFuel]
+  cases GraphQL.Execution.coerceVariableValues operation variableValues <;> simp [hroot]
 
 theorem executeQueryWithFuel_eq_spec_of_state_equivalent
     {ObjectIdentity : Type}
@@ -650,7 +655,7 @@ theorem executeQueryWithFuel_eq_spec_of_state_equivalent
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := depth
                 parentType := (operation.rootType schema)
                 source := source
@@ -668,7 +673,7 @@ theorem executeQueryWithFuel_eq_spec_of_state_equivalent
       { schema := schema
         resolvers := resolvers
         variableValues :=
-          GraphQL.Execution.coerceVariableValues operation variableValues
+          GraphQL.Execution.applyVariableDefaults operation variableValues
         depth := depth
         parentType := (operation.rootType schema)
         source := source
@@ -683,7 +688,7 @@ theorem executeQueryWithFuel_eq_spec_of_selectionSet_state
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hstate
       : AppendSelectionSetState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source [] operation.selectionSet)
     : executeQueryWithFuel schema resolvers variableValues operation depth source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
@@ -700,7 +705,7 @@ theorem executeQueryWithFuel_eq_spec_of_selectionSet_prefix_state
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hstate
       : AppendSelectionSetPrefixState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source [] operation.selectionSet)
     : executeQueryWithFuel schema resolvers variableValues operation depth source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
@@ -717,14 +722,14 @@ theorem executeQueryWithFuel_eq_spec_of_flattened_collectFields_eq
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hflat
       : executeRootSelectionSet schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source operation.selectionSet
         = GraphQL.Execution.executeRootSelectionSet schema resolvers
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             depth (operation.rootType schema) source
             (collectedExecutableSelections
               (GraphQL.Execution.collectFields schema
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 (operation.rootType schema) source operation.selectionSet)))
     : executeQueryWithFuel schema resolvers variableValues operation depth source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
@@ -732,7 +737,7 @@ theorem executeQueryWithFuel_eq_spec_of_flattened_collectFields_eq
   apply executeQueryWithFuel_eq_spec_of_root_fields_eq schema resolvers
     variableValues operation depth source hroot
   exact executeRootSelectionSet_eq_spec_of_flattened_collectFields_eq schema
-    resolvers (GraphQL.Execution.coerceVariableValues operation variableValues)
+    resolvers (GraphQL.Execution.applyVariableDefaults operation variableValues)
     depth (operation.rootType schema) source
     operation.selectionSet hflat
 
@@ -744,14 +749,14 @@ theorem executeQueryWithFuel_eq_spec_of_flat_predicates
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source operation.selectionSet (.object []))
     (hflatSpec
       : ExecutableGroupsFlatSpecEquivalent schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source
           (GraphQL.Execution.collectFields schema
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             (operation.rootType schema) source operation.selectionSet))
     : executeQueryWithFuel schema resolvers variableValues operation depth source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
@@ -760,7 +765,7 @@ theorem executeQueryWithFuel_eq_spec_of_flat_predicates
     variableValues operation depth source hroot
   exact executeRootSelectionSet_eq_spec_of_flatCollects_and_flatSpecEquivalent
     schema resolvers
-    (GraphQL.Execution.coerceVariableValues operation variableValues)
+    (GraphQL.Execution.applyVariableDefaults operation variableValues)
     depth (operation.rootType schema) source
     operation.selectionSet hdirect hflatSpec
 
@@ -772,14 +777,14 @@ theorem executeQueryWithFuel_eq_spec_of_group_flat_predicates
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source operation.selectionSet (.object []))
     (hgroups
       : ExecutableGroupsFlatSpecEquivalent schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source
           (GraphQL.Execution.collectFields schema
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             (operation.rootType schema)
             source operation.selectionSet))
     : executeQueryWithFuel schema resolvers variableValues operation depth source
@@ -790,7 +795,7 @@ theorem executeQueryWithFuel_eq_spec_of_group_flat_predicates
   exact
     executeRootSelectionSet_eq_spec_of_flatCollects_and_groupFlatSpecEquivalent
       schema resolvers
-      (GraphQL.Execution.coerceVariableValues operation variableValues)
+      (GraphQL.Execution.applyVariableDefaults operation variableValues)
       depth (operation.rootType schema) source
       operation.selectionSet hdirect hgroups
 
@@ -802,13 +807,13 @@ theorem executeQueryWithFuel_eq_spec_of_exact_empty_group
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema)
           source operation.selectionSet
         = [])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
           (operation.rootType schema) source operation.selectionSet (.object []))
     : executeQueryWithFuel schema resolvers variableValues operation depth source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
@@ -816,7 +821,7 @@ theorem executeQueryWithFuel_eq_spec_of_exact_empty_group
   apply executeQueryWithFuel_eq_spec_of_state_equivalent schema resolvers
     variableValues operation depth source hroot
   exact stateEquivalent_of_exact_empty_group schema resolvers
-    (GraphQL.Execution.coerceVariableValues operation variableValues)
+    (GraphQL.Execution.applyVariableDefaults operation variableValues)
     depth (operation.rootType schema) source operation.selectionSet hcollect hdirect
 
 theorem executeQuery_eq_spec_of_root_fields_eq
@@ -827,11 +832,11 @@ theorem executeQuery_eq_spec_of_root_fields_eq
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hfields
       : executeRootSelectionSet schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source operation.selectionSet
         = GraphQL.Execution.executeRootSelectionSet schema resolvers
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             (GraphQL.Execution.executeQueryFuelBound schema operation)
             (operation.rootType schema) source operation.selectionSet)
     : executeQuery schema resolvers variableValues operation source
@@ -856,7 +861,7 @@ theorem executeQuery_eq_spec_of_state_equivalent
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := GraphQL.Execution.executeQueryFuelBound schema operation
                 parentType := (operation.rootType schema)
                 source := source
@@ -880,7 +885,7 @@ theorem executeQuery_eq_spec_of_selectionSet_state
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hstate
       : AppendSelectionSetState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source [] operation.selectionSet)
     : executeQuery schema resolvers variableValues operation source
@@ -899,7 +904,7 @@ theorem executeQuery_eq_spec_of_selectionSet_prefix_state
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hstate
       : AppendSelectionSetPrefixState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source [] operation.selectionSet)
     : executeQuery schema resolvers variableValues operation source
@@ -919,16 +924,16 @@ theorem executeQuery_eq_spec_of_flattened_collectFields_eq
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hflat
       : executeRootSelectionSet schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source operation.selectionSet
         = GraphQL.Execution.executeRootSelectionSet schema resolvers
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             (GraphQL.Execution.executeQueryFuelBound schema operation)
             (operation.rootType schema) source
             (collectedExecutableSelections
               (GraphQL.Execution.collectFields schema
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 (operation.rootType schema) source operation.selectionSet)))
     : executeQuery schema resolvers variableValues operation source
       = GraphQL.Execution.executeQuery schema resolvers variableValues operation
@@ -946,16 +951,16 @@ theorem executeQuery_eq_spec_of_flat_predicates
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source operation.selectionSet (.object []))
     (hflatSpec
       : ExecutableGroupsFlatSpecEquivalent schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source
           (GraphQL.Execution.collectFields schema
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             (operation.rootType schema) source operation.selectionSet))
     : executeQuery schema resolvers variableValues operation source
       = GraphQL.Execution.executeQuery schema resolvers variableValues operation
@@ -973,16 +978,16 @@ theorem executeQuery_eq_spec_of_group_flat_predicates
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source operation.selectionSet (.object []))
     (hgroups
       : ExecutableGroupsFlatSpecEquivalent schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source
           (GraphQL.Execution.collectFields schema
-            (GraphQL.Execution.coerceVariableValues operation variableValues)
+            (GraphQL.Execution.applyVariableDefaults operation variableValues)
             (operation.rootType schema)
             source operation.selectionSet))
     : executeQuery schema resolvers variableValues operation source
@@ -1001,13 +1006,13 @@ theorem executeQuery_eq_spec_of_exact_empty_group
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema)
           source operation.selectionSet
         = [])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (GraphQL.Execution.executeQueryFuelBound schema operation)
           (operation.rootType schema) source operation.selectionSet (.object []))
     : executeQuery schema resolvers variableValues operation source

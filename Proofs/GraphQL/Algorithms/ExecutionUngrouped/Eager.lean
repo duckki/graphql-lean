@@ -221,14 +221,15 @@ def executeQueryWithFuel {ObjectRef : Type}
     (variableValues : VariableValues) (operation : Operation)
     (fuel : Nat) (source : ResolverValue ObjectRef)
     : Response :=
-  let coercedVariableValues :=
-    GraphQL.Execution.coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    Execution.selectionSetResultToResponse
-      (executeRootSelectionSet schema resolvers coercedVariableValues
-        fuel (operation.rootType schema) source operation.selectionSet)
-  else
-    { data := .null, errors := 1 }
+  match GraphQL.Execution.coerceVariableValues operation variableValues with
+  | none => { data := .null, errors := 1 }
+  | some coercedVariableValues =>
+      if rootSourceAppliesBool schema operation source then
+        Execution.selectionSetResultToResponse
+          (executeRootSelectionSet schema resolvers coercedVariableValues
+            fuel (operation.rootType schema) source operation.selectionSet)
+      else
+        { data := .null, errors := 1 }
 
 -- Spec 6.2.1 `ExecuteQuery`: default executable query entry point using the shared
 -- schema-aware fuel bound.
@@ -266,7 +267,7 @@ def ungroupedExecutionPreservesSpecExecution (schema : Schema) (operation : Oper
   -> ∀ {ObjectRef : Type} (resolvers : Resolvers ObjectRef)
         variableValues fuel (source : ResolverValue ObjectRef),
       operationBoolVarsComplete operation
-        (GraphQL.Execution.coerceVariableValues operation variableValues)
+        (GraphQL.Execution.applyVariableDefaults operation variableValues)
       -> responseDataAndErrorPresenceEquivalent
           (executeQueryWithFuel schema resolvers variableValues operation fuel source)
           (GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues

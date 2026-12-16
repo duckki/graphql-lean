@@ -123,7 +123,7 @@ example (createWorkQueue : Work → WorkQueue) (result : ExecutionObservation)
   have observed := queryObservation_workHistory conforms outcome
   have applies : rootSourceAppliesBool schema { selectionSet := selections }
       (.object "Query" 0 : ResolverValue Nat) = true := by cbv
-  simp only [applies, ↓reduceIte] at observed
+  simp only [applies] at observed
   change WorkObservation (selectionSetResultToResponse completed.result) completed.work
     true result at observed
   obtain ⟨paths, coherent⟩ := Semantics.MixedOwnerPaths.executeRoot_owners schema resolvers []

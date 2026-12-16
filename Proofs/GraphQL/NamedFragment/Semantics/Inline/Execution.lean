@@ -505,6 +505,24 @@ theorem executeRootSelectionSet_toExpandedSpec
     (VisitedFragments.collectFields_firstOccurrences variableValues hunique hacyclic hall
       parentType parentType source selectionSet hvalid)]
 
+-- Variable coercion reads only the variable definitions, which translation keeps.
+theorem coerceVariableValues_toSpec (operation : Operation)
+    (variableValues : Execution.VariableValues)
+    : Execution.coerceVariableValues operation variableValues
+      = GraphQL.Execution.coerceVariableValues (Translate.reduceOperation operation)
+          variableValues := by
+  cases operation
+  rfl
+
+theorem coerceVariableValues_toSpec_inlineOperation (operation : Operation)
+    (variableValues : Execution.VariableValues)
+    : Execution.coerceVariableValues operation variableValues
+      = GraphQL.Execution.coerceVariableValues
+          (Translate.reduceOperation (Inline.inlineOperation operation))
+          variableValues := by
+  cases operation
+  rfl
+
 theorem executeQueryWithFuel_eq_spec_of_inlined
     (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
     (variableValues : Execution.VariableValues) (operation : Operation)
@@ -513,64 +531,52 @@ theorem executeQueryWithFuel_eq_spec_of_inlined
     : Execution.executeQueryWithFuel schema resolvers variableValues operation fuel source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
           (Translate.reduceOperation operation) fuel source := by
-  cases operation with
-  | mk name operationType variableDefinitions fragmentDefinitions selectionSet =>
-      simp [operationInlined] at hinlined
-      rcases hinlined with ⟨hfragments, hselectionSet⟩
-      subst fragmentDefinitions
-      cases operationType
-      cases source with
-      | null =>
-          simp [Execution.executeQueryWithFuel,
-            Execution.rootSourceAppliesBool,
-            GraphQL.Execution.executeQueryWithFuel,
-            GraphQL.Execution.rootSourceAppliesBool,
-            GraphQL.Execution.runtimeObjectType?]
-      | scalar value =>
-          simp [Execution.executeQueryWithFuel,
-            Execution.rootSourceAppliesBool,
-            GraphQL.Execution.executeQueryWithFuel,
-            GraphQL.Execution.rootSourceAppliesBool,
-            GraphQL.Execution.runtimeObjectType?]
-      | list values =>
-          simp [Execution.executeQueryWithFuel,
-            Execution.rootSourceAppliesBool,
-            GraphQL.Execution.executeQueryWithFuel,
-            GraphQL.Execution.rootSourceAppliesBool,
-            GraphQL.Execution.runtimeObjectType?]
-      | object objectName ref =>
-          by_cases hroot :
-              schema.typeIncludesObjectBool schema.queryType objectName = true
-          · simp [Execution.executeQueryWithFuel,
-              Execution.rootSourceAppliesBool,
-              GraphQL.Execution.executeQueryWithFuel,
-              GraphQL.Execution.rootSourceAppliesBool,
-              GraphQL.Execution.runtimeObjectType?,
-              Operation.rootType, OperationType.rootType,
-              GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
-              hroot]
-            rw [executeRootSelectionSet_toSpec schema resolvers
-              (Execution.coerceVariableValues
-                {
-                  name := name
-                  variableDefinitions := variableDefinitions
-                  fragmentDefinitions := []
-                  selectionSet := selectionSet
-                }
-                variableValues)
-              fuel schema.queryType (Execution.ResolverValue.object objectName ref)
-              [] selectionSet hselectionSet]
-            simp [Execution.coerceVariableValues,
-              GraphQL.Execution.coerceVariableValues]
-            rfl
-          · simp [Execution.executeQueryWithFuel,
-              Execution.rootSourceAppliesBool,
-              GraphQL.Execution.executeQueryWithFuel,
-              GraphQL.Execution.rootSourceAppliesBool,
-              GraphQL.Execution.runtimeObjectType?,
-              Operation.rootType, OperationType.rootType,
-              GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
-              hroot]
+  unfold Execution.executeQueryWithFuel GraphQL.Execution.executeQueryWithFuel
+  rw [coerceVariableValues_toSpec operation variableValues]
+  cases
+    GraphQL.Execution.coerceVariableValues (Translate.reduceOperation operation)
+      variableValues with
+  | none => rfl
+  | some coercedVariableValues =>
+      dsimp only
+      cases operation with
+      | mk name operationType variableDefinitions fragmentDefinitions selectionSet =>
+          simp [operationInlined] at hinlined
+          rcases hinlined with ⟨hfragments, hselectionSet⟩
+          subst fragmentDefinitions
+          cases operationType
+          cases source with
+          | null =>
+              simp [Execution.rootSourceAppliesBool,
+                GraphQL.Execution.rootSourceAppliesBool,
+                GraphQL.Execution.runtimeObjectType?]
+          | scalar value =>
+              simp [Execution.rootSourceAppliesBool,
+                GraphQL.Execution.rootSourceAppliesBool,
+                GraphQL.Execution.runtimeObjectType?]
+          | list values =>
+              simp [Execution.rootSourceAppliesBool,
+                GraphQL.Execution.rootSourceAppliesBool,
+                GraphQL.Execution.runtimeObjectType?]
+          | object objectName ref =>
+              by_cases hroot :
+                  schema.typeIncludesObjectBool schema.queryType objectName = true
+              · simp [Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.runtimeObjectType?,
+                  Operation.rootType, OperationType.rootType,
+                  GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
+                  hroot]
+                rw [executeRootSelectionSet_toSpec schema resolvers coercedVariableValues
+                  fuel schema.queryType (Execution.ResolverValue.object objectName ref)
+                  [] selectionSet hselectionSet]
+                rfl
+              · simp [Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.runtimeObjectType?,
+                  Operation.rootType, OperationType.rootType,
+                  GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
+                  hroot]
 
 theorem executeQueryWithFuel_toSpec_inlineOperation
     (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
@@ -580,66 +586,54 @@ theorem executeQueryWithFuel_toSpec_inlineOperation
     : Execution.executeQueryWithFuel schema resolvers variableValues operation fuel source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
           (Translate.reduceOperation (Inline.inlineOperation operation)) fuel source := by
-  cases operation with
-  | mk name operationType variableDefinitions fragmentDefinitions selectionSet =>
-      rcases hvalid with
-        ⟨_hoperationType, _hrootComposite, _hvariables, hunique, hacyclic,
-          _hfragmentsUsed, hall, hselectionValid,
-          _hfieldsMerge, _hvariablesUsed⟩
-      cases operationType
-      cases source with
-      | null =>
-          simp [Execution.executeQueryWithFuel,
-            Execution.rootSourceAppliesBool,
-            GraphQL.Execution.executeQueryWithFuel,
-            GraphQL.Execution.rootSourceAppliesBool,
-            GraphQL.Execution.runtimeObjectType?]
-      | scalar value =>
-          simp [Execution.executeQueryWithFuel,
-            Execution.rootSourceAppliesBool,
-            GraphQL.Execution.executeQueryWithFuel,
-            GraphQL.Execution.rootSourceAppliesBool,
-            GraphQL.Execution.runtimeObjectType?]
-      | list values =>
-          simp [Execution.executeQueryWithFuel,
-            Execution.rootSourceAppliesBool,
-            GraphQL.Execution.executeQueryWithFuel,
-            GraphQL.Execution.rootSourceAppliesBool,
-            GraphQL.Execution.runtimeObjectType?]
-      | object objectName ref =>
-          by_cases hroot :
-              schema.typeIncludesObjectBool schema.queryType objectName = true
-          · simp [Execution.executeQueryWithFuel,
-              Execution.rootSourceAppliesBool,
-              GraphQL.Execution.executeQueryWithFuel,
-              GraphQL.Execution.rootSourceAppliesBool,
-              GraphQL.Execution.runtimeObjectType?,
-              Operation.rootType, OperationType.rootType,
-              GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
-              hroot]
-            rw [executeRootSelectionSet_toExpandedSpec schema resolvers
-              (Execution.coerceVariableValues
-                {
-                  name := name
-                  variableDefinitions := variableDefinitions
-                  fragmentDefinitions := fragmentDefinitions
-                  selectionSet := selectionSet
-                }
-                variableValues)
-              variableDefinitions fuel schema.queryType
-              (Execution.ResolverValue.object objectName ref) fragmentDefinitions
-              selectionSet hunique hacyclic hall hselectionValid]
-            simp [Execution.coerceVariableValues,
-              GraphQL.Execution.coerceVariableValues]
-            rfl
-          · simp [Execution.executeQueryWithFuel,
-              Execution.rootSourceAppliesBool,
-              GraphQL.Execution.executeQueryWithFuel,
-              GraphQL.Execution.rootSourceAppliesBool,
-              GraphQL.Execution.runtimeObjectType?,
-              Operation.rootType, OperationType.rootType,
-              GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
-              hroot]
+  unfold Execution.executeQueryWithFuel GraphQL.Execution.executeQueryWithFuel
+  rw [coerceVariableValues_toSpec_inlineOperation operation variableValues]
+  cases
+    GraphQL.Execution.coerceVariableValues
+      (Translate.reduceOperation (Inline.inlineOperation operation)) variableValues with
+  | none => rfl
+  | some coercedVariableValues =>
+      dsimp only
+      cases operation with
+      | mk name operationType variableDefinitions fragmentDefinitions selectionSet =>
+          rcases hvalid with
+            ⟨_hoperationType, _hrootComposite, _hvariables, hunique, hacyclic,
+              _hfragmentsUsed, hall, hselectionValid,
+              _hfieldsMerge, _hvariablesUsed⟩
+          cases operationType
+          cases source with
+          | null =>
+              simp [Execution.rootSourceAppliesBool,
+                GraphQL.Execution.rootSourceAppliesBool,
+                GraphQL.Execution.runtimeObjectType?]
+          | scalar value =>
+              simp [Execution.rootSourceAppliesBool,
+                GraphQL.Execution.rootSourceAppliesBool,
+                GraphQL.Execution.runtimeObjectType?]
+          | list values =>
+              simp [Execution.rootSourceAppliesBool,
+                GraphQL.Execution.rootSourceAppliesBool,
+                GraphQL.Execution.runtimeObjectType?]
+          | object objectName ref =>
+              by_cases hroot :
+                  schema.typeIncludesObjectBool schema.queryType objectName = true
+              · simp [Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.runtimeObjectType?,
+                  Operation.rootType, OperationType.rootType,
+                  GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
+                  hroot]
+                rw [executeRootSelectionSet_toExpandedSpec schema resolvers
+                  coercedVariableValues variableDefinitions fuel schema.queryType
+                  (Execution.ResolverValue.object objectName ref) fragmentDefinitions
+                  selectionSet hunique hacyclic hall hselectionValid]
+                rfl
+              · simp [Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.rootSourceAppliesBool,
+                  GraphQL.Execution.runtimeObjectType?,
+                  Operation.rootType, OperationType.rootType,
+                  GraphQL.Operation.rootType, GraphQL.OperationType.rootType,
+                  hroot]
 
 -- The public predicate carries schema-well-formedness and named-fragment validity
 -- premises because it is a conformance statement, but this execution witness only

@@ -316,32 +316,32 @@ def rootNameResolvers : GraphQL.Execution.Resolvers :=
       rfl
   }
 
-theorem coerceVariableValuesUsesMissingDefault
+theorem applyVariableDefaultsUsesMissingDefault
     : GraphQL.Execution.lookupVariableValue?
-        (GraphQL.Execution.coerceVariableValues variableDefaultQuery [])
+        (GraphQL.Execution.applyVariableDefaults variableDefaultQuery [])
         "includeName"
       = some (.boolean true) := by
   rfl
 
-theorem coerceVariableValuesKeepsExplicitValue
+theorem applyVariableDefaultsKeepsExplicitValue
     : GraphQL.Execution.lookupVariableValue?
-        (GraphQL.Execution.coerceVariableValues variableDefaultQuery
+        (GraphQL.Execution.applyVariableDefaults variableDefaultQuery
           [("includeName", .boolean false)])
         "includeName"
       = some (.boolean false) := by
   rfl
 
-theorem coerceVariableValuesKeepsExplicitNull
+theorem applyVariableDefaultsKeepsExplicitNull
     : GraphQL.Execution.lookupVariableValue?
-        (GraphQL.Execution.coerceVariableValues variableDefaultQuery
+        (GraphQL.Execution.applyVariableDefaults variableDefaultQuery
           [("includeName", .null)])
         "includeName"
       = some .null := by
   rfl
 
-theorem coerceVariableValuesIncludesNullDefault
+theorem applyVariableDefaultsIncludesNullDefault
     : GraphQL.Execution.lookupVariableValue?
-        (GraphQL.Execution.coerceVariableValues nullVariableDefaultQuery [])
+        (GraphQL.Execution.applyVariableDefaults nullVariableDefaultQuery [])
         "includeName"
       = some .null := by
   rfl
@@ -381,6 +381,124 @@ theorem executeQueryExplicitNullDoesNotUseDefault
           variableDefaultQuery
           (GraphQL.Execution.ResolverValue.object "Query" ())).data
         (.object [])
+      = true := by
+  native_decide
+
+def nonNullVariableQuery : Operation :=
+  {
+    variableDefaultQuery with
+      variableDefinitions :=
+        [{ name := "includeName", typeRef := .nonNull (.named "Boolean") }]
+  }
+
+def defaultedNonNullVariableQuery : Operation :=
+  {
+    variableDefaultQuery with
+      variableDefinitions :=
+        [{
+          name := "includeName"
+          typeRef := .nonNull (.named "Boolean")
+          defaultValue := some (.boolean true)
+        }]
+  }
+
+-- Spec 6.1.2: a missing or `null` value for a non-null variable is a request error, and
+-- an operation default fills a missing one.
+theorem coerceVariableValuesRejectsMissingNonNull
+    : GraphQL.Execution.coerceVariableValues nonNullVariableQuery [] = none := by
+  rfl
+
+theorem coerceVariableValuesRejectsNullNonNull
+    : GraphQL.Execution.coerceVariableValues nonNullVariableQuery [("includeName", .null)]
+      = none := by
+  rfl
+
+theorem coerceVariableValuesUsesNonNullDefault
+    : GraphQL.Execution.coerceVariableValues defaultedNonNullVariableQuery []
+      = some [("includeName", .boolean true)] := by
+  rfl
+
+theorem coerceVariableValuesKeepsNullableNull
+    : GraphQL.Execution.coerceVariableValues variableDefaultQuery [("includeName", .null)]
+      = some [("includeName", .null)] := by
+  rfl
+
+private theorem booleanInput : (TypeRef.named "Boolean").isInputType sampleSchema :=
+  ⟨.builtinScalar .boolean, rfl, trivial⟩
+
+-- Valid variable values conform to their types and supply every required variable.
+theorem variableValuesValidAcceptsSuppliedBoolean
+    : GraphQL.Execution.variableValuesValid sampleSchema nonNullVariableQuery
+        [("includeName", .boolean false)] := by
+  refine ⟨?_, fun definition hmem _ _ => ?_⟩
+  case refine_2 =>
+    simp only [nonNullVariableQuery, List.mem_singleton] at hmem
+    subst definition
+    rfl
+  intro definition value hmem hlookup
+  simp only [nonNullVariableQuery, List.mem_singleton] at hmem
+  subst definition
+  cases (show value = .boolean false by
+    simpa [GraphQL.Execution.lookupVariableValue?] using hlookup.symm)
+  apply Schema.ConstInputValueIsCorrectType.nonNull
+  · exact booleanInput
+  · intro h
+    cases h
+  · apply Schema.ConstInputValueIsCorrectType.namedNonInputObject
+    · exact booleanInput
+    · intro fields h
+      cases h
+    · intro h
+      cases h
+    · rfl
+
+-- A missing required variable is not supplied.
+theorem variableValuesValidRejectsMissingNonNull
+    : ¬ GraphQL.Execution.variableValuesValid sampleSchema nonNullVariableQuery [] := by
+  intro h
+  exact absurd (h.2 _ (List.mem_singleton_self _) rfl rfl) (by decide)
+
+-- A supplied `null` does not conform to a non-null type.
+theorem variableValuesValidRejectsNullNonNull
+    : ¬ GraphQL.Execution.variableValuesValid sampleSchema nonNullVariableQuery
+          [("includeName", .null)] := by
+  intro h
+  have hcorrect := h.1 _ .null (List.mem_singleton_self _) rfl
+  cases hcorrect
+  contradiction
+
+-- A default makes a non-null variable optional, so no value is required.
+theorem requiredVariablesSuppliedAllowsDefaulted
+    : GraphQL.Execution.requiredVariablesSupplied defaultedNonNullVariableQuery [] := by
+  intro definition hmem _ hdefault
+  simp only [defaultedNonNullVariableQuery, List.mem_singleton] at hmem
+  subst definition
+  cases hdefault
+
+-- Conformance ignores entries for undeclared variables.
+theorem variableValuesConformIgnoresUndeclared
+    : GraphQL.Execution.variableValuesConform sampleSchema nonNullVariableQuery
+        [("other", .string "s")] := by
+  intro definition value hmem hlookup
+  simp only [nonNullVariableQuery, List.mem_singleton] at hmem
+  subst definition
+  simp [GraphQL.Execution.lookupVariableValue?] at hlookup
+
+theorem executeQueryReportsVariableRequestError
+    : let response :=
+        GraphQL.Execution.executeQuery sampleSchema rootNameResolvers
+          [("includeName", .null)] nonNullVariableQuery
+          (GraphQL.Execution.ResolverValue.object "Query" ())
+      response.errors = 1 ∧ responseEqBool response.data .null = true := by
+  native_decide
+
+theorem executeQueryAcceptsSuppliedNonNull
+    : responseEqBool
+        (GraphQL.Execution.executeQuery sampleSchema rootNameResolvers
+          [("includeName", .boolean true)]
+          nonNullVariableQuery
+          (GraphQL.Execution.ResolverValue.object "Query" ())).data
+        (.object [("name", .scalar "Query")])
       = true := by
   native_decide
 
@@ -479,9 +597,9 @@ def coercedResolverOperation : Operation :=
       [.field "echo" "echo" [{ name := "payload", value := .variable "payload" }] [] []]
   }
 
-theorem coerceVariableValuesPreservesOperationDefaultSyntax
+theorem applyVariableDefaultsPreservesOperationDefaultSyntax
     : GraphQL.Execution.lookupVariableValue?
-        (GraphQL.Execution.coerceVariableValues coercedResolverOperation [])
+        (GraphQL.Execution.applyVariableDefaults coercedResolverOperation [])
         "payload"
       = some (.object [("flag", .boolean false), ("nested", .object [])]) := by
   rfl
@@ -530,7 +648,7 @@ theorem coerceArgumentValuesPreservesExplicitNull
 theorem coerceArgumentValuesUsesOperationDefaultBeforeArgumentDefault
     : coercedArgumentsEqBool
         (GraphQL.Execution.coerceArgumentValues coercedResolverSchema
-          (GraphQL.Execution.coerceVariableValues coercedResolverOperation [])
+          (GraphQL.Execution.applyVariableDefaults coercedResolverOperation [])
           [resolverPayloadDefinition]
           [{ name := "payload", value := .variable "payload" }])
         [{ name := "payload", value := operationDefaultResolverPayload }]
@@ -540,7 +658,7 @@ theorem coerceArgumentValuesUsesOperationDefaultBeforeArgumentDefault
 theorem coerceArgumentValuesUsesSuppliedNullBeforeOperationAndArgumentDefaults
     : coercedArgumentsEqBool
         (GraphQL.Execution.coerceArgumentValues coercedResolverSchema
-          (GraphQL.Execution.coerceVariableValues coercedResolverOperation
+          (GraphQL.Execution.applyVariableDefaults coercedResolverOperation
             [("payload", .null)])
           [resolverPayloadDefinition]
           [{ name := "payload", value := .variable "payload" }])

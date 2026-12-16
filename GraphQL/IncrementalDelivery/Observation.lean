@@ -13,30 +13,33 @@ open GraphQL.IncrementalDelivery.Execution
 -----------------------------------------------------------------------------------------
 
 /-- Prepared pure root completion, shared by query-observation and implementation statements.
-This model-only helper applies variable defaults and starts work-ref allocation at zero;
-it neither checks root applicability nor constructs a queue or response stream.
+This model-only helper takes coerced variable values (`Execution.coerceVariableValues`)
+and starts work-ref allocation at zero; it checks no root applicability, and constructs
+no queue or response stream.
 -/
 def queryCompletion (schema : Schema) (resolvers : Resolvers ObjectRef)
-    (variables : VariableValues) (operation : Operation) (fuel : Nat)
+    (coercedVariables : VariableValues) (operation : Operation) (fuel : Nat)
     (source : ResolverValue ObjectRef)
     : Execution.Completion (List (Name × Execution.ResponseValue)) :=
-  let coercedVariables := Execution.coerceVariableValues operation variables
   ((Execution.executeRootSelectionSetCore schema resolvers coercedVariables fuel
       (operation.rootType schema) source operation.selectionSet).run
     0).1
 
 /-- The supplied `createWorkQueue` constructs a conforming queue for this query's work.
-Work is derived from execution; unrelated work imposes no law. Invalid roots and ordinary
-responses do not use a queue. Correctness requires this separately from observing output.
+Work is derived from execution; unrelated work imposes no law. Variable request errors,
+invalid roots, and ordinary responses do not use a queue. Correctness requires this
+separately from observing output.
 -/
 def queryWorkQueueConforms (createWorkQueue : Execution.Work → Execution.WorkQueue)
     (schema : Schema) (resolvers : Resolvers ObjectRef) (variables : VariableValues)
     (operation : Operation) (fuel : Nat) (source : ResolverValue ObjectRef)
     : Prop :=
-  let work := (queryCompletion schema resolvers variables operation fuel source).work
-  Execution.rootSourceAppliesBool schema operation source = true
-  → work.size ≠ 0
-  → (createWorkQueue work).Conforms work
+  ∀ coercedVariables,
+    Execution.coerceVariableValues operation variables = some coercedVariables
+    → Execution.rootSourceAppliesBool schema operation source = true
+    → let work :=
+        (queryCompletion schema resolvers coercedVariables operation fuel source).work
+      work.size ≠ 0 → (createWorkQueue work).Conforms work
 
 namespace Execution
 

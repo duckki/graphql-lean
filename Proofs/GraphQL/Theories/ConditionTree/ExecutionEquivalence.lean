@@ -996,89 +996,92 @@ theorem execution_equivalent_of_sufficient_fuel
   change Response.semanticEquivalent
     (executeQuery schema resolvers variableValues operation source)
     (Execution.executeQueryWithFuel schema resolvers variableValues operation fuel source)
-  cases hroot : rootSourceAppliesBool schema operation source with
-  | false =>
-      simp [executeQuery, Execution.executeQueryWithFuel, hroot,
-        Response.semanticEquivalent, ResponseValue.semanticEquivalent,
+  unfold executeQuery Execution.executeQueryWithFuel
+  cases coerceVariableValues operation variableValues with
+  | none =>
+      simp [Response.semanticEquivalent, ResponseValue.semanticEquivalent,
         ResponseValue.canonical]
-  | true =>
-      obtain ⟨runtimeType, ref, rfl, hpossible⟩ :=
-        NormalForm.GroundTypeNormalization.rootSourceAppliesBool_true_object
-          schema operation source hroot
-      let coercedVariableValues :=
-        coerceVariableValues operation variableValues
-      let specGroups :=
-        collectFields schema coercedVariableValues (operation.rootType schema)
-          (.object runtimeType ref) operation.selectionSet
-      have hrootSelectionArgumentsNodup :
-          selectionSetArgumentsNodup operation.selectionSet :=
-        Eager.selectionSetArgumentsNodup_of_selectionSetValid
-          (Validation.operationDefinitionValid_selectionSetValid hoperation)
-      have hrootArgumentsAndChildrenNodup :=
-        collectFields_argumentsAndChildrenNodup schema coercedVariableValues
-          (operation.rootType schema) (.object runtimeType ref)
-          operation.selectionSet hrootSelectionArgumentsNodup
-      let boundary
-          : ExecutionBoundary (ObjectRef := ObjectRef) schema coercedVariableValues :=
-        {
-          extractionParentType := operation.rootType schema
-          parentType := operation.rootType schema
-          runtimeType := runtimeType
-          ref := ref
-          selectionSet := operation.selectionSet
-          allSpecGroups := specGroups
-          allSpecGroups_eq := rfl
-          extractionPossible := by simpa [Schema.typeIncludesObjectBool] using hpossible
-          parentObject := by
-            rw [Validation.operationDefinitionValid_rootType_eq hoperation]
-            exact hschema.2.1
-          parentRuntimeApplies := by simpa [ScopedParentRuntimeApplies] using hpossible
-          semanticsReady :=
-            NormalForm.selectionSetSemanticsReady_of_selectionSetValid_object schema
-              operation.variableDefinitions (operation.rootType schema) hschema
-              (by rw [Validation.operationDefinitionValid_rootType_eq hoperation]
-                  exact hschema.2.1)
-              operation.selectionSet
+  | some coercedVariableValues =>
+      dsimp only
+      cases hroot : rootSourceAppliesBool schema operation source with
+      | false =>
+          simp [Response.semanticEquivalent, ResponseValue.semanticEquivalent,
+            ResponseValue.canonical]
+      | true =>
+          obtain ⟨runtimeType, ref, rfl, hpossible⟩ :=
+            NormalForm.GroundTypeNormalization.rootSourceAppliesBool_true_object
+              schema operation source hroot
+          let specGroups :=
+            collectFields schema coercedVariableValues (operation.rootType schema)
+              (.object runtimeType ref) operation.selectionSet
+          have hrootSelectionArgumentsNodup :
+              selectionSetArgumentsNodup operation.selectionSet :=
+            Eager.selectionSetArgumentsNodup_of_selectionSetValid
               (Validation.operationDefinitionValid_selectionSetValid hoperation)
-          fieldsCanMerge :=
-            NormalForm.runtimeMergeSource_of_valid schema operation.variableDefinitions
-              (SchemaWellFormedness.schemaWellFormed_possibleTypesAreObjects hschema
-                (operation.rootType schema) runtimeType (List.contains_iff_mem.mp hpossible))
-              hpossible (Validation.operationDefinitionValid_selectionSetValid hoperation)
-              (Validation.operationDefinitionValid_fieldsInSetCanMerge hoperation)
-          argumentsNodup := hrootArgumentsAndChildrenNodup.1
-          childrenArgumentsNodup := hrootArgumentsAndChildrenNodup.2
-        }
-      have hequivalent :
-          RuntimeGroupsPermutationEquivalent
-            ((ofOperation schema operation).collectRuntimeFieldGroups
-              coercedVariableValues runtimeType)
-            specGroups := by
-        simpa [ofOperation, ofSelectionSet, specGroups]
-          using (extracted_runtimeGroups_permutationEquivalent_toPermutedSelectionSet
-                  schema (operation.rootType schema) [] (List.Perm.refl _)
-                  coercedVariableValues (operation.rootType schema) runtimeType ref rfl
-                  (by simpa [Schema.typeIncludesObjectBool] using hpossible))
-      have hdepth : RuntimeGroupsResponseDepthBound specGroups
-          (selectionSetResponseDepth operation.selectionSet) := by
-        simpa [specGroups]
-          using (collectFields_responseDepth_bound schema coercedVariableValues
-                  (operation.rootType schema) (.object runtimeType ref)
-                  operation.selectionSet)
-      have hresult :=
-        executeCollectedFields_equivalent schema resolvers coercedVariableValues
-          hschema boundary (selectionSetResponseDepth operation.selectionSet)
-          fuel
-          ((ofOperation schema operation).collectRuntimeFieldGroups
-            coercedVariableValues runtimeType)
-          specGroups hequivalent (by
-            intro group hgroup
-            exact hgroup) hdepth hfuel
-      have hresponse := responseEquivalent_of_selectionSetResultEquivalent hresult
-      simpa [executeQuery, Execution.executeQueryWithFuel, hroot,
-        Execution.executeRootSelectionSet, executeSelectionSet.eq_1, ofOperation,
-        ofSelectionSet, coercedVariableValues, specGroups, boundary]
-        using hresponse
+          have hrootArgumentsAndChildrenNodup :=
+            collectFields_argumentsAndChildrenNodup schema coercedVariableValues
+              (operation.rootType schema) (.object runtimeType ref)
+              operation.selectionSet hrootSelectionArgumentsNodup
+          let boundary
+              : ExecutionBoundary (ObjectRef := ObjectRef) schema coercedVariableValues :=
+            {
+              extractionParentType := operation.rootType schema
+              parentType := operation.rootType schema
+              runtimeType := runtimeType
+              ref := ref
+              selectionSet := operation.selectionSet
+              allSpecGroups := specGroups
+              allSpecGroups_eq := rfl
+              extractionPossible := by simpa [Schema.typeIncludesObjectBool] using hpossible
+              parentObject := by
+                rw [Validation.operationDefinitionValid_rootType_eq hoperation]
+                exact hschema.2.1
+              parentRuntimeApplies := by simpa [ScopedParentRuntimeApplies] using hpossible
+              semanticsReady :=
+                NormalForm.selectionSetSemanticsReady_of_selectionSetValid_object schema
+                  operation.variableDefinitions (operation.rootType schema) hschema
+                  (by rw [Validation.operationDefinitionValid_rootType_eq hoperation]
+                      exact hschema.2.1)
+                  operation.selectionSet
+                  (Validation.operationDefinitionValid_selectionSetValid hoperation)
+              fieldsCanMerge :=
+                NormalForm.runtimeMergeSource_of_valid schema operation.variableDefinitions
+                  (SchemaWellFormedness.schemaWellFormed_possibleTypesAreObjects hschema
+                    (operation.rootType schema) runtimeType (List.contains_iff_mem.mp hpossible))
+                  hpossible (Validation.operationDefinitionValid_selectionSetValid hoperation)
+                  (Validation.operationDefinitionValid_fieldsInSetCanMerge hoperation)
+              argumentsNodup := hrootArgumentsAndChildrenNodup.1
+              childrenArgumentsNodup := hrootArgumentsAndChildrenNodup.2
+            }
+          have hequivalent :
+              RuntimeGroupsPermutationEquivalent
+                ((ofOperation schema operation).collectRuntimeFieldGroups
+                  coercedVariableValues runtimeType)
+                specGroups := by
+            simpa [ofOperation, ofSelectionSet, specGroups]
+              using (extracted_runtimeGroups_permutationEquivalent_toPermutedSelectionSet
+                      schema (operation.rootType schema) [] (List.Perm.refl _)
+                      coercedVariableValues (operation.rootType schema) runtimeType ref
+                      rfl (by simpa [Schema.typeIncludesObjectBool] using hpossible))
+          have hdepth : RuntimeGroupsResponseDepthBound specGroups
+              (selectionSetResponseDepth operation.selectionSet) := by
+            simpa [specGroups]
+              using (collectFields_responseDepth_bound schema coercedVariableValues
+                      (operation.rootType schema) (.object runtimeType ref)
+                      operation.selectionSet)
+          have hresult :=
+            executeCollectedFields_equivalent schema resolvers coercedVariableValues
+              hschema boundary (selectionSetResponseDepth operation.selectionSet)
+              fuel
+              ((ofOperation schema operation).collectRuntimeFieldGroups
+                coercedVariableValues runtimeType)
+              specGroups hequivalent (by
+                intro group hgroup
+                exact hgroup) hdepth hfuel
+          have hresponse := responseEquivalent_of_selectionSetResultEquivalent hresult
+          simpa [Execution.executeRootSelectionSet, executeSelectionSet.eq_1, ofOperation,
+            ofSelectionSet, specGroups, boundary]
+            using hresponse
 
 theorem execution_equivalent (schema : Schema) (operation : Operation)
     : ExecutionEquivalent schema operation := by

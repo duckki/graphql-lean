@@ -616,7 +616,7 @@ theorem executeQueryWithFuel_eq_spec
     {depth : Nat} {source : ResolverValue ObjectIdentity}
     (state
       : RecursiveGroupedOperationState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           operation depth source)
     : executeQueryWithFuel schema resolvers variableValues operation (depth + 1) source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
@@ -630,7 +630,7 @@ theorem executeQuery_eq_spec
     {depth : Nat} {source : ResolverValue ObjectIdentity}
     (state
       : RecursiveGroupedOperationState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           operation depth source)
     (hdepth : GraphQL.Execution.executeQueryFuelBound schema operation = depth + 1)
     : executeQuery schema resolvers variableValues operation source
@@ -776,7 +776,7 @@ theorem executeQueryWithFuel_eq_spec_of_recursiveGroupedOperationState
     {depth : Nat} {source : ResolverValue ObjectIdentity}
     (state
       : RecursiveGroupedOperationState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           operation depth source)
     : executeQueryWithFuel schema resolvers variableValues operation (depth + 1) source
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues
@@ -790,7 +790,7 @@ theorem executeQuery_eq_spec_of_recursiveGroupedOperationState
     {depth : Nat} {source : ResolverValue ObjectIdentity}
     (state
       : RecursiveGroupedOperationState schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           operation depth source)
     (hdepth : GraphQL.Execution.executeQueryFuelBound schema operation = depth + 1)
     : executeQuery schema resolvers variableValues operation source

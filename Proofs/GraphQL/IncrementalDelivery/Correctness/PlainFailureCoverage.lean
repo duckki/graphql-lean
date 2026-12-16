@@ -13,10 +13,11 @@ position therefore belongs to the initial source inventory. Error counts are unr
 theorem preparedResponseCovers_plain (schema : Schema) (operation : Operation)
     (plain : SelectionsPlain operation.selectionSet) (resolvers : Resolvers ObjectRef)
     (variables : VariableValues) (fuel : Nat) (source : ResolverValue ObjectRef)
+    (coerces : (coerceVariableValues operation variables).isSome = true)
     (applies : rootSourceAppliesBool schema operation source = true) (containers : Bool)
     : let completed :=
         ((executeRootSelectionSetCore schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema)
             source operation.selectionSet).run
           0).1
       PreparedResponseCovers
@@ -24,18 +25,23 @@ theorem preparedResponseCovers_plain (schema : Schema) (operation : Operation)
           operation.eraseIncrementalDirectives fuel source).data
         (selectionSetResultToResponse completed.result) completed.work containers := by
   have matched := executeRootSelectionSetCore_plain schema resolvers
-    (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+    (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
     operation.selectionSet plain 0
   have root : GraphQL.Execution.rootSourceAppliesBool schema
       operation.eraseIncrementalDirectives source = true := applies
+  have variablesCoerce : GraphQL.Execution.coerceVariableValues
+      operation.eraseIncrementalDirectives variables
+      = some (applyVariableDefaults operation variables) :=
+    coerceVariableValues_eq_applyVariableDefaults coerces
   have initial :
       GraphQL.Execution.executeQueryWithFuel schema resolvers variables
         operation.eraseIncrementalDirectives fuel source
       = selectionSetResultToResponse
           ((executeRootSelectionSetCore schema resolvers
-              (coerceVariableValues operation variables) fuel (operation.rootType schema)
+              (applyVariableDefaults operation variables) fuel (operation.rootType schema)
               source operation.selectionSet).run 0).1.result := by
-    simp only [GraphQL.Execution.executeQueryWithFuel, root, ↓reduceIte, matched.2.1]
+    simp only [GraphQL.Execution.executeQueryWithFuel, variablesCoerce, root, ↓reduceIte,
+      matched.2.1]
     rfl
   dsimp only
   intro path member
@@ -52,8 +58,8 @@ theorem ResponsePositionsDeliveredOrFailed_of_plain (schema : Schema)
   apply ResponsePositionsDeliveredOrFailed_of_preparedComparison schema operation
   intro ObjectRef resolvers variables fuel source
   dsimp only
-  intro _ applies _ containers
+  intro _ coerces applies _ containers
   exact preparedResponseCovers_plain schema operation plain resolvers variables fuel source
-    applies containers
+    coerces applies containers
 
 end GraphQL.IncrementalDelivery.Correctness

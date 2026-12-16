@@ -1092,7 +1092,7 @@ private theorem variableDefinition_of_find {definitions : List VariableDefinitio
 
 /-- Variables used by two valid operations with compatible shared definitions have
 equivalent coerced values on both sides. -/
-theorem coerceVariableValues_variablesAgree {schema : Schema}
+theorem applyVariableDefaults_variablesAgree {schema : Schema}
     {operation larger : Operation}
     (hvalid : Validation.operationDefinitionValid schema operation)
     (hlargerValid : Validation.operationDefinitionValid schema larger)
@@ -1101,8 +1101,8 @@ theorem coerceVariableValues_variablesAgree {schema : Schema}
           larger.variableDefinitions
           operation.variableDefinitions)
     (variableValues : VariableValues)
-    : VariablesAgree (coerceVariableValues operation variableValues)
-        (coerceVariableValues larger variableValues)
+    : VariablesAgree (applyVariableDefaults operation variableValues)
+        (applyVariableDefaults larger variableValues)
         operation.selectionSet larger.selectionSet := by
   intro name hleftName hrightName
   rcases Validation.selectionSetValid_variable_defined _
@@ -1113,7 +1113,7 @@ theorem coerceVariableValues_variablesAgree {schema : Schema}
     ⟨rightDefinition, hrightDefinition⟩
   rcases variableDefinition_of_find hleftDefinition with ⟨hleftMem, hleftNameEq⟩
   rcases variableDefinition_of_find hrightDefinition with ⟨hrightMem, hrightNameEq⟩
-  have hrelated := QueryInclusion.coerceVariableValues_shared_lookup_equivalent hshared
+  have hrelated := QueryInclusion.applyVariableDefaults_shared_lookup_equivalent hshared
     (Validation.operationDefinitionValid_variableDefinitionsValid hlargerValid).1
     (Validation.operationDefinitionValid_variableDefinitionsValid hvalid).1
     hrightMem hleftMem (hrightNameEq.trans hleftNameEq.symm) variableValues
@@ -1129,10 +1129,10 @@ theorem selectsPathsWithin_of_includes {schema : Schema} {operation larger : Ope
     (hincludes : QueryInclusion.includes schema larger operation)
     (variableValues : VariableValues)
     : SelectsPathsWithin schema schema.queryType
-        (coerceVariableValues operation variableValues) operation.selectionSet
-        (coerceVariableValues larger variableValues) larger.selectionSet := by
-  let leftValues := coerceVariableValues operation variableValues
-  let rightValues := coerceVariableValues larger variableValues
+        (applyVariableDefaults operation variableValues) operation.selectionSet
+        (applyVariableDefaults larger variableValues) larger.selectionSet := by
+  let leftValues := applyVariableDefaults operation variableValues
+  let rightValues := applyVariableDefaults larger variableValues
   have hleftRoot : operation.rootType schema = schema.queryType :=
     Validation.operationDefinitionValid_rootType_eq hvalid
   have hrightRoot : larger.rootType schema = schema.queryType :=
@@ -1140,7 +1140,7 @@ theorem selectsPathsWithin_of_includes {schema : Schema} {operation larger : Ope
   have hquerySelf : schema.queryType ∈ schema.getPossibleTypes schema.queryType := by
     rw [QueryInclusion.getPossibleTypes_eq_singleton_of_object schema hschema.2.1]
     simp
-  have hagree := coerceVariableValues_variablesAgree hvalid hlargerValid hincludes.1
+  have hagree := applyVariableDefaults_variablesAgree hvalid hlargerValid hincludes.1
     variableValues
   have hshared :
       ∀ name,
@@ -1241,8 +1241,9 @@ bounded by the larger summary. -/
 theorem estimateMonotoneUnderInclusion (schema : Schema) (model : CostModel)
     : EstimateMonotoneUnderInclusion schema model := by
   intro hschema variableValues operation larger hvalid hlargerValid hincludes
-  let leftValues := coerceVariableValues operation variableValues
-  let rightValues := coerceVariableValues larger variableValues
+    hlargerCoerces
+  let leftValues := applyVariableDefaults operation variableValues
+  let rightValues := applyVariableDefaults larger variableValues
   have hleftRoot : operation.rootType schema = schema.queryType :=
     Validation.operationDefinitionValid_rootType_eq hvalid
   have hrightRoot : larger.rootType schema = schema.queryType :=
@@ -1277,7 +1278,7 @@ theorem estimateMonotoneUnderInclusion (schema : Schema) (model : CostModel)
     (Nat.lt_succ_self _) (List.Perm.refl _) (List.Perm.refl _) rfl rfl hquerySelf
     hquerySelf hleftReady hrightReady
     (selectsPathsWithin_of_includes hschema hvalid hlargerValid hincludes variableValues)
-    (coerceVariableValues_variablesAgree hvalid hlargerValid hincludes.1 variableValues) []
+    (applyVariableDefaults_variablesAgree hvalid hlargerValid hincludes.1 variableValues) []
   let leftTree := ConditionTree.ofSelectionSetInScopeWithKnownFalsePruning schema
     schema.queryType [] leftValues operation.selectionSet
   let rightTree := ConditionTree.ofSelectionSetInScopeWithKnownFalsePruning schema
@@ -1304,7 +1305,7 @@ theorem estimateMonotoneUnderInclusion (schema : Schema) (model : CostModel)
   have hselection := bound_le_trans hleftFull (bound_le_trans hcase hrightFull)
   have hleftSummary :
       (TreeSummary.ExactCases.summarizeOperationWithVariables (algebra schema model) schema
-          variableValues operation) [] schema.queryType
+          leftValues operation) [] schema.queryType
         = (CaseForest.summarize (algebra schema model leftValues) schema []
             (.ofConditionTree leftTree) leftTree.condition.possibleTypes leftValues
             leftValues) [] schema.queryType := by
@@ -1313,19 +1314,29 @@ theorem estimateMonotoneUnderInclusion (schema : Schema) (model : CostModel)
     rw [hleftRoot]
   have hrightSummary :
       (TreeSummary.ExactCases.summarizeOperationWithVariables (algebra schema model) schema
-          variableValues larger) [] schema.queryType
+          rightValues larger) [] schema.queryType
         = (CaseForest.summarize (algebra schema model rightValues) schema []
             (.ofConditionTree rightTree) rightTree.condition.possibleTypes rightValues
             rightValues) [] schema.queryType := by
     simp only [TreeSummary.ExactCases.summarizeOperationWithVariables,
       CaseForest.summarizeSelectionSet, CaseForest.summarizeConditionTree]
     rw [hrightRoot]
+  have hlargerCoerce : coerceVariableValues larger variableValues = some rightValues :=
+    coerceVariableValues_eq_some_of_isSome hlargerCoerces
   unfold estimateOperationWithVariables
-  rw [hleftSummary, hrightSummary]
-  refine ⟨?_, hselection.2⟩
-  have htype := hselection.1
-  simp only [Int.ofNat_eq_natCast]
-  omega
+  rw [hlargerCoerce]
+  cases hcoerce : coerceVariableValues operation variableValues with
+  | none =>
+      -- A request error estimates to zero, below every estimate.
+      exact ⟨Int.le_max_left _ _, Nat.zero_le _⟩
+  | some coercedValues =>
+      obtain rfl := coerceVariableValues_eq_some hcoerce
+      simp only []
+      rw [hleftSummary, hrightSummary]
+      refine ⟨?_, hselection.2⟩
+      have htype := hselection.1
+      simp only [Int.ofNat_eq_natCast]
+      omega
 
 end ExactCases
 

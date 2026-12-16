@@ -314,7 +314,7 @@ def knownFalsePruningDefaultOperation : Operation :=
 
 theorem operationDefaultsParticipateInKnownFalsePruningSmoke
     : let operation := knownFalsePruningDefaultOperation
-      let variableValues := Execution.coerceVariableValues operation []
+      let variableValues := Execution.applyVariableDefaults operation []
       let tree :=
         ofSelectionSetInScopeWithKnownFalsePruning conditionSchema
           (operation.rootType conditionSchema) [] variableValues operation.selectionSet

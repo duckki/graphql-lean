@@ -217,7 +217,11 @@ theorem executeQueryAnnotatedWithFuel_toResponse
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
           fuel source := by
   simp only [executeQueryAnnotatedWithFuel, GraphQL.Execution.executeQueryWithFuel]
-  let coercedVariableValues := coerceVariableValues operation variableValues
+  rcases hcoerce : coerceVariableValues operation variableValues with _ | coercedValues
+  · simp [AnnotatedResponse.toResponse, AnnotatedResponseValue.toResponseValue]
+  obtain rfl := Execution.coerceVariableValues_eq_some hcoerce
+  dsimp only
+  let coercedVariableValues := applyVariableDefaults operation variableValues
   let groups :=
     collectFields schema coercedVariableValues (operation.rootType schema) source
       operation.selectionSet

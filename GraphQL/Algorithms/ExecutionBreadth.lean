@@ -824,17 +824,18 @@ def executeQueryWithFuel
     (variableValues : VariableValues) (operation : Operation)
     (fuel : Nat) (source : ResolverValue ObjectRef)
     : Response :=
-  let coercedVariableValues :=
-    GraphQL.Execution.coerceVariableValues operation variableValues
-  if rootSourceAppliesBool schema operation source then
-    let result :=
-      executeRootSelectionSet schema resolvers coercedVariableValues
-        fuel (operation.rootType schema) source operation.selectionSet
-    match result with
-    | .error errors => { data := .null, errors := errors }
-    | .ok (fields, errors) => { data := .object fields, errors := errors }
-  else
-    { data := .null, errors := 1 }
+  match GraphQL.Execution.coerceVariableValues operation variableValues with
+  | none => { data := .null, errors := 1 }
+  | some coercedVariableValues =>
+      if rootSourceAppliesBool schema operation source then
+        let result :=
+          executeRootSelectionSet schema resolvers coercedVariableValues
+            fuel (operation.rootType schema) source operation.selectionSet
+        match result with
+        | .error errors => { data := .null, errors := errors }
+        | .ok (fields, errors) => { data := .object fields, errors := errors }
+      else
+        { data := .null, errors := 1 }
 
 def executeQuery
     (schema : Schema) (resolvers : ResolverMap ObjectRef)
@@ -973,8 +974,7 @@ def breadthExecutionPreservesSpecExecution (schema : Schema) (operation : Operat
   -> Validation.operationDefinitionValid schema operation
   -> ∀ {ObjectRef : Type} (resolvers : GraphQL.Execution.Resolvers ObjectRef)
         variableValues (source : ResolverValue ObjectRef),
-      operationBoolVarsComplete operation
-        (GraphQL.Execution.coerceVariableValues operation variableValues)
+      coercedOperationBoolVarsComplete operation variableValues
       -> executeQueryWithFuel schema (ResolverMap.fromSpecResolvers resolvers)
             variableValues operation (preservationFuelBound schema operation) source
           = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues

@@ -27,12 +27,19 @@ theorem
   · cases left.operationType
     cases right.operationType
     rfl
-  · intro variableValues hleftCoercible hrightCoercible
-    let leftValues := Execution.coerceVariableValues left variableValues
-    let rightValues := Execution.coerceVariableValues right variableValues
+  · intro variableValues coercedLeft coercedRight hleftCoerce hrightCoerce hleftArguments
+      hrightArguments
+    obtain rfl := Execution.coerceVariableValues_eq_some hleftCoerce
+    obtain rfl := Execution.coerceVariableValues_eq_some hrightCoerce
+    have hleftCoercible : operationArgumentsCoercible schema variableValues left :=
+      ⟨_, hleftCoerce, hleftArguments⟩
+    have hrightCoercible : operationArgumentsCoercible schema variableValues right :=
+      ⟨_, hrightCoerce, hrightArguments⟩
+    let leftValues := Execution.applyVariableDefaults left variableValues
+    let rightValues := Execution.applyVariableDefaults right variableValues
     have hvalues :
         Execution.variableValuesCoercionEquivalent leftValues rightValues :=
-      Execution.coerceVariableValues_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
+      Execution.applyVariableDefaults_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
         (Validation.operationDefinitionValid_variableDefinitionsValid hleftValid).1
         (Validation.operationDefinitionValid_variableDefinitionsValid hrightValid).1
         (Execution.variableValuesCoercionEquivalent_refl variableValues)
@@ -40,11 +47,11 @@ theorem
     have hleftCoercion :
         selectionSetArgumentsCoercible schema leftValues
           (left.rootType schema) left.selectionSet := by
-      simpa [operationArgumentsCoercible, leftValues] using hleftCoercible
+      simpa [leftValues] using hleftCoercible.arguments
     have hrightCoercion :
         selectionSetArgumentsCoercible schema rightValues
           (right.rootType schema) right.selectionSet := by
-      simpa [operationArgumentsCoercible, rightValues] using hrightCoercible
+      simpa [rightValues] using hrightCoercible.arguments
     have hleftSelectionValid :=
       Validation.operationDefinitionValid_selectionSetValid hleftValid
     have hrightSelectionValid :
@@ -89,7 +96,9 @@ theorem
         Execution.rootSourceAppliesBool schema right source = true := by
       simp [hsource, Execution.rootSourceAppliesBool,
         Execution.runtimeObjectType?, hrightInclude]
-    simpa only [leftValues, rightValues, Execution.executeQueryWithFuel, hleftRoot,
+    simpa only [leftValues, rightValues, Execution.executeQueryWithFuel,
+      Execution.coerceVariableValues_eq_some_of_isSome hleftCoercible.coerces,
+      Execution.coerceVariableValues_eq_some_of_isSome hrightCoercible.coerces, hleftRoot,
       hrightRoot, ite_true, Execution.executeSelectionSetAsResponse,
       Execution.executeSelectionSet, hroot]
       using hsem resolvers variableValues fuel source hleftCoercible hrightCoercible

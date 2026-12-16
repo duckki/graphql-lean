@@ -88,7 +88,8 @@ theorem executeRoot_workObservation_exists (schema : Schema)
       (Or.inl initialized.emptyHistory) (by simp)⟩
 
 /-- Every query has a conforming observable prefix, including errors and exhausted fuel.
-Witness: generated initialization plus realization, or the ordinary invalid-root branch.
+Witness: generated initialization plus realization, or the ordinary request-error or
+invalid-root branch.
 This does not assert that a complete outcome exists.
 -/
 theorem queryObservation_exists (schema : Schema) (resolvers : Resolvers ObjectRef)
@@ -99,15 +100,16 @@ theorem queryObservation_exists (schema : Schema) (resolvers : Resolvers ObjectR
           source
         ∧ queryObservation createWorkQueue schema resolvers variables operation fuel
             source result false := by
-  by_cases applies : rootSourceAppliesBool schema operation source = true
+  by_cases prepared : ((coerceVariableValues operation variables).isSome
+      && rootSourceAppliesBool schema operation source) = true
   · obtain ⟨result, observed⟩ := executeRoot_workObservation_exists schema resolvers
-      (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+      (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
       operation.selectionSet
     refine ⟨result, queryObservation_iff_workHistory.mpr ?_⟩
-    simpa only [applies, ↓reduceIte] using observed
+    simpa only [prepared, ↓reduceIte] using observed
   · refine ⟨.single { data := .null, errors := 1 },
       queryObservation_iff_workHistory.mpr ?_⟩
-    simp [applies]
+    simp only [prepared, Bool.false_eq_true, ↓reduceIte]
 
 -----------------------------------------------------------------------------------------
 -- Complete observations correspond to internally accounted and reported histories

@@ -653,9 +653,10 @@ regressions, including the complete eight-leaf conformance construction.
 `ImplementationCorrect schema operation` connects the actual reference constructor to
 the general query theorems. Its operational premise is
 `queryScheduleMatches ... schedule result complete`. This predicate derives work from
-execution, requires an applicable root and nonempty work, checks source validity, and
-witnesses the result by an admitted finite input history passed to
-`replayIncrementalResponse`. It assumes no target conformance or response property.
+execution, requires successful variable coercion, an applicable root, and nonempty work,
+checks source validity, and witnesses the result by an admitted finite input history
+passed to `replayIncrementalResponse`. It assumes no target conformance or response
+property.
 
 The theorem
 [`implementationCorrect_holds`](../../Proofs/GraphQL/IncrementalDelivery/WorkQueueImplementation/CursorObservation.lean)
@@ -682,9 +683,9 @@ admitted finite replay. An initially empty source history cannot stand in for th
 witness. Observation is through the reference constructor's own source, not a replacement
 maximal source.
 
-Ordinary and invalid-root branches are covered by the general query theorems, not this
-nonempty incremental replay bridge. Abstract `queryOutcomeExists` does not imply that
-every implementation source terminates.
+Request-error, ordinary, and invalid-root branches are covered by the general query
+theorems, not this nonempty incremental replay bridge. Abstract `queryOutcomeExists` does
+not imply that every implementation source terminates.
 
 ## GraphQL.js correspondence
 

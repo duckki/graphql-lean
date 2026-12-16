@@ -23,11 +23,14 @@ execution. Witness: `implementationCorrect_holds` supplies the observation;
 -/
 theorem ResponseStreamCursor.queryCorrectness
     (schema : Schema) (resolvers : Execution.Resolvers ObjectRef)
-    (variables : Execution.VariableValues) (operation : Operation) (fuel : Nat)
-    (root : Execution.ResolverValue ObjectRef) (schedule : EventSource (List GraphEvent))
-    (inputs : List (List GraphEvent)) (complete : Bool)
+    (variables coercedVariables : Execution.VariableValues) (operation : Operation)
+    (fuel : Nat) (root : Execution.ResolverValue ObjectRef)
+    (schedule : EventSource (List GraphEvent)) (inputs : List (List GraphEvent))
+    (complete : Bool)
+    (coerces : Execution.coerceVariableValues operation variables = some coercedVariables)
     (applies : Execution.rootSourceAppliesBool schema operation root = true)
-    : let completed := queryCompletion schema resolvers variables operation fuel root
+    : let completed :=
+        queryCompletion schema resolvers coercedVariables operation fuel root
       let work := completed.work
       let response := Execution.selectionSetResultToResponse completed.result
       let (initial, cursor) := ResponseStreamCursor.initialize response work
@@ -53,7 +56,7 @@ theorem ResponseStreamCursor.queryCorrectness
   intro nonempty valid admitted finished
   obtain ⟨conforms, observed⟩ := implementationCorrect_holds schema operation
     resolvers variables fuel root schedule _ complete
-    ⟨applies, nonempty, valid, inputs, admitted, finished, rfl⟩
+    ⟨coercedVariables, coerces, applies, nonempty, valid, inputs, admitted, finished, rfl⟩
   have observedPrefix := Execution.ExecutionResult.Observes.forgetComplete observed
   refine ⟨Correctness.deliveryIDUsageValid_holds schema operation resolvers variables fuel
       root _ _ conforms observedPrefix,

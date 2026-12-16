@@ -95,9 +95,9 @@ and variable assignment in the theorem's stated runtime domain.
   `GraphQL.NormalForm.CompleteNormalization.completeNormalizationSemanticsPreserved`
   in `Proofs.GraphQL.Theories.NormalForm.CompleteNormalization.OperationSemantics`.
   It assumes schema well-formedness, operation validity, and
-  `operationBoolVarsComplete operation (Execution.coerceVariableValues operation variableValues)`,
-  so every modeled directive variable used by the operation has a Boolean runtime
-  value after operation defaults are materialized.
+  `coercedOperationBoolVarsComplete operation variableValues`, so every modeled
+  directive variable used by the operation has a Boolean runtime value after
+  successful variable coercion. A request error needs no premise.
 
 Both statements compare `Execution.executeQueryWithFuel` at the same explicit
 fuel. This avoids making a false syntax-size preservation claim: normalization

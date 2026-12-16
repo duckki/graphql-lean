@@ -101,36 +101,34 @@ theorem analysisOptimal
 theorem summarizeOperationWithVariables_best
     {semantics : OutcomeSemantics.{u}}
     (abstractFor : VariableValues → Algebra.{v}) {schema : Schema}
-    (variableValues : VariableValues) (operation : Operation)
+    (coercedVariableValues : VariableValues) (operation : Operation)
     {le
-      : (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
-        -> (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
+      : (abstractFor coercedVariableValues).Summary
+        -> (abstractFor coercedVariableValues).Summary
         -> Prop}
-    (laws
-      : BestTransferLaws semantics
-          (abstractFor (Execution.coerceVariableValues operation variableValues)) le)
+    (laws : BestTransferLaws semantics (abstractFor coercedVariableValues) le)
     : BestBound le laws.approximates
-        (operationOutcomesWithVariables semantics schema variableValues operation)
-        (summarizeOperationWithVariables abstractFor schema variableValues
+        (operationOutcomesWithVariables semantics schema coercedVariableValues operation)
+        (summarizeOperationWithVariables abstractFor schema coercedVariableValues
           operation) := by
   apply bestBound_of_attainable_iff
     (CaseForestOutcomeLifting.operationOutcomesWithVariables_iff_forest
-      schema variableValues operation)
-  exact summarizeOperationWithVariables_forest_best abstractFor variableValues operation laws
+      schema coercedVariableValues operation)
+  exact summarizeOperationWithVariables_forest_best abstractFor coercedVariableValues
+    operation laws
 
 theorem analysisWithVariablesOptimal
     {semantics : OutcomeSemantics.{u}}
     (abstractFor : VariableValues → Algebra.{v}) {schema : Schema}
-    (variableValues : VariableValues) (operation : Operation)
+    (coercedVariableValues : VariableValues) (operation : Operation)
     {le
-      : (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
-        -> (abstractFor (Execution.coerceVariableValues operation variableValues)).Summary
+      : (abstractFor coercedVariableValues).Summary
+        -> (abstractFor coercedVariableValues).Summary
         -> Prop}
-    (laws
-      : BestTransferLaws semantics
-          (abstractFor (Execution.coerceVariableValues operation variableValues)) le)
-    : AnalysisWithVariablesOptimal abstractFor schema variableValues operation laws :=
-  summarizeOperationWithVariables_best abstractFor variableValues operation laws
+    (laws : BestTransferLaws semantics (abstractFor coercedVariableValues) le)
+    : AnalysisWithVariablesOptimal abstractFor schema coercedVariableValues operation
+        laws :=
+  summarizeOperationWithVariables_best abstractFor coercedVariableValues operation laws
 
 end ExactCases
 end TreeSummary

@@ -1531,10 +1531,10 @@ private theorem SoundnessWithFactoring.executeQueryAnnotatedWithFuel_soundAt
     (pruningValues : VariableValues)
     (hmatch
       : BooleanValuesMatchForPruning
-          (coerceVariableValues operation variableValues) pruningValues)
+          (applyVariableDefaults operation variableValues) pruningValues)
     (soundness
       : SoundnessWithFactoring concrete abstract schema
-          (coerceVariableValues operation variableValues))
+          (applyVariableDefaults operation variableValues))
     (fuel : Nat)
     (source : ResolverValue ObjectRef)
     (hschema : SchemaWellFormedness.schemaWellFormed schema)
@@ -1544,19 +1544,24 @@ private theorem SoundnessWithFactoring.executeQueryAnnotatedWithFuel_soundAt
           (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
             source))
         (summarizeSelectionSetResolved abstract schema (operation.rootType schema) []
-          operation.selectionSet (coerceVariableValues operation variableValues)
+          operation.selectionSet (applyVariableDefaults operation variableValues)
           pruningValues) := by
   have hrootObject : schema.objectType (operation.rootType schema) := by
     rw [Validation.operationDefinitionValid_rootType_eq hoperation]
     exact hschema.2.1
-  let coercedVariableValues := coerceVariableValues operation variableValues
+  let coercedVariableValues := applyVariableDefaults operation variableValues
+  rcases hcoerce : coerceVariableValues operation variableValues with _ | coercedValues
+  · simpa [executeQueryAnnotatedWithFuel, hcoerce, foldAnnotatedResponse,
+      foldAnnotatedResponseValue]
+      using soundness.toSoundnessCore.empty_sound_any _
+  obtain rfl := Execution.coerceVariableValues_eq_some hcoerce
   cases hroot : rootSourceAppliesBool schema operation source with
   | false =>
-      simpa [executeQueryAnnotatedWithFuel, hroot, foldAnnotatedResponse,
+      simpa [executeQueryAnnotatedWithFuel, hcoerce, hroot, foldAnnotatedResponse,
         foldAnnotatedResponseValue]
         using soundness.toSoundnessCore.empty_sound_any
           (summarizeSelectionSetResolved abstract schema (operation.rootType schema) []
-            operation.selectionSet (coerceVariableValues operation variableValues)
+            operation.selectionSet (applyVariableDefaults operation variableValues)
             pruningValues)
   | true =>
       obtain ⟨runtimeType, ref, rfl, hinclude⟩ :=
@@ -1676,14 +1681,14 @@ private theorem SoundnessWithFactoring.executeQueryAnnotatedWithFuel_soundAt
                 executionGroups with
       | error errors =>
           rw [hresult] at hrelated'
-          simpa [executeQueryAnnotatedWithFuel, hroot, coercedVariableValues,
+          simpa [executeQueryAnnotatedWithFuel, hcoerce, hroot, coercedVariableValues,
             executionGroups, hresult, foldAnnotatedResponse,
             foldAnnotatedResponseValue,
             foldAnnotatedResponseFieldsResult] using hrelated'
       | ok completed =>
           rcases completed with ⟨fields, errors⟩
           rw [hresult] at hrelated'
-          simpa [executeQueryAnnotatedWithFuel, hroot, coercedVariableValues,
+          simpa [executeQueryAnnotatedWithFuel, hcoerce, hroot, coercedVariableValues,
             executionGroups, hresult, foldAnnotatedResponse,
             foldAnnotatedResponseValue,
             foldAnnotatedResponseFieldsResult] using hrelated'
@@ -1694,7 +1699,7 @@ theorem SoundnessWithFactoring.executeQueryAnnotatedWithFuel_sound
     (variableValues : VariableValues)
     (soundness
       : SoundnessWithFactoring concrete abstract schema
-          (coerceVariableValues operation variableValues))
+          (applyVariableDefaults operation variableValues))
     (fuel : Nat) (source : ResolverValue ObjectRef)
     (hschema : SchemaWellFormedness.schemaWellFormed schema)
     (hoperation : Validation.operationDefinitionValid schema operation)
@@ -1703,7 +1708,7 @@ theorem SoundnessWithFactoring.executeQueryAnnotatedWithFuel_sound
           (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
             source))
         (summarizeOperation abstract schema operation) := by
-  let coercedVariableValues := coerceVariableValues operation variableValues
+  let coercedVariableValues := applyVariableDefaults operation variableValues
   have hresolved :=
     SoundnessWithFactoring.executeQueryAnnotatedWithFuel_soundAt operation resolvers
       variableValues []
@@ -1720,7 +1725,7 @@ theorem SoundnessWithFactoring.executeQueryAnnotated_sound
     (variableValues : VariableValues)
     (soundness
       : SoundnessWithFactoring concrete abstract schema
-          (coerceVariableValues operation variableValues))
+          (applyVariableDefaults operation variableValues))
     (source : ResolverValue ObjectRef)
     (hschema : SchemaWellFormedness.schemaWellFormed schema)
     (hoperation : Validation.operationDefinitionValid schema operation)
@@ -1742,16 +1747,16 @@ theorem Soundness.executeQueryAnnotatedWithVariables_sound
     (variableValues : VariableValues)
     (soundness
       : Soundness concrete abstract schema
-          (coerceVariableValues operation variableValues))
+          (applyVariableDefaults operation variableValues))
     (source : ResolverValue ObjectRef)
     (hschema : SchemaWellFormedness.schemaWellFormed schema)
     (hoperation : Validation.operationDefinitionValid schema operation)
     : soundness.approximates
         (foldAnnotatedResponse concrete
           (executeQueryAnnotated schema resolvers variableValues operation source))
-        (summarizeOperationWithVariables (fun _values => abstract) schema variableValues
-          operation) := by
-  let coercedVariableValues := coerceVariableValues operation variableValues
+        (summarizeOperationWithVariables (fun _values => abstract) schema
+          (applyVariableDefaults operation variableValues) operation) := by
+  let coercedVariableValues := applyVariableDefaults operation variableValues
   have hrelated :=
     WithVariablesProof.Soundness.executeQueryAnnotatedWithFuel_soundAt operation resolvers
       variableValues
@@ -1767,10 +1772,12 @@ theorem analysisSound
     (soundnessFor : ∀ values, SoundnessWithFactoring concrete abstract schema values)
     (operation : Operation)
     : AnalysisSound soundnessFor operation := by
-  intro hschema hoperation ObjectRef resolvers variableValues source
-  let coercedVariableValues := coerceVariableValues operation variableValues
+  intro hschema hoperation ObjectRef resolvers variableValues coercedVariableValues source
+    hcoerce
+  obtain rfl := Execution.coerceVariableValues_eq_some hcoerce
   exact SoundnessWithFactoring.executeQueryAnnotated_sound operation resolvers variableValues
-    (soundnessFor coercedVariableValues) source hschema hoperation
+    (soundnessFor (applyVariableDefaults operation variableValues)) source hschema
+    hoperation
 
 -- Proof-facing fuel variant used by analyses whose algebra depends on coerced request
 -- variables. The public definition module exposes only the default-executor statement.
@@ -1783,14 +1790,15 @@ def OperationWithVariablesSoundWithFuel
   SchemaWellFormedness.schemaWellFormed schema
   -> Validation.operationDefinitionValid schema operation
   -> ∀ (ObjectRef : Type) (resolvers : Resolvers ObjectRef)
-        (variableValues : VariableValues) (fuel : Nat)
+        (variableValues coercedVariableValues : VariableValues) (fuel : Nat)
         (source : ResolverValue ObjectRef),
-      let coercedVariableValues := Execution.coerceVariableValues operation variableValues
-      (soundnessFor coercedVariableValues).approximates
-        (foldAnnotatedResponse concrete
-          (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
-            source))
-        (summarizeOperationWithVariables algebraFor schema variableValues operation)
+      Execution.coerceVariableValues operation variableValues = some coercedVariableValues
+      -> (soundnessFor coercedVariableValues).approximates
+          (foldAnnotatedResponse concrete
+            (executeQueryAnnotatedWithFuel schema resolvers variableValues operation fuel
+              source))
+          (summarizeOperationWithVariables algebraFor schema coercedVariableValues
+            operation)
 
 theorem operationWithVariablesSoundWithFuel
     {concrete : ConcreteAlgebra.{u}}
@@ -1807,10 +1815,11 @@ theorem analysisWithVariablesSound
     (soundnessFor : ∀ values, Soundness concrete (algebraFor values) schema values)
     (operation : Operation)
     : AnalysisWithVariablesSound algebraFor soundnessFor operation := by
-  intro hschema hoperation ObjectRef resolvers variableValues source
+  intro hschema hoperation ObjectRef resolvers variableValues coercedVariableValues source
+    hcoerce
   have hsound := operationWithVariablesSoundWithFuel algebraFor soundnessFor operation
-    hschema hoperation ObjectRef resolvers variableValues
-    (executeQueryFuelBound schema operation) source
+    hschema hoperation ObjectRef resolvers variableValues coercedVariableValues
+    (executeQueryFuelBound schema operation) source hcoerce
   simpa [executeQueryAnnotated] using hsound
 
 end ExactCases

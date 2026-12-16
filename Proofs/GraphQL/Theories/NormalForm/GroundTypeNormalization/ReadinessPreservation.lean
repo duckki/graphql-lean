@@ -1,3 +1,4 @@
+import Proofs.GraphQL.Execution.VariableCoercion
 import Proofs.GraphQL.Theories.ExecutionReadiness
 import Proofs.GraphQL.Theories.NormalForm.GroundTypeNormalization.ArgumentNodup
 import Proofs.GraphQL.Theories.NormalForm.GroundTypeNormalization.Validity.Support.Feasibility
@@ -1565,19 +1566,21 @@ theorem operationArgumentsCoercible_of_normalizeOperation
     objectSatisfiesTypeConditionStack_singleton_of_object_forValidity schema
       hrootObject
   have hvalues :
-      Execution.coerceVariableValues (normalizeOperation schema operation)
+      Execution.applyVariableDefaults (normalizeOperation schema operation)
           suppliedValues
-        = Execution.coerceVariableValues operation suppliedValues := by
+        = Execution.applyVariableDefaults operation suppliedValues := by
     rfl
-  rw [operationArgumentsCoercible, hvalues] at hnormalized
+  rw [operationArgumentsCoercible_iff, hvalues] at hnormalized
+  obtain ⟨hvariables, hnormalized⟩ := hnormalized
   change selectionSetArgumentsCoercible schema
-    (Execution.coerceVariableValues operation suppliedValues)
+    (Execution.applyVariableDefaults operation suppliedValues)
     (operation.rootType schema)
     (normalizeSelectionSet schema (operation.rootType schema) operation.selectionSet)
       at hnormalized
-  unfold operationArgumentsCoercible
+  rw [operationArgumentsCoercible_iff]
+  refine ⟨hvariables, ?_⟩
   apply selectionSetArgumentsCoercible_of_normalizeSelectionSet schema
-    (Execution.coerceVariableValues operation suppliedValues)
+    (Execution.applyVariableDefaults operation suppliedValues)
     operation.variableDefinitions hschema (operation.rootType schema)
     operation.selectionSet [operation.rootType schema] hrootObject (by simp)
     hstack hready himplementation hmerge hfree hfeasible
@@ -1613,20 +1616,21 @@ theorem operationArgumentsCoercible_normalizeOperation
       (object_typeIncludesObjectBool_self schema hrootObject) hselectionValid
       (Validation.operationDefinitionValid_fieldsInSetCanMerge hvalid)
   have hvalues :
-      Execution.coerceVariableValues (normalizeOperation schema operation)
+      Execution.applyVariableDefaults (normalizeOperation schema operation)
           suppliedValues
-        = Execution.coerceVariableValues operation suppliedValues := by
+        = Execution.applyVariableDefaults operation suppliedValues := by
     rfl
-  unfold operationArgumentsCoercible at hcoercible ⊢
+  rw [operationArgumentsCoercible_iff] at hcoercible ⊢
   rw [hvalues]
+  refine ⟨hcoercible.1, ?_⟩
   change selectionSetArgumentsCoercible schema
-    (Execution.coerceVariableValues operation suppliedValues)
+    (Execution.applyVariableDefaults operation suppliedValues)
     (operation.rootType schema)
     (normalizeSelectionSet schema (operation.rootType schema) operation.selectionSet)
   exact selectionSetArgumentsCoercible_normalizeSelectionSetAt schema
-    (Execution.coerceVariableValues operation suppliedValues) hschema
+    (Execution.applyVariableDefaults operation suppliedValues) hschema
     (operation.rootType schema) operation.selectionSet
-    hrootObject hready hmerge hfree hcoercible
+    hrootObject hready hmerge hfree hcoercible.2
 
 end GroundTypeNormalization
 

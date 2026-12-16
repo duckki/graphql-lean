@@ -1222,7 +1222,7 @@ theorem operationArgumentsCoercible_of_completeNormalizeOperation
       : operationArgumentsCoercible schema suppliedValues
           (completeNormalizeOperation schema operation))
     : operationArgumentsCoercible schema suppliedValues operation := by
-  let effectiveValues := Execution.coerceVariableValues operation suppliedValues
+  let effectiveValues := Execution.applyVariableDefaults operation suppliedValues
   have hrootObject : schema.objectType (operation.rootType schema) :=
     operation_root_object_of_valid hschema hvalid
   have hsourceReady :
@@ -1239,7 +1239,7 @@ theorem operationArgumentsCoercible_of_completeNormalizeOperation
         operation.selectionSet :=
     Validation.operationDefinitionValid_fieldsInSetCanMerge hvalid
   have heffectiveComplete : operationBoolVarsComplete operation effectiveValues :=
-    operationBoolVarsComplete_coerceVariableValues operation suppliedValues hcomplete
+    operationBoolVarsComplete_applyVariableDefaults operation suppliedValues hcomplete
   rcases operationBoolVarsComplete_caseForVariableValues effectiveValues operation
       heffectiveComplete with
     ⟨boolCase, hcase, hagrees⟩
@@ -1294,15 +1294,15 @@ theorem operationArgumentsCoercible_of_completeNormalizeOperation
         (completeNormalizeRootSelectionSet schema (operationBoolVars operation)
           (operation.rootType schema) operation.selectionSet) := by
     have hvalues :
-        Execution.coerceVariableValues
+        Execution.applyVariableDefaults
             (completeNormalizeOperation schema operation) suppliedValues
           = effectiveValues := by
-      simp [effectiveValues, Execution.coerceVariableValues,
+      simp [effectiveValues, Execution.applyVariableDefaults,
         completeNormalizeOperation_variableDefinitions]
-    unfold operationArgumentsCoercible at hnormalized
+    rw [operationArgumentsCoercible_iff] at hnormalized
     rw [hvalues, completeNormalizeOperation_rootType,
       completeNormalizeOperation_selectionSet] at hnormalized
-    exact hnormalized
+    exact hnormalized.2
   have hnormalizedCase :
       selectionSetArgumentsCoercible schema effectiveValues
         (operation.rootType schema)
@@ -1324,7 +1324,11 @@ theorem operationArgumentsCoercible_of_completeNormalizeOperation
       hfilteredReady hfilteredSource hfilteredRuntime hfilteredFree
       hfilteredFeasible
     simpa [normalizeBoolCaseForType] using hnormalizedCase
-  unfold operationArgumentsCoercible
+  rw [operationArgumentsCoercible_iff]
+  refine ⟨?_, ?_⟩
+  · rw [← Execution.coerceVariableValues_congr
+      (completeNormalizeOperation_variableDefinitions schema operation)]
+    exact hnormalized.coerces
   exact selectionSetArgumentsCoercible_of_filterSelectionSetBoolCase schema
     effectiveValues boolCase operation (operation.rootType schema)
     operation.selectionSet hagrees (by intro _varName hmem; exact hmem)
@@ -1339,7 +1343,7 @@ theorem operationArgumentsCoercible_completeNormalizeOperation
     (hsource : operationArgumentsCoercible schema suppliedValues operation)
     : operationArgumentsCoercible schema suppliedValues
         (completeNormalizeOperation schema operation) := by
-  let effectiveValues := Execution.coerceVariableValues operation suppliedValues
+  let effectiveValues := Execution.applyVariableDefaults operation suppliedValues
   have hrootObject : schema.objectType (operation.rootType schema) :=
     operation_root_object_of_valid hschema hvalid
   have hsourceReady :
@@ -1352,14 +1356,14 @@ theorem operationArgumentsCoercible_completeNormalizeOperation
     Validation.operationDefinitionValid_fieldsInSetCanMerge hvalid
   have heffectiveComplete :
       boolVarsComplete (operationBoolVars operation) effectiveValues :=
-    operationBoolVarsComplete_coerceVariableValues operation suppliedValues hcomplete
+    operationBoolVarsComplete_applyVariableDefaults operation suppliedValues hcomplete
   have hsourceLookup := selectionSetDeclaredLookupReady_of_valid schema
     operation.variableDefinitions (operation.rootType schema) operation.selectionSet
     (Validation.operationDefinitionValid_selectionSetValid hvalid)
   have hsourceEffective :
       selectionSetArgumentsCoercible schema effectiveValues
         (operation.rootType schema) operation.selectionSet := by
-    simpa [operationArgumentsCoercible, effectiveValues] using hsource
+    simpa [effectiveValues] using hsource.arguments
   have hnormalizedSelection :
       selectionSetArgumentsCoercible schema effectiveValues
         (operation.rootType schema)
@@ -1374,15 +1378,17 @@ theorem operationArgumentsCoercible_completeNormalizeOperation
         exact completeNormalBoolCase_of_mem_allBoolCases
           (operationBoolVars_nodup operation) hcase)
   have hvalues :
-      Execution.coerceVariableValues
+      Execution.applyVariableDefaults
           (completeNormalizeOperation schema operation) suppliedValues
         = effectiveValues := by
-    simp [effectiveValues, Execution.coerceVariableValues,
+    simp [effectiveValues, Execution.applyVariableDefaults,
       completeNormalizeOperation_variableDefinitions]
-  unfold operationArgumentsCoercible
+  rw [operationArgumentsCoercible_iff]
   rw [hvalues, completeNormalizeOperation_rootType,
-    completeNormalizeOperation_selectionSet]
-  exact hnormalizedSelection
+    completeNormalizeOperation_selectionSet,
+    Execution.coerceVariableValues_congr
+      (completeNormalizeOperation_variableDefinitions schema operation)]
+  exact ⟨hsource.coerces, hnormalizedSelection⟩
 
 end CompleteNormalization
 

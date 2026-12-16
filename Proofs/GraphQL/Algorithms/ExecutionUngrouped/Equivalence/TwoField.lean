@@ -628,14 +628,14 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant_step
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hgroup : (responseName, [first, later]) ∈ groups)
     (hexact : groups = [(responseName, [first, later])])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hinvariant
@@ -646,7 +646,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant_step
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := depth
                 parentType := (operation.rootType schema)
                 source := source
@@ -669,7 +669,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant_step
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -681,16 +681,16 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant_step
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsAbsorbsFrom schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object []))
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -698,11 +698,11 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant_step
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsErrorNeutral schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -716,7 +716,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant_step
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -731,7 +731,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant_step
     variableValues operation (depth + 1) source hroot
   exact
     stateEquivalent_of_collected_two_field_group_invariant_steps schema
-      resolvers (GraphQL.Execution.coerceVariableValues operation variableValues)
+      resolvers (GraphQL.Execution.applyVariableDefaults operation variableValues)
       depth (operation.rootType schema) source
       operation.selectionSet groups responseName first later hcollect hgroup
       hexact hdirect hinvariant hcompatible hfieldLookup hfirstChildren hobjectSteps
@@ -748,14 +748,14 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant_steps
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hgroup : (responseName, [first, later]) ∈ groups)
     (hexact : groups = [(responseName, [first, later])])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hinvariant
@@ -766,7 +766,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant_steps
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := depth
                 parentType := (operation.rootType schema)
                 source := source
@@ -789,7 +789,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant_steps
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -801,16 +801,16 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant_steps
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsAbsorbsFrom schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object []))
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -818,11 +818,11 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant_steps
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsErrorNeutral schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -836,7 +836,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant_steps
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -974,14 +974,14 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hgroup : (responseName, [first, later]) ∈ groups)
     (hexact : groups = [(responseName, [first, later])])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hinvariant
@@ -992,7 +992,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := depth
                 parentType := (operation.rootType schema)
                 source := source
@@ -1015,7 +1015,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -1028,16 +1028,16 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant
           childDepth < depth
           -> ResponseAbsorbs
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object []))
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) later.selectionSet
                 (visitSubfields schema resolvers
-                  (GraphQL.Execution.coerceVariableValues operation variableValues)
+                  (GraphQL.Execution.applyVariableDefaults operation variableValues)
                   childDepth
                   runtimeType (.object runtimeType identity) first.selectionSet
                   (.object []))))
@@ -1045,11 +1045,11 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsErrorNeutral schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -1063,7 +1063,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -1078,7 +1078,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_invariant
     variableValues operation (depth + 1) source hroot
   exact
     stateEquivalent_of_collected_two_field_group_invariant schema resolvers
-      (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+      (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
       (operation.rootType schema) source operation.selectionSet
       groups responseName first later hcollect hgroup hexact hdirect hinvariant
       hcompatible hfieldLookup hfirstChildren hobjects herrors hchildren
@@ -1094,14 +1094,14 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hgroup : (responseName, [first, later]) ∈ groups)
     (hexact : groups = [(responseName, [first, later])])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hinvariant
@@ -1112,7 +1112,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant
                 schema := schema
                 resolvers := resolvers
                 variableValues :=
-                  GraphQL.Execution.coerceVariableValues operation variableValues
+                  GraphQL.Execution.applyVariableDefaults operation variableValues
                 depth := depth
                 parentType := (operation.rootType schema)
                 source := source
@@ -1135,7 +1135,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -1148,16 +1148,16 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant
           childDepth < depth
           -> ResponseAbsorbs
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object []))
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) later.selectionSet
                 (visitSubfields schema resolvers
-                  (GraphQL.Execution.coerceVariableValues operation variableValues)
+                  (GraphQL.Execution.applyVariableDefaults operation variableValues)
                   childDepth
                   runtimeType (.object runtimeType identity) first.selectionSet
                   (.object []))))
@@ -1165,11 +1165,11 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsErrorNeutral schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -1183,7 +1183,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_invariant
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -1566,20 +1566,20 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_appendPlan
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hgroup : (responseName, [first, later]) ∈ groups)
     (hexact : groups = [(responseName, [first, later])])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hcompatible : CollectedGroupsFieldValidationMergeCompatible groups)
     (hstable
       : CollectedGroupsResolveStable schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) source
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) source
           groups)
     (hfieldLookup
       : ∃ fieldDefinition,
@@ -1595,7 +1595,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_appendPlan
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -1608,16 +1608,16 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_appendPlan
           childDepth < depth
           -> ResponseAbsorbs
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object []))
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) later.selectionSet
                 (visitSubfields schema resolvers
-                  (GraphQL.Execution.coerceVariableValues operation variableValues)
+                  (GraphQL.Execution.applyVariableDefaults operation variableValues)
                   childDepth
                   runtimeType (.object runtimeType identity) first.selectionSet
                   (.object []))))
@@ -1625,11 +1625,11 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_appendPlan
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsErrorNeutral schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -1643,7 +1643,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_appendPlan
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -1659,7 +1659,7 @@ theorem executeQueryWithFuel_eq_spec_of_collected_two_field_group_appendPlan
   exact
     executeRootSelectionSet_eq_spec_of_collected_two_field_group_appendPlan
       schema resolvers
-      (GraphQL.Execution.coerceVariableValues operation variableValues) depth
+      (GraphQL.Execution.applyVariableDefaults operation variableValues) depth
       (operation.rootType schema) source
       operation.selectionSet groups responseName first later hcollect hgroup
       hexact hdirect hcompatible hstable hfieldLookup
@@ -1676,20 +1676,20 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_appendPlan
     (hroot : rootSourceAppliesBool schema operation source = true)
     (hcollect
       : GraphQL.Execution.collectFields schema
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (operation.rootType schema) source operation.selectionSet
         = groups)
     (hgroup : (responseName, [first, later]) ∈ groups)
     (hexact : groups = [(responseName, [first, later])])
     (hdirect
       : VisitSubfieldsFlatCollects schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues)
+          (GraphQL.Execution.applyVariableDefaults operation variableValues)
           (depth + 1) (operation.rootType schema) source operation.selectionSet
           (.object []))
     (hcompatible : CollectedGroupsFieldValidationMergeCompatible groups)
     (hstable
       : CollectedGroupsResolveStable schema resolvers
-          (GraphQL.Execution.coerceVariableValues operation variableValues) source
+          (GraphQL.Execution.applyVariableDefaults operation variableValues) source
           groups)
     (hfieldLookup
       : ∃ fieldDefinition,
@@ -1705,7 +1705,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_appendPlan
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity
@@ -1718,16 +1718,16 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_appendPlan
           childDepth < depth
           -> ResponseAbsorbs
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object []))
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) later.selectionSet
                 (visitSubfields schema resolvers
-                  (GraphQL.Execution.coerceVariableValues operation variableValues)
+                  (GraphQL.Execution.applyVariableDefaults operation variableValues)
                   childDepth
                   runtimeType (.object runtimeType identity) first.selectionSet
                   (.object []))))
@@ -1735,11 +1735,11 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_appendPlan
       : ∀ childDepth runtimeType identity,
           childDepth < depth
           -> VisitSubfieldsErrorNeutral schema resolvers
-              (GraphQL.Execution.coerceVariableValues operation variableValues)
+              (GraphQL.Execution.applyVariableDefaults operation variableValues)
               childDepth runtimeType (.object runtimeType identity)
               later.selectionSet
               (visitSubfields schema resolvers
-                (GraphQL.Execution.coerceVariableValues operation variableValues)
+                (GraphQL.Execution.applyVariableDefaults operation variableValues)
                 childDepth
                 runtimeType (.object runtimeType identity) first.selectionSet
                 (.object [])))
@@ -1753,7 +1753,7 @@ theorem executeQuery_eq_spec_of_collected_two_field_group_appendPlan
                     schema := schema
                     resolvers := resolvers
                     variableValues :=
-                      GraphQL.Execution.coerceVariableValues operation variableValues
+                      GraphQL.Execution.applyVariableDefaults operation variableValues
                     depth := childDepth
                     parentType := runtimeType
                     source := .object runtimeType identity

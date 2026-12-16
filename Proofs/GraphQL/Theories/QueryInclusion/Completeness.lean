@@ -307,8 +307,8 @@ theorem includes_root_spineSelectionIncludes
     (hleftCoercion : operationArgumentsCoercible schema suppliedValues left)
     (hrightCoercion : operationArgumentsCoercible schema suppliedValues right)
     : SpineSelectionIncludes schema
-        (coerceVariableValues left suppliedValues)
-        (coerceVariableValues right suppliedValues)
+        (applyVariableDefaults left suppliedValues)
+        (applyVariableDefaults right suppliedValues)
         (left.rootType schema) (left.rootType schema)
         left.selectionSet right.selectionSet := by
   intro plan hplan leftFuel rightFuel leftFields rightFields hleft hright
@@ -335,10 +335,10 @@ theorem includes_root_spineSelectionIncludes
   subst operationLeftFields
   have hleftFieldsEq : leftFields = collectedLeftFields :=
     executeAnnotatedCollectedFields_success_unique schema
-      (spineResolvers schema) (coerceVariableValues left suppliedValues)
+      (spineResolvers schema) (applyVariableDefaults left suppliedValues)
       (left.rootType schema)
       (.object (left.rootType schema) plan)
-      (collectFields schema (coerceVariableValues left suppliedValues)
+      (collectFields schema (applyVariableDefaults left suppliedValues)
         (left.rootType schema) (.object (left.rootType schema) plan)
         left.selectionSet) hleft hleftCollected
   have hrightErrors :
@@ -357,18 +357,18 @@ theorem includes_root_spineSelectionIncludes
   injection hrightData with hoperationRightFieldsEq
   subst operationRightFields
   have hright' : executeQueryAnnotatedCollectedFields schema
-      (spineResolvers schema) (coerceVariableValues right suppliedValues)
+      (spineResolvers schema) (applyVariableDefaults right suppliedValues)
       rightFuel (right.rootType schema) (.object (left.rootType schema) plan)
-      (collectFields schema (coerceVariableValues right suppliedValues)
+      (collectFields schema (applyVariableDefaults right suppliedValues)
         (right.rootType schema) (.object (left.rootType schema) plan)
         right.selectionSet) = .ok (rightFields, 0) := by
     simpa [hroot] using hright
   have hrightFieldsEq : rightFields = collectedRightFields :=
     executeAnnotatedCollectedFields_success_unique schema
-      (spineResolvers schema) (coerceVariableValues right suppliedValues)
+      (spineResolvers schema) (applyVariableDefaults right suppliedValues)
       (right.rootType schema)
       (.object (left.rootType schema) plan)
-      (collectFields schema (coerceVariableValues right suppliedValues)
+      (collectFields schema (applyVariableDefaults right suppliedValues)
         (right.rootType schema) (.object (left.rootType schema) plan)
         right.selectionSet) hright' hrightCollected
   simpa [hleftFieldsEq, hrightFieldsEq] using hoperationIncludes
@@ -1034,7 +1034,7 @@ theorem includesBool_complete_semantic {schema : Schema} {left right : Operation
   have hconditionAgreement (operation : Operation) : ∀ variableName,
       variableName ∈ comparisonConditionVariables left.selectionSet right.selectionSet
       -> inputValueBoolean? conditionValues (.variable variableName)
-          = inputValueBoolean? (coerceVariableValues operation probeValues)
+          = inputValueBoolean? (applyVariableDefaults operation probeValues)
               (.variable variableName) := by
     intro variableName hvariable
     have hvariable' : variableName ∈ variables := by
@@ -1048,15 +1048,15 @@ theorem includesBool_complete_semantic {schema : Schema} {left right : Operation
       rw [hprobeAgreement variableName hvariable]
       exact hbranchAgreement.trans hconditionBoolean
     have hcoercedBoolean :=
-      NormalForm.CompleteNormalization.inputValueBoolean?_coerceVariableValues_eq_some
+      NormalForm.CompleteNormalization.inputValueBoolean?_applyVariableDefaults_eq_some
         operation probeValues hprobeBoolean
     exact hconditionBoolean.trans hcoercedBoolean.symm
   have hbooleanAgreement : ∀ variableName,
       variableName
         ∈ SelectionConditions.selectionSetBooleanVariables right.selectionSet
-      -> inputValueBoolean? (coerceVariableValues left probeValues)
+      -> inputValueBoolean? (applyVariableDefaults left probeValues)
             (.variable variableName)
-          = inputValueBoolean? (coerceVariableValues right probeValues)
+          = inputValueBoolean? (applyVariableDefaults right probeValues)
               (.variable variableName) := by
     intro variableName hvariable
     have hcomparison : variableName
@@ -1084,9 +1084,9 @@ theorem includesBool_complete_semantic {schema : Schema} {left right : Operation
     rw [hroot]
     exact operation_runtimeMergeSource_of_valid hschema hrightValid
   have hrightInhabitedRoot : selectionSetCompositeFieldTypesInhabited schema
-      (coerceVariableValues right probeValues) (left.rootType schema) right.selectionSet := by
+      (applyVariableDefaults right probeValues) (left.rootType schema) right.selectionSet := by
     rw [hroot]
-    exact hrightInhabited (coerceVariableValues right probeValues)
+    exact hrightInhabited (applyVariableDefaults right probeValues)
   have hspine := includes_root_spineSelectionIncludes hschema hleftValid hrightValid
     hleftInhabited hrightInhabited hincludes probeValues hleftArgumentReady
     hrightArgumentReady
@@ -1096,18 +1096,18 @@ theorem includesBool_complete_semantic {schema : Schema} {left right : Operation
     omega
   have hcoercedCheck :=
     spineSelectionIncludes_selectionSetIncludesBoolWithFuel schema hschema
-      (right.size + 1) (coerceVariableValues left probeValues)
-    (coerceVariableValues right probeValues) (left.rootType schema)
+      (right.size + 1) (applyVariableDefaults left probeValues)
+    (applyVariableDefaults right probeValues) (left.rootType schema)
     left.selectionSet right.selectionSet hbooleanAgreement hleftObject hleftReady
-    (by simpa [operationArgumentsCoercible] using hleftArgumentReady)
-    (hleftInhabited (coerceVariableValues left probeValues)) hleftMerge hrightReady
+    (by simpa using hleftArgumentReady.arguments)
+    (hleftInhabited (applyVariableDefaults left probeValues)) hleftMerge hrightReady
     (by
       rw [hroot]
-      simpa [operationArgumentsCoercible] using hrightArgumentReady)
+      simpa using hrightArgumentReady.arguments)
     hrightInhabitedRoot hrightMerge hspine hdepth
   have hagreement := selectionSetIncludesBoolWithFuel_eq_of_boolean_agreement schema
     (right.size + 1) (left.rootType schema) conditionValues
-    (coerceVariableValues left probeValues) left.selectionSet right.selectionSet
+    (applyVariableDefaults left probeValues) left.selectionSet right.selectionSet
     (by
       intro variableName hvariable
       rw [hconditionAgreement left variableName

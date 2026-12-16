@@ -128,9 +128,7 @@ theorem completeNormalizationEffectiveSemanticsPreserved
     {ObjectRef : Type} (resolvers : Execution.Resolvers ObjectRef)
     (variableValues : Execution.VariableValues) (depth : Nat)
     (source : Execution.ResolverValue ObjectRef)
-    (hcomplete
-      : operationBoolVarsComplete operation
-          (Execution.coerceVariableValues operation variableValues))
+    (hcomplete : coercedOperationBoolVarsComplete operation variableValues)
     : Execution.executeQueryWithFuel schema resolvers variableValues operation
         depth source
       = Execution.executeQueryWithFuel schema resolvers variableValues

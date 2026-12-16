@@ -130,9 +130,9 @@ theorem executeRootSelectionSet_observes_workHistory
   rw [executeRootSelectionSet_fromWork] at observed
   exact executionFromWork_observes_workHistory scheduler _ _ conforms observed
 
-/-- Query observations reduce to the actual prepared root work, or the inherited
-invalid-root error. Witness: retain the operation-local conformance premise and apply the
-root-history theorem.
+/-- Query observations reduce to the actual prepared root work, or the counted error for a
+variable request error or an invalid root. Witness: retain the operation-local conformance
+premise and apply the root-history theorem.
 -/
 theorem queryObservation_workHistory {createWorkQueue : Work → WorkQueue}
     {schema : Schema} {resolvers : Resolvers ObjectRef}
@@ -144,30 +144,78 @@ theorem queryObservation_workHistory {createWorkQueue : Work → WorkQueue}
     (observed
       : queryObservation createWorkQueue schema resolvers variables operation fuel source
           result complete)
-    : if rootSourceAppliesBool schema operation source then
+    : if (coerceVariableValues operation variables).isSome
+          && rootSourceAppliesBool schema operation source then
         let completed :=
           ((executeRootSelectionSetCore schema resolvers
-              (coerceVariableValues operation variables) fuel (operation.rootType schema)
+              (applyVariableDefaults operation variables) fuel (operation.rootType schema)
               source operation.selectionSet).run
             0).1
         WorkObservation (selectionSetResultToResponse completed.result) completed.work
           complete result
       else
         result = .single { data := .null, errors := 1 } := by
-  split
-  · rename_i applies
-    simp only [queryObservation, executeQueryWithFuel, applies, ↓reduceIte] at observed
-    exact executeRootSelectionSet_observes_workHistory createWorkQueue schema resolvers _ fuel
-      (operation.rootType schema) source operation.selectionSet (conforms applies) observed
-  · rename_i invalid
-    simp only [queryObservation, executeQueryWithFuel, invalid] at observed
+  have single
+      (rejected
+        : executeQueryWithFuel createWorkQueue schema resolvers variables
+            operation fuel source
+          = .single { data := .null, errors := 1 })
+      : result = .single { data := .null, errors := 1 } := by
+    simp only [queryObservation, rejected] at observed
     cases result with
     | single response => exact congrArg ExecutionObservation.single observed.symm
     | incremental initial updates => cases observed
+  cases coerces : (coerceVariableValues operation variables).isSome with
+  | false =>
+      apply single
+      cases hcoerce : coerceVariableValues operation variables with
+      | none => simp [executeQueryWithFuel, hcoerce]
+      | some _ => simp [hcoerce] at coerces
+  | true =>
+      cases applies : rootSourceAppliesBool schema operation source with
+      | false =>
+          apply single
+          simp [executeQueryWithFuel,
+            coerceVariableValues_eq_applyVariableDefaults coerces, applies]
+      | true =>
+          simp only [Bool.and_self, ↓reduceIte]
+          simp only [queryObservation, executeQueryWithFuel,
+            coerceVariableValues_eq_applyVariableDefaults coerces, applies,
+            ↓reduceIte] at observed
+          exact executeRootSelectionSet_observes_workHistory createWorkQueue schema resolvers
+            _ fuel (operation.rootType schema) source operation.selectionSet
+            (conforms _ (coerceVariableValues_eq_applyVariableDefaults coerces) applies)
+            observed
+
+/-- A zero-error query observation passed variable coercion: a request error reports one
+counted error. Witness: the query-history theorem.
+-/
+theorem queryObservation_coerces_of_zero {createWorkQueue : Work → WorkQueue}
+    {schema : Schema} {resolvers : Resolvers ObjectRef}
+    {variables : VariableValues} {operation : Operation} {fuel : Nat}
+    {source : ResolverValue ObjectRef} {result : ExecutionObservation} {complete : Bool}
+    (observed
+      : queryObservation createWorkQueue schema resolvers variables operation fuel source
+          result complete)
+    (zero : result.totalErrors = 0)
+    : (coerceVariableValues operation variables).isSome = true := by
+  cases coerces : (coerceVariableValues operation variables).isSome with
+  | true => rfl
+  | false =>
+      cases hcoerce : coerceVariableValues operation variables with
+      | some _ => simp [hcoerce] at coerces
+      | none =>
+          simp only [queryObservation, executeQueryWithFuel, hcoerce] at observed
+          cases result with
+          | single response =>
+              simp only [ExecutionResult.Observes] at observed
+              subst response
+              simp [ExecutionObservation.totalErrors] at zero
+          | incremental initial updates => cases observed
 
 /-- Work-history correctness transfers to every query observation, including the
-invalid-root branch. Witness: the query-history theorem and the single zero-work witness
-for the counted root error.
+request-error and invalid-root branches. Witness: the query-history theorem and the single
+zero-work witness for the counted error.
 -/
 theorem queryObservation_property {createWorkQueue : Work → WorkQueue}
     {schema : Schema} {resolvers : Resolvers ObjectRef}

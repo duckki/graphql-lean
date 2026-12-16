@@ -42,10 +42,34 @@ and `__type` remains outside scope.
 
 ## Inputs and defaults
 
-Supplied variable values and operation defaults are assumed already coerced and
-type-conformant. The model implements the default-value branch of spec 6.1.2:
-an omitted supplied variable receives its operation default, including an explicit
-`null` default. Any supplied value, including supplied `null`, takes precedence.
+`coerceVariableValues` models spec 6.1.2 without its per-type input coercion rules.
+A non-null variable that is missing without an operation default, or supplied as
+`null`, is a request error: `coerceVariableValues` returns `none`, and execution
+returns null data with one counted error, as for a root value of the wrong type.
+Otherwise it returns the coerced values: each missing variable gets its operation
+default, including an explicit `null` default. Any supplied value, including supplied
+`null` for a nullable variable, takes precedence. Supplied values are retained as given.
+Statements about the values execution runs with name them through
+`coerceVariableValues operation variableValues = some coercedValues`; the defaulting
+step has no separate public role, because the spec defines none.
+
+The "Variable Value Validity" section of `GraphQL/Execution.lean` names the conditions
+that the spec checks before execution and that validation cannot see, because they
+depend on the supplied values:
+
+- `variableValuesConform`: each supplied value for a declared variable has the
+  variable's type. This is the per-type branch of 6.1.2 that execution does not run.
+  It rules out a supplied `null` for a non-null variable.
+- `requiredVariablesSupplied`: each non-null variable without an operation default has
+  a supplied value.
+- `variableValuesValid`: both of the above. Successful coercion follows:
+  `variableValuesValid_iff_coerces` in `Proofs/GraphQL/Execution/VariableCoercion.lean`
+  shows that valid values are exactly conforming values that `coerceVariableValues`
+  accepts.
+
+Operation validity, `Validation.operationDefinitionValid`, stays a separate premise.
+Theorems that need type-conformant variable values assume both. See
+[coerced variable values](theories/execution-readiness.md#coerced-variable-values).
 
 Before a resolver is invoked, `coerceArgumentValues` removes variable syntax and
 materializes schema argument defaults and nested input-object field defaults.
@@ -71,8 +95,9 @@ An omitted variable uses that default during field collection.
 `GraphQL.Execution` follows the September 2026 execution algorithm names where
 practical:
 
-- `coerceVariableValues` models the default-value portion of spec 6.1.2 before
-  query execution and therefore before `@skip` / `@include` evaluation.
+- `coerceVariableValues` models spec 6.1.2 before query execution and therefore
+  before `@skip` / `@include` evaluation: the request error for a missing or `null`
+  non-null variable, then operation defaults for missing variables.
 - `collectFields` / `collectSubfields` model spec 6.3.2 field collection with
   ordered list-backed response-name groups. `@skip` / `@include` conditions are
   evaluated dynamically during collection with the spec's literal "is true"

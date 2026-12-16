@@ -263,19 +263,17 @@ private def CompleteNormalBodyEquality
     (parentType : Name) (leftVariables rightVariables : List BoolVar)
     (leftCase rightCase : BoolCase) (leftBody rightBody : List Selection)
     : Prop :=
-  ∀ variableValues,
-    operationArgumentsCoercible schema variableValues leftOperation
-    -> operationArgumentsCoercible schema variableValues rightOperation
+  ∀ variableValues leftValues rightValues,
+    Execution.coerceVariableValues leftOperation variableValues = some leftValues
+    -> Execution.coerceVariableValues rightOperation variableValues = some rightValues
+    -> selectionSetArgumentsCoercible schema leftValues (leftOperation.rootType schema)
+        leftOperation.selectionSet
+    -> selectionSetArgumentsCoercible schema rightValues (rightOperation.rootType schema)
+        rightOperation.selectionSet
     -> boolVarsComplete leftVariables variableValues
-    -> variableValuesAgreeWithCase
-        (Execution.coerceVariableValues leftOperation variableValues)
-        leftCase leftVariables
-    -> variableValuesAgreeWithCase
-        (Execution.coerceVariableValues rightOperation variableValues)
-        rightCase rightVariables
-    -> SelectionSetEqualUpToReorderingWithCoercion schema
-        (Execution.coerceVariableValues leftOperation variableValues)
-        (Execution.coerceVariableValues rightOperation variableValues)
+    -> variableValuesAgreeWithCase leftValues leftCase leftVariables
+    -> variableValuesAgreeWithCase rightValues rightCase rightVariables
+    -> SelectionSetEqualUpToReorderingWithCoercion schema leftValues rightValues
         parentType leftBody rightBody
 
 private theorem variableValuesAgreeWithCase_of_equivalent
@@ -330,7 +328,7 @@ private theorem completeNormalSelectionSets_semanticallyEquivalent_of_equal
       : variableDefinitionsSyntacticallyEquivalent
           leftOperation.variableDefinitions rightOperation.variableDefinitions)
     (hleftValues
-      : Execution.coerceVariableValues leftOperation variableValues = variableValues)
+      : Execution.applyVariableDefaults leftOperation variableValues = variableValues)
     (hleftOperationReady
       : operationArgumentsCoercible schema variableValues leftOperation)
     (hrightOperationReady
@@ -347,9 +345,9 @@ private theorem completeNormalSelectionSets_semanticallyEquivalent_of_equal
   rcases hequal with ⟨pairs, hpairsLeft, hpairsRight, hpairsEqual⟩
   have hpreparedValues :
       Execution.variableValuesCoercionEquivalent variableValues
-        (Execution.coerceVariableValues rightOperation variableValues) := by
+        (Execution.applyVariableDefaults rightOperation variableValues) := by
     have hcoerced :=
-      Execution.coerceVariableValues_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
+      Execution.applyVariableDefaults_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
         (left := leftOperation) (right := rightOperation)
         hleftDefinitionsNodup hrightDefinitionsNodup
         (Execution.variableValuesCoercionEquivalent_refl variableValues)
@@ -429,12 +427,14 @@ private theorem completeNormalSelectionSets_semanticallyEquivalent_of_equal
           (fun name => Iff.rfl) hruntimeLeft hleftCase hruntimeEqual hagreesLeft
       have hagreesRightCase :
           variableValuesAgreeWithCase
-            (Execution.coerceVariableValues rightOperation variableValues)
+            (Execution.applyVariableDefaults rightOperation variableValues)
             rightCase (rightVar :: rightVariables) :=
         variableValuesAgreeWithCase_of_equivalent hpreparedValues hvariables
           hleftCase hrightCase hcasesEqual hagreesLeftCase
-      have hbodiesEqualCross := hbodiesEqual variableValues hleftOperationReady
-        hrightOperationReady hcomplete
+      have hbodiesEqualCross := hbodiesEqual variableValues _ _
+        (Execution.coerceVariableValues_eq_some_of_isSome hleftOperationReady.coerces)
+        (Execution.coerceVariableValues_eq_some_of_isSome hrightOperationReady.coerces)
+        hleftOperationReady.arguments hrightOperationReady.arguments hcomplete
         (by simpa [hleftValues] using hagreesLeftCase) hagreesRightCase
       rw [hleftValues] at hbodiesEqualCross
       have hbodiesEqualSame :=
@@ -546,6 +546,11 @@ private theorem
     (hleftDefinitionsNodup : (left.variableDefinitions.map VariableDefinition.name).Nodup)
     (hrightDefinitionsNodup
       : (right.variableDefinitions.map VariableDefinition.name).Nodup)
+    (hleftDefaults
+      : ∀ definition,
+          definition ∈ left.variableDefinitions
+          -> definition.typeRef.isNonNull = true
+          -> definition.defaultValue ≠ some .null)
     (hleftNormal : completeNormalOperation schema left)
     (hrightNormal : completeNormalOperation schema right)
     (hdefinitions
@@ -563,26 +568,35 @@ private theorem
     hleftOperationReady hrightOperationReady
   have hcoercedValues :
       Execution.variableValuesCoercionEquivalent
-        (Execution.coerceVariableValues left variableValues)
-        (Execution.coerceVariableValues right variableValues) :=
-    Execution.coerceVariableValues_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
+        (Execution.applyVariableDefaults left variableValues)
+        (Execution.applyVariableDefaults right variableValues) :=
+    Execution.applyVariableDefaults_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
       hleftDefinitionsNodup hrightDefinitionsNodup
       (Execution.variableValuesCoercionEquivalent_refl variableValues)
       hdefinitions
+  have hleftEffectiveVariables :
+      (Execution.coerceVariableValues left
+        (Execution.applyVariableDefaults left variableValues)).isSome = true :=
+    Execution.coerceVariableValues_applyVariableDefaults_isSome hleftDefinitionsNodup
+      hleftDefaults hleftOperationReady.coerces
   have hleftEffectiveReady :
       operationArgumentsCoercible schema
-        (Execution.coerceVariableValues left variableValues) left := by
-    unfold operationArgumentsCoercible at hleftOperationReady ⊢
-    rw [coerceVariableValues_idempotent]
-    exact hleftOperationReady
+        (Execution.applyVariableDefaults left variableValues) left := by
+    rw [operationArgumentsCoercible_iff] at hleftOperationReady ⊢
+    rw [applyVariableDefaults_idempotent]
+    exact ⟨hleftEffectiveVariables, hleftOperationReady.2⟩
   have hrightEffectiveReady
       : operationArgumentsCoercible schema
-          (Execution.coerceVariableValues left variableValues) right := by
-    unfold operationArgumentsCoercible at hrightOperationReady ⊢
+          (Execution.applyVariableDefaults left variableValues) right := by
+    rw [operationArgumentsCoercible_iff] at hrightOperationReady ⊢
+    refine ⟨?_, ?_⟩
+    · rw [← Execution.coerceVariableValues_isSome_eq_of_variableDefinitionsSyntacticallyEquivalent
+        hdefinitions]
+      exact hleftEffectiveVariables
     apply selectionSetArgumentsCoercible_of_variableValuesCoercionEquivalent
       (parentType := right.rootType schema)
       (selectionSet := right.selectionSet)
-      (rightValues := Execution.coerceVariableValues right variableValues)
+      (rightValues := Execution.applyVariableDefaults right variableValues)
     · have hdefinitionsRefl
           : variableDefinitionsSyntacticallyEquivalent right.variableDefinitions
               right.variableDefinitions := by
@@ -594,11 +608,15 @@ private theorem
         | some defaultValue =>
             exact GroundTypeNormalization.inputValue_equivalent_refl _
       have hcoercedAgain :=
-        Execution.coerceVariableValues_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
+        Execution.applyVariableDefaults_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
           (left := right) (right := right) hrightDefinitionsNodup
           hrightDefinitionsNodup hcoercedValues hdefinitionsRefl
-      simpa [coerceVariableValues_idempotent] using hcoercedAgain
-    · exact hrightOperationReady
+      simpa [applyVariableDefaults_idempotent] using hcoercedAgain
+    · exact hrightOperationReady.2
+  have hleftCoerce :=
+    Execution.coerceVariableValues_eq_some_of_isSome hleftOperationReady.coerces
+  have hrightCoerce :=
+    Execution.coerceVariableValues_eq_some_of_isSome hrightOperationReady.coerces
   have hrootApplies :
       Execution.rootSourceAppliesBool schema left source =
         Execution.rootSourceAppliesBool schema right source := by
@@ -608,10 +626,9 @@ private theorem
       have hrightRoot :
           Execution.rootSourceAppliesBool schema right source = false := by
         simpa [hleftRoot] using hrootApplies.symm
-      simp [Execution.executeQueryWithFuel, hleftRoot, hrightRoot,
-        Execution.Response.semanticEquivalent,
-        Execution.ResponseValue.semanticEquivalent,
-        Execution.ResponseValue.canonical]
+      simp [Execution.executeQueryWithFuel, hleftCoerce, hrightCoerce, hleftRoot,
+        hrightRoot, Execution.Response.semanticEquivalent,
+        Execution.ResponseValue.semanticEquivalent, Execution.ResponseValue.canonical]
   | true =>
       have hrightRoot :
           Execution.rootSourceAppliesBool schema right source = true := by
@@ -622,10 +639,10 @@ private theorem
       have hselectionResponse
           : Execution.Response.semanticEquivalent
               (Execution.executeSelectionSetAsResponse schema resolvers
-                (Execution.coerceVariableValues left variableValues) fuel
+                (Execution.applyVariableDefaults left variableValues) fuel
                 (left.rootType schema) source left.selectionSet)
               (Execution.executeSelectionSetAsResponse schema resolvers
-                (Execution.coerceVariableValues left variableValues) fuel
+                (Execution.applyVariableDefaults left variableValues) fuel
                 (left.rootType schema) source right.selectionSet) := by
         cases hleftVars : operationBoolVars left with
         | nil =>
@@ -643,13 +660,17 @@ private theorem
               simpa only [hrootType] using hrightShape.1
             have hselectionEqualCross :
                 SelectionSetEqualUpToReorderingWithCoercion schema
-                  (Execution.coerceVariableValues left variableValues)
-                  (Execution.coerceVariableValues right variableValues)
+                  (Execution.applyVariableDefaults left variableValues)
+                  (Execution.applyVariableDefaults right variableValues)
                   (left.rootType schema) left.selectionSet right.selectionSet := by
               have hselectionEqualGround := hselectionEqual
               rw [hleftVars] at hselectionEqualGround
-              exact hselectionEqualGround variableValues hleftOperationReady
-                hrightOperationReady
+              exact hselectionEqualGround variableValues _ _
+                (Execution.coerceVariableValues_eq_some_of_isSome
+                  hleftOperationReady.coerces)
+                (Execution.coerceVariableValues_eq_some_of_isSome
+                  hrightOperationReady.coerces)
+                hleftOperationReady.arguments hrightOperationReady.arguments
             have hselectionEqualSame :=
               GroundTypeNormalization.selectionSetEqualUpToReorderingWithCoercion_right_to_left
                 hcoercedValues hselectionEqualCross
@@ -689,21 +710,21 @@ private theorem
                   hleftArgumentsNodup hrightArgumentsNodup hleftComplete
                   hrightComplete hvariablesAtSupports hleftDefinitionsNodup
                   hrightDefinitionsNodup hdefinitions
-                  (coerceVariableValues_idempotent left variableValues)
+                  (applyVariableDefaults_idempotent left variableValues)
                   hleftEffectiveReady hrightEffectiveReady
                   (by
                     have hcoerced :=
-                      operationBoolVarsComplete_coerceVariableValues left
+                      operationBoolVarsComplete_applyVariableDefaults left
                         variableValues hboolComplete
                     intro varName hmem
                     exact hcoerced varName (by simpa [hleftVars] using hmem))
                   hrootObject hselectionEqualComplete resolvers fuel source hsource
       have hrightExecution :
           Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues left variableValues) fuel
+              (Execution.applyVariableDefaults left variableValues) fuel
               (left.rootType schema) source right.selectionSet =
             Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues right variableValues) fuel
+              (Execution.applyVariableDefaults right variableValues) fuel
               (left.rootType schema) source right.selectionSet := by
         unfold Execution.executeSelectionSetAsResponse
         rw [executeSelectionSet_eq_of_variableValuesCoercionEquivalent schema
@@ -712,16 +733,16 @@ private theorem
       have hselectionResponse' :
           Execution.Response.semanticEquivalent
             (Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues left variableValues) fuel
+              (Execution.applyVariableDefaults left variableValues) fuel
               (left.rootType schema) source left.selectionSet)
             (Execution.executeSelectionSetAsResponse schema resolvers
-              (Execution.coerceVariableValues right variableValues) fuel
+              (Execution.applyVariableDefaults right variableValues) fuel
               (left.rootType schema) source right.selectionSet) := by
         rw [← hrightExecution]
         exact hselectionResponse
-      simpa [Execution.executeQueryWithFuel, hleftRoot, hrightRoot,
-        Execution.executeSelectionSetAsResponse, Execution.executeSelectionSet,
-        Execution.executeRootSelectionSet, hrootType]
+      simpa [Execution.executeQueryWithFuel, hleftCoerce, hrightCoerce, hleftRoot,
+        hrightRoot, Execution.executeSelectionSetAsResponse,
+        Execution.executeSelectionSet, Execution.executeRootSelectionSet, hrootType]
         using hselectionResponse'
 
 theorem complete_normal_operations_equalUpToReordering_semanticallyEquivalent
@@ -739,6 +760,8 @@ theorem complete_normal_operations_equalUpToReordering_semanticallyEquivalent
         (Validation.operationDefinitionValid_selectionSetValid hrightValid))
       (Validation.operationDefinitionValid_variableDefinitionsValid hleftValid).1
       (Validation.operationDefinitionValid_variableDefinitionsValid hrightValid).1
+      (Execution.defaultValue_ne_null_of_variableDefinitionsValid
+        (Validation.operationDefinitionValid_variableDefinitionsValid hleftValid))
       hleftNormal hrightNormal hdefinitions hequal
 
 theorem completeNormalizeOperations_equalUpToReordering_semanticallyEquivalent
@@ -781,6 +804,10 @@ theorem completeNormalizeOperations_equalUpToReordering_semanticallyEquivalent
         simpa [completeNormalizeOperation_variableDefinitions]
           using (Validation.operationDefinitionValid_variableDefinitionsValid
                   hrightValid).1)
+      (by
+        simpa [completeNormalizeOperation_variableDefinitions]
+          using Execution.defaultValue_ne_null_of_variableDefinitionsValid
+            (Validation.operationDefinitionValid_variableDefinitionsValid hleftValid))
       hleftNormal hrightNormal hnormalizedDefinitions hequal
   intro ObjectRef resolvers variableValues fuel source hleftComplete hleftReady
     hrightReady
@@ -789,12 +816,12 @@ theorem completeNormalizeOperations_equalUpToReordering_semanticallyEquivalent
     exact hleftComplete varName ((hvariables varName).2 hmem)
   have hleftPreserved := completeNormalizationSemanticsPreserved schema left
     hschema hleftValid resolvers variableValues fuel source
-    (operationBoolVarsComplete_coerceVariableValues
-      left variableValues hleftComplete)
+    (coercedOperationBoolVarsComplete_of_complete (operationBoolVarsComplete_applyVariableDefaults
+      left variableValues hleftComplete))
   have hrightPreserved := completeNormalizationSemanticsPreserved schema right
     hschema hrightValid resolvers variableValues fuel source
-    (operationBoolVarsComplete_coerceVariableValues
-      right variableValues hrightComplete)
+    (coercedOperationBoolVarsComplete_of_complete (operationBoolVarsComplete_applyVariableDefaults
+      right variableValues hrightComplete))
   have hleftNormalizedReady :
       operationArgumentsCoercible schema variableValues
         (completeNormalizeOperation schema left) :=

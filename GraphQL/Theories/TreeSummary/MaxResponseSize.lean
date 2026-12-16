@@ -79,12 +79,16 @@ condition combination before globally collecting response names. -/
 def estimateOperation (schema : Schema) (listSize : Nat) (operation : Operation) : Nat :=
   TreeSummary.ExactCases.summarizeOperation (algebra schema listSize) schema operation
 
-/-- Exact-case estimate after applying operation-variable defaults and supplied values. -/
+/-- Exact-case estimate of a request under its coerced variable values. A request error
+estimates to zero, the size of its null response. -/
 def estimateOperationWithVariables (schema : Schema) (listSize : Nat)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Nat :=
-  TreeSummary.ExactCases.summarizeOperationWithVariables
-    (fun _values => algebra schema listSize) schema variableValues operation
+  match Execution.coerceVariableValues operation variableValues with
+  | none => 0
+  | some coercedVariableValues =>
+      TreeSummary.ExactCases.summarizeOperationWithVariables
+        (fun _values => algebra schema listSize) schema coercedVariableValues operation
 
 end ExactCases
 
@@ -96,13 +100,16 @@ separate contributions. -/
 def estimateOperation (schema : Schema) (listSize : Nat) (operation : Operation) : Nat :=
   TreeSummary.Syntactic.summarizeOperation (algebra schema listSize) schema operation
 
-/-- Fast syntactic estimate after applying operation-variable defaults and supplied
-values. -/
+/-- Fast syntactic estimate of a request under its coerced variable values. A request
+error estimates to zero. -/
 def estimateOperationWithVariables (schema : Schema) (listSize : Nat)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Nat :=
-  TreeSummary.Syntactic.summarizeOperationWithVariables
-    (fun _values => algebra schema listSize) schema variableValues operation
+  match Execution.coerceVariableValues operation variableValues with
+  | none => 0
+  | some coercedVariableValues =>
+      TreeSummary.Syntactic.summarizeOperationWithVariables
+        (fun _values => algebra schema listSize) schema coercedVariableValues operation
 
 end Syntactic
 
@@ -249,16 +256,19 @@ def AnalysisOptimal (schema : Schema) (listSize : Nat) (operation : Operation) :
       schema operation)
     (estimateOperation schema listSize operation)
 
-/-- Variable-aware form of `AnalysisOptimal`. Its witness is
+/-- Variable-aware form of `AnalysisOptimal`: when the request coerces, its estimate is
+the least bound of the outcomes under the coerced values. Its witness is
 `MaxResponseSize.ExactCases.analysisWithVariablesOptimal` in the response-size proof
 module. -/
 def AnalysisWithVariablesOptimal (schema : Schema) (listSize : Nat)
     (variableValues : Execution.VariableValues) (operation : Operation)
     : Prop :=
-  Optimality.BestBound Nat.le Nat.le
-    (TreeSummary.ExactCases.operationOutcomesWithVariables
-      (outcomeSemantics schema listSize) schema variableValues operation)
-    (estimateOperationWithVariables schema listSize variableValues operation)
+  ∀ coercedVariableValues,
+    Execution.coerceVariableValues operation variableValues = some coercedVariableValues
+    -> Optimality.BestBound Nat.le Nat.le
+        (TreeSummary.ExactCases.operationOutcomesWithVariables
+          (outcomeSemantics schema listSize) schema coercedVariableValues operation)
+        (estimateOperationWithVariables schema listSize variableValues operation)
 
 end ExactCases
 

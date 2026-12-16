@@ -194,9 +194,10 @@ operation-specific defaults, while the operation equality relation does not comp
 variable definitions.
 
 The equality relation is indexed by the schema and current parent type. For
-every supplied variable environment, it applies each operation's variable defaults,
-looks up the shared field definition, and requires the resulting coerced argument
-lists to be argument-equivalent. Complete-normal Boolean branches make the comparison
+every supplied variable environment that both operations coerce
+(`Execution.coerceVariableValues`), it takes each operation's coerced values, looks up
+the shared field definition, and requires the resulting coerced argument lists to be
+argument-equivalent. Complete-normal Boolean branches make the comparison
 only in environments satisfying the paired minterms. Consequently, an omitted
 argument and an explicit value equal to its schema default can have the same
 uniqueness result.

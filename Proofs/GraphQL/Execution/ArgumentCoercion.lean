@@ -2724,7 +2724,7 @@ private theorem
       (variableValuesCoercionFuel_eq_of_perm hcontributions)
 
 theorem
-    coerceVariableValues_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
+    applyVariableDefaults_coercionEquivalent_of_variableDefinitionsSyntacticallyEquivalent
     {left right : Operation} {leftValues rightValues : VariableValues}
     (hleftNodup : (left.variableDefinitions.map VariableDefinition.name).Nodup)
     (hrightNodup : (right.variableDefinitions.map VariableDefinition.name).Nodup)
@@ -2733,8 +2733,8 @@ theorem
       : variableDefinitionsSyntacticallyEquivalent left.variableDefinitions
           right.variableDefinitions)
     : variableValuesCoercionEquivalent
-        (coerceVariableValues left leftValues)
-        (coerceVariableValues right rightValues) := by
+        (applyVariableDefaults left leftValues)
+        (applyVariableDefaults right rightValues) := by
   exact variableDefinitionsSyntacticallyEquivalent_foldl_defaults_coercionEquivalent
     hleftNodup hrightNodup hvalues hdefinitions
 
@@ -2943,7 +2943,7 @@ theorem argumentCoercionEquivalent_of_variableValuesCoercionEquivalent
 def operationArgumentCoercionInvariant (schema : Schema) (operation : Operation) : Prop :=
   ∀ variableValues,
     argumentCoercionEquivalent schema variableValues
-      (coerceVariableValues operation variableValues)
+      (applyVariableDefaults operation variableValues)
 
 -- Ground normal-form uniqueness can recover raw argument syntax only when the
 -- resolver boundary does not identify distinct argument lists at the empty variable

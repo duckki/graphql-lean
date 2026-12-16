@@ -103,8 +103,9 @@ theorem rootResponse_nodup (schema : Schema) (resolvers : Resolvers ObjectRef)
   | true => exact unique
   | false => exact (leaf_value_sublist [] _).nodup unique
 
-/-- Basic query execution has no duplicate response paths, including invalid-root and
-counted-error responses; witness: root uniqueness or the singleton null position.
+/-- Basic query execution has no duplicate response paths, including request-error,
+invalid-root, and counted-error responses; witness: root uniqueness or the singleton null
+position.
 -/
 theorem executeQueryWithFuel_nodup (schema : Schema) (resolvers : Resolvers ObjectRef)
     (variables : VariableValues) (operation : GraphQL.Operation) (fuel : Nat)
@@ -113,8 +114,13 @@ theorem executeQueryWithFuel_nodup (schema : Schema) (resolvers : Resolvers Obje
         (GraphQL.Execution.executeQueryWithFuel schema resolvers variables operation fuel
           source).data).Nodup := by
   unfold GraphQL.Execution.executeQueryWithFuel
-  split
-  · exact rootResponse_nodup schema resolvers _ fuel _ source operation.selectionSet containers
-  · simp [ResponsePositions.value]
+  cases GraphQL.Execution.coerceVariableValues operation variables with
+  | none => simp [ResponsePositions.value]
+  | some coercedVariables =>
+      dsimp only
+      split
+      · exact rootResponse_nodup schema resolvers _ fuel _ source operation.selectionSet
+          containers
+      · simp [ResponsePositions.value]
 
 end GraphQL.IncrementalDelivery.Correctness.BasicPositions

@@ -55,9 +55,10 @@ field arguments coerce in that environment.
 That environment must agree with the case on those condition variables; unrelated
 entries in the case do not constrain argument values. It does not claim that arbitrary
 runtime variable values succeed. The shared
-`GraphQL.Theories.ExecutionReadiness.operationArgumentsCoercible` predicate performs the
-recursive, operation-local check: it checks enabled fields under the supplied
-Boolean values and every possible composite child runtime type.
+`GraphQL.Theories.ExecutionReadiness.operationArgumentsCoercible` predicate requires
+variable coercion to report no request error, then performs the recursive,
+operation-local check: it checks enabled fields under the supplied Boolean values
+and every possible composite child runtime type.
 
 Output inhabitance does not imply argument coercibility. For example, the current
 schema rules accept:

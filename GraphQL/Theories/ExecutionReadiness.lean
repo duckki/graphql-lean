@@ -104,6 +104,15 @@ def operationBoolVarsComplete (operation : Operation) (variableValues : Variable
     : Prop :=
   boolVarsComplete (operationBoolVars operation) variableValues
 
+-- Every Boolean variable of the operation resolves to a Boolean in the coerced variable
+-- values. A request error leaves nothing to execute, so it imposes no requirement.
+def coercedOperationBoolVarsComplete (operation : Operation)
+    (variableValues : VariableValues)
+    : Prop :=
+  ∀ coercedValues,
+    coerceVariableValues operation variableValues = some coercedValues
+    -> operationBoolVarsComplete operation coercedValues
+
 -----------------------------------------------------------------------------------------
 -- Boolean variable assignments
 -----------------------------------------------------------------------------------------
@@ -152,12 +161,15 @@ mutual
         ∧ selectionSetArgumentsCoercible schema variableValues parentType rest
 end
 
+-- Request inputs coerce without error: variable coercion reports no request error, and
+-- argument coercion succeeds at every enabled field under the coerced variables.
 def operationArgumentsCoercible (schema : Schema)
     (suppliedValues : VariableValues) (operation : Operation)
     : Prop :=
-  selectionSetArgumentsCoercible schema
-    (coerceVariableValues operation suppliedValues) (operation.rootType schema)
-    operation.selectionSet
+  ∃ coercedValues,
+    coerceVariableValues operation suppliedValues = some coercedValues
+    ∧ selectionSetArgumentsCoercible schema coercedValues (operation.rootType schema)
+        operation.selectionSet
 
 -----------------------------------------------------------------------------------------
 -- Field output type inhabitance
@@ -499,8 +511,6 @@ def fieldsPreserveInterfaceArgumentDefaults (schema : Schema)
 
 -- Both object and interface implementations must preserve interface argument defaults.
 -- Under schema and operation validity, this implies operationCoercibleInPossibleTypes.
--- Proof witness: `GraphQL.ExecutionReadiness.operationCoercibleInPossibleTypes_of_schema`
--- in `Proofs/GraphQL/Theories/ExecutionReadiness/SchemaConstraints.lean`.
 def schemaInterfaceArgumentDefaultsPreserved (schema : Schema) : Prop :=
   ∀ definition,
     definition ∈ schema.types
@@ -521,8 +531,6 @@ def schemaInterfaceArgumentDefaultsPreserved (schema : Schema) : Prop :=
 -- still be declared and used as nullable or list outputs: Empty, [Empty!], and [Empty!]!
 -- are allowed, but singular Empty! is rejected. Non-null scalar and enum outputs are
 -- unaffected. This implies operationCompositeFieldTypesInhabited for every operation.
--- Proof witness: `GraphQL.ExecutionReadiness.operationCompositeFieldTypesInhabited_of_schema`
--- in `Proofs/GraphQL/Theories/ExecutionReadiness/SchemaConstraints.lean`.
 def schemaCompositeFieldTypesInhabited (schema : Schema) : Prop :=
   ∀ definition,
     definition ∈ schema.types
@@ -550,5 +558,127 @@ def SchemaExecutionSound (schema : Schema) : Prop :=
           (executeQuery schema resolvers variableValues operation
             (.object (operation.rootType schema) rootRef)).errors
           = 0
+
+-----------------------------------------------------------------------------------------
+-- Null variables at non-null locations
+-----------------------------------------------------------------------------------------
+
+-- Spec 6.4.1 coerces a variable's value at the input location where the variable
+-- appears. `InputValueVariableUse schema value locationType name useType` says that
+-- coercing `value` at `locationType` reads variable `name` at `useType`.
+inductive InputValueVariableUse (schema : Schema)
+    : InputValue -> TypeRef -> Name -> TypeRef -> Prop where
+  | «variable» (name : Name) (locationType : TypeRef)
+    : InputValueVariableUse schema (.variable name) locationType name locationType
+  | nonNull (value : InputValue) (inner : TypeRef) (name : Name) (useType : TypeRef)
+    (hnotVariable : ∀ variableName, value ≠ .variable variableName)
+    (hinner : InputValueVariableUse schema value inner name useType)
+    : InputValueVariableUse schema value (.nonNull inner) name useType
+  | listItem (items : List InputValue) (inner : TypeRef) (item : InputValue)
+    (name : Name) (useType : TypeRef)
+    (hmem : item ∈ items)
+    (hitem : InputValueVariableUse schema item inner name useType)
+    : InputValueVariableUse schema (.list items) (.list inner) name useType
+  | singletonItem (value : InputValue) (inner : TypeRef) (name : Name) (useType : TypeRef)
+    (hnotList : ∀ items, value ≠ .list items)
+    (hnotVariable : ∀ variableName, value ≠ .variable variableName)
+    (hinner : InputValueVariableUse schema value inner name useType)
+    : InputValueVariableUse schema value (.list inner) name useType
+  | objectField (fields : List (Name × InputValue)) (typeName : Name)
+    (inputObject : InputObjectType) (definition : InputValueDefinition)
+    (fieldValue : InputValue) (name : Name) (useType : TypeRef)
+    (hlookup : schema.lookupInputObject typeName = some inputObject)
+    (hdefinition : definition ∈ inputObject.inputFields)
+    (hfield : lookupInputObjectFieldValue? fields definition.name = some fieldValue)
+    (hvalue : InputValueVariableUse schema fieldValue definition.inputType name useType)
+    : InputValueVariableUse schema (.object fields) (.named typeName) name useType
+
+-- No variable bound to `null` is read at a non-null location of `value`. Spec 5.8.5
+-- admits a nullable variable at a non-null location backed by a default, but spec 6.4.1
+-- still rejects a `null` value there.
+def inputValueNullVariablesAtNullable (schema : Schema) (variableValues : VariableValues)
+    (value : InputValue) (locationType : TypeRef)
+    : Prop :=
+  ∀ name useType,
+    InputValueVariableUse schema value locationType name useType
+    -> lookupVariableValue? variableValues name = some .null
+    -> useType.isNonNull = false
+
+-- Each supplied argument meets the null-variable condition at its declared input type.
+def argumentsNullVariablesAtNullable (schema : Schema) (variableValues : VariableValues)
+    (definitions : List InputValueDefinition) (arguments : List Argument)
+    : Prop :=
+  ∀ definition value,
+    definition ∈ definitions
+    -> Argument.lookupValue? arguments definition.name = some value
+    -> inputValueNullVariablesAtNullable schema variableValues value definition.inputType
+
+-- Every enabled field meets the null-variable condition at its runtime object type,
+-- following the traversal of `selectionSetArgumentsCoercible`.
+mutual
+  def selectionNullVariablesAtNullable (schema : Schema)
+      (variableValues : VariableValues) (parentType : Name)
+      : Selection -> Prop
+    | .field _responseName fieldName arguments directives selectionSet =>
+        selectionDirectivesAllowBool variableValues directives = true
+        -> ∀ definition,
+            schema.lookupField parentType fieldName = some definition
+            -> argumentsNullVariablesAtNullable schema variableValues definition.arguments
+                  arguments
+                ∧ ∀ runtimeType,
+                    schema.typeIncludesObjectBool definition.outputType.namedType
+                        runtimeType
+                      = true
+                    -> selectionSetNullVariablesAtNullable schema variableValues
+                        runtimeType selectionSet
+    | .inlineFragment typeCondition directives selectionSet =>
+        selectionDirectivesAllowBool variableValues directives = true
+        -> (match typeCondition with
+            | none => True
+            | some condition =>
+                schema.typeIncludesObjectBool condition parentType = true)
+        -> selectionSetNullVariablesAtNullable schema variableValues parentType
+            selectionSet
+
+  def selectionSetNullVariablesAtNullable (schema : Schema)
+      (variableValues : VariableValues) (parentType : Name)
+      : List Selection -> Prop
+    | [] => True
+    | selection :: rest =>
+        selectionNullVariablesAtNullable schema variableValues parentType selection
+        ∧ selectionSetNullVariablesAtNullable schema variableValues parentType rest
+end
+
+-----------------------------------------------------------------------------------------
+-- Coerced variable values
+-----------------------------------------------------------------------------------------
+
+-- With a valid operation and valid variable values, a variable bound to `null` read at a
+-- non-null input location of an enabled field always fails argument coercion. Spec 5.8.5
+-- admits a nullable variable there when the variable or the location has a default, and
+-- spec 6.4.1 still rejects `null`; the `null` may be supplied by the request or be the
+-- variable's own default.
+-- Necessity: successful argument coercion reads no such `null`.
+-- Sufficiency: when implementations keep interface argument defaults, no other failure
+-- remains. Without that proposed rule, an argument default on an interface can admit an
+-- omitted argument or an unbound nullable variable that the implementation's argument,
+-- lacking the default, rejects with no `null` involved.
+-- Proof witness: `GraphQL.ExecutionReadiness.coercedVariableArgumentsCoercible_holds`
+-- in `Proofs/GraphQL/Theories/ExecutionReadiness/VariableValues.lean`.
+def CoercedVariableArgumentsCoercible (schema : Schema) (operation : Operation) : Prop :=
+  SchemaWellFormedness.schemaWellFormed schema
+  -> Validation.operationDefinitionValid schema operation
+  -> ∀ variableValues coercedValues,
+      variableValuesValid schema operation variableValues
+      -> coerceVariableValues operation variableValues = some coercedValues
+      -> (selectionSetArgumentsCoercible schema coercedValues (operation.rootType schema)
+              operation.selectionSet
+            -> selectionSetNullVariablesAtNullable schema coercedValues
+                (operation.rootType schema) operation.selectionSet)
+          ∧ (schemaInterfaceArgumentDefaultsPreserved schema
+              -> selectionSetNullVariablesAtNullable schema coercedValues
+                  (operation.rootType schema) operation.selectionSet
+              -> selectionSetArgumentsCoercible schema coercedValues
+                  (operation.rootType schema) operation.selectionSet)
 
 end GraphQL

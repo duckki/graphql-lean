@@ -58,8 +58,9 @@ theorem root_source_entries (schema : Schema) (resolvers : Resolvers ObjectRef)
     List.cons_append] using full
 
 /-- The full incremental source inventory has exactly the ordinary query's positions.
-Witness: typed entry equality survives optional removal of container tags; invalid roots
-are excluded by the zero-error premise, not by a new validity assumption.
+Witness: typed entry equality survives optional removal of container tags; variable request
+errors and invalid roots are excluded by the zero-error premise, not by a new validity
+assumption.
 -/
 theorem queryOutcome_source_equivalent {createWorkQueue : Work → WorkQueue}
     {schema : Schema} {resolvers : Resolvers ObjectRef} {variables : VariableValues}
@@ -74,7 +75,7 @@ theorem queryOutcome_source_equivalent {createWorkQueue : Work → WorkQueue}
     (zero : result.totalErrors = 0) (containers : Bool)
     : let completed :=
         ((executeRootSelectionSetCore schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema)
             source operation.selectionSet).run
           0).1
       let response := selectionSetResultToResponse completed.result
@@ -86,26 +87,34 @@ theorem queryOutcome_source_equivalent {createWorkQueue : Work → WorkQueue}
           (GraphQL.Execution.executeQueryWithFuel schema resolvers variables
             operation.eraseIncrementalDirectives fuel source).data) := by
   have witnessed := queryObservation_workHistory conforms observed
+  have coerces := queryObservation_coerces_of_zero observed zero
   cases applies : rootSourceAppliesBool schema operation source with
   | false =>
-      simp only [applies, Bool.false_eq_true, ↓reduceIte] at witnessed
+      simp only [coerces, applies, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+        at witnessed
       subst result
       simp [ExecutionObservation.totalErrors] at zero
   | true =>
-      simp only [applies, ↓reduceIte] at witnessed
+      simp only [coerces, applies, Bool.and_self, ↓reduceIte] at witnessed
       obtain ⟨data, basic, entries⟩ := root_source_entries schema resolvers
-        (coerceVariableValues operation variables) fuel (operation.rootType schema) source
+        (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
         operation.selectionSet 0 witnessed zero
-      have response : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
-          operation.eraseIncrementalDirectives fuel source = {data := .object data, errors := 0} := by
+      have response
+          : GraphQL.Execution.executeQueryWithFuel schema resolvers variables
+              operation.eraseIncrementalDirectives fuel source
+            = {data := .object data, errors := 0} := by
         have root : GraphQL.Execution.rootSourceAppliesBool schema
             operation.eraseIncrementalDirectives source = true := applies
-        simp only [GraphQL.Execution.executeQueryWithFuel, root, ↓reduceIte,
-          GraphQL.Execution.executeRootSelectionSet]
+        have variablesCoerce : GraphQL.Execution.coerceVariableValues
+            operation.eraseIncrementalDirectives variables
+            = some (applyVariableDefaults operation variables) :=
+          coerceVariableValues_eq_applyVariableDefaults coerces
+        simp only [GraphQL.Execution.executeQueryWithFuel, variablesCoerce, root,
+          ↓reduceIte, GraphQL.Execution.executeRootSelectionSet]
         change GraphQL.Execution.selectionSetResultToResponse
           (GraphQL.Execution.executeCollectedFields schema resolvers
-            (coerceVariableValues operation variables) fuel (operation.rootType schema) source
-            (GraphQL.Execution.collectFields schema (coerceVariableValues operation variables)
+            (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
+            (GraphQL.Execution.collectFields schema (applyVariableDefaults operation variables)
               (operation.rootType schema) source
               (SelectionSet.eraseIncrementalDirectives operation.selectionSet))) = _
         rw [basic]

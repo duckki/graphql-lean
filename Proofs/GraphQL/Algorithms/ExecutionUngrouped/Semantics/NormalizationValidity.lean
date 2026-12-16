@@ -42,7 +42,7 @@ theorem completeNormalizationPreservesUngroupedExecution_of_normalizeOperation
     variableValues depth source hschema hnormalizedValid
     (NormalForm.CompleteNormalization.operationBoolVarsComplete_of_operationDirectiveFree
       (NormalForm.normalizeOperation schema operation)
-      (Execution.coerceVariableValues
+      (Execution.applyVariableDefaults
         (NormalForm.normalizeOperation schema operation) variableValues)
       hnormalizedFree)
   exact executeQueryWithFuel_normalizeOperation_eq_spec schema operation
@@ -79,11 +79,11 @@ theorem normalizeThenCompleteUngroupedExecution_semanticsPreserved
   have hcomplete :
       operationBoolVarsComplete
         (NormalForm.normalizeOperation schema operation)
-        (Execution.coerceVariableValues
+        (Execution.applyVariableDefaults
           (NormalForm.normalizeOperation schema operation) variableValues) :=
     NormalForm.CompleteNormalization.operationBoolVarsComplete_of_operationDirectiveFree
       (NormalForm.normalizeOperation schema operation)
-      (Execution.coerceVariableValues
+      (Execution.applyVariableDefaults
         (NormalForm.normalizeOperation schema operation) variableValues)
       hnormalizedFree
   have hcompleteUngrouped :

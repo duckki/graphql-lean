@@ -11,10 +11,10 @@ The main model's explicit skips include:
 - mutation,
 - subscription,
 - custom directives beyond modeled `@skip` and `@include`,
-- coercion, assuming values are already coerced and type-conformant,
+- per-type input coercion, assuming values are already coerced and type-conformant,
 - schema introspection beyond `__typename`,
-- request errors, detailed execution error maps, response `extensions`, error
-  paths, and error locations,
+- request errors other than missing or `null` non-null variables, detailed execution
+  error maps, response `extensions`, error paths, and error locations,
 - response-shape analysis,
 - minimization,
 - federation.
@@ -26,8 +26,12 @@ The main model's explicit skips include:
 `GraphQL.Execution` is the spec-facing model. Runtime objects use opaque resolver-owned
 references. Operation equivalence quantifies over resolver environments, variable values,
 explicit fuel, and source values. Responses contain data and a natural-number execution
-error count; `Execution.Result` models non-null bubbling. Input preparation materializes
-missing defaults but assumes supplied values are already coerced and type-conformant.
+error count; `Execution.Result` models non-null bubbling. Variable coercion reports a
+missing or `null` non-null variable as a request error, with null data and one counted
+error, and materializes missing defaults. Supplied values are not checked against their
+types; theorems that need this assume `Execution.variableValuesValid` alongside operation
+validity. Public statements name coerced values through `coerceVariableValues`, not the
+internal defaulting step.
 
 ### Incremental delivery
 
@@ -102,8 +106,8 @@ notices require open IDs. Keep these boundaries distinct in proofs and documenta
 `queryObservation` observes the actual `executeQueryWithFuel` result; `queryOutcome`
 requires a complete observation. Correctness separately assumes
 `queryWorkQueueConforms` for the same constructor and the nonempty work submitted by that
-query. Observations alone do not imply conformance. Invalid roots and ordinary responses
-impose no law on an unused queue constructor.
+query. Observations alone do not imply conformance. Variable request errors, invalid
+roots, and ordinary responses impose no law on an unused queue constructor.
 
 The reference implementation's `State.initialize` constructs concrete state;
 `createWorkQueueForSchedule work schedule` projects its replay to Execution.WorkQueue.

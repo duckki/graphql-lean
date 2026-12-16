@@ -145,7 +145,7 @@ be read as claiming the omitted spec features are implemented.
 
 | Definition / spec counterpart | Steps to compare and retained projection |
 | --- | --- |
-| `coerceVariableValues` / CoerceVariableValues | Materialize missing defaults; supplied values are already coerced. Full request validation/coercion is excluded. |
+| `coerceVariableValues` / CoerceVariableValues | Report a missing or `null` non-null variable as a request error, then materialize missing defaults; supplied values are already coerced. Per-type input coercion and other request errors are excluded. |
 | `collectFields` / CollectFields | Iterate selections, collect each selection, merge response-name groups, append new defer usages. The per-selection body is `collectSelection`; named fragments and visitedFragments are excluded. |
 | `collectSubfields` / CollectSubfields | For every grouped field, collect its child selection set under its defer usage, then merge fields and new usages. Collecting an empty set has the same effect as skipping it. |
 | `getFilteredDeferUsageSet` / GetFilteredDeferUsageSet | An immediate occurrence clears the set; otherwise deduplicate usages and remove those dominated by an ancestor. Stored ancestor lists replace the parent-pointer loop. |
@@ -159,7 +159,7 @@ be read as claiming the omitted spec features are implemented.
 | `completeValue` / CompleteValue | Fuel-bounded non-null/null/list/leaf/composite cases. Composite completion explicitly calls CollectSubfields, BuildExecutionPlan, then ExecuteExecutionPlan. Leaf coercion/runtime type resolution retain the shared model's projections. List dispatch includes the separately named stream extension below. |
 | `completeListValue` / CompleteListValue | Complete each item at its indexed path and accumulate values/work. An explicit index carries the loop counter, normally starting at zero. This algorithm itself does not initiate streaming. |
 | `executeRootSelectionSet` / ExecuteRootSelectionSet | The model-only core performs CollectFields, BuildExecutionPlan, ExecuteExecutionPlan. The root then extracts data/errors, checks for work, calls YieldIncrementalResults, and batches the subsequent stream. The ordinary/incremental branch is inline. |
-| `executeQuery` / ExecuteQuery | Query-only entry point calling root execution. The explicit-fuel variant also materializes variable defaults and checks root-source applicability, inherited model entry-point conventions. Default-fuel calculation and arbitrary-invalid-root errors are not spec steps. |
+| `executeQuery` / ExecuteQuery | Query-only entry point calling root execution. The explicit-fuel variant also coerces variables, returning the counted error response for a request error, and checks root-source applicability, inherited model entry-point conventions. Default-fuel calculation and arbitrary-invalid-root errors are not spec steps. |
 | `yieldIncrementalResults` / YieldIncrementalResults | Call the supplied CreateWorkQueue function, use initializeIncrementalResponse for the initial envelope and IDs, return that result plus the resumable work-event mapper. Waiting for initialization is abstracted; no future batch is selected or consumed. |
 | `mapIncrementalWorkEventsToResponseEvent` / MapIncrementalWorkEventsToResponseEvent | Install a lazy mapper over admitted batches, threading the ID map when an observation is accepted; the seven-case per-batch loop is factored as mapWorkEventBatch. Initial and later notices share IDs despite the draft's allocation-scope ambiguity. |
 | `ensureID` / EnsureID | Reuse the node ID or allocate the next decimal string and increment the supply. |
@@ -316,8 +316,8 @@ allocates wire IDs and constructs entries.
 | `TerminationMatchesWork` | Finished histories are exactly admitted terminal work runs. |
 
 `queryWorkQueueConforms` requires this contract only for nonempty work actually submitted
-by the query. Ordinary responses and invalid roots impose no law on their unused queue
-constructor.
+by the query. Variable request errors, ordinary responses, and invalid roots impose no
+law on their unused queue constructor.
 
 ### Work accounting
 
@@ -372,8 +372,8 @@ specified queue constructor; it contains no work extraction or conformance assum
 require `queryWorkQueueConforms createWorkQueue ...`, local to the nonempty work this
 query actually submits. The predicate derives work from execution internally and checks
 the queue returned by `createWorkQueue`; it needs no separate concrete-queue predicate.
-Conformance of an unrelated queue is not enough. Invalid roots and ordinary responses
-impose no queue law. The existence statement supplies both a conforming queue constructor
+Conformance of an unrelated queue is not enough. Variable request errors, invalid roots,
+and ordinary responses impose no queue law. The existence statement supplies both a conforming queue constructor
 and a complete outcome. There is no canonical query trace or executable schedule
 enumerator.
 

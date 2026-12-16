@@ -61,17 +61,18 @@ theorem ResponsePositionsDeliveredOrFailed_of_fields (schema : Schema)
           (source : ResolverValue ObjectRef) containers,
           operation.incrementalArgumentsValid variables
           → ResponseFieldCoverage containers schema resolvers
-              (coerceVariableValues operation variables) fuel (operation.rootType schema)
+              (applyVariableDefaults operation variables) fuel (operation.rootType schema)
               source)
     : ResponsePositionsDeliveredOrFailed schema operation := by
   apply ResponsePositionsDeliveredOrFailed_of_nonbubblingComparison
     schema operation
   intro ObjectRef resolvers variables fuel source data errors
   dsimp only
-  intro valid _ _ success containers
+  intro valid coerces _ _ success containers
   exact executeRoot_preparedCovers_of_fields containers schema resolvers
-    (coerceVariableValues operation variables) fuel (operation.rootType schema) source
-    operation.selectionSet valid (fieldsCovered resolvers variables fuel source containers valid)
+    (applyVariableDefaults operation variables) fuel (operation.rootType schema) source
+    operation.selectionSet (valid.prepared coerces)
+    (fieldsCovered resolvers variables fuel source containers valid)
     0 data errors success
 
 end GraphQL.IncrementalDelivery.Correctness

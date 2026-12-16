@@ -161,13 +161,13 @@ theorem completeNormalizeOperation_uniqueUpToReordering
     have hleftExecution :=
       completeNormalizationSemanticsPreserved schema left hschema hleftValid
         resolvers variableValues fuel source
-        (operationBoolVarsComplete_coerceVariableValues
-          left variableValues hleftComplete)
+        (coercedOperationBoolVarsComplete_of_complete (operationBoolVarsComplete_applyVariableDefaults
+          left variableValues hleftComplete))
     have hrightExecution :=
       completeNormalizationSemanticsPreserved schema right hschema hrightValid
         resolvers variableValues fuel source
-        (operationBoolVarsComplete_coerceVariableValues
-          right variableValues hrightComplete)
+        (coercedOperationBoolVarsComplete_of_complete (operationBoolVarsComplete_applyVariableDefaults
+          right variableValues hrightComplete))
     rw [← hleftExecution, ← hrightExecution]
     exact hsem resolvers variableValues fuel source hleftComplete hleftReady
       hrightReady

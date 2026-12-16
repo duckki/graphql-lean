@@ -216,34 +216,38 @@ theorem executeQueryAnnotatedWithFuel_toResponse
       = GraphQL.Execution.executeQueryWithFuel schema resolvers variableValues operation
           fuel source := by
   simp only [executeQueryAnnotatedWithFuel, GraphQL.Execution.executeQueryWithFuel]
-  let coercedVariableValues := coerceVariableValues operation variableValues
-  let groups :=
-    collectFields schema coercedVariableValues (operation.rootType schema) source
-      operation.selectionSet
-  have hresponse :=
-    executeQueryAnnotatedCollectedFields_toResponse schema resolvers
-      coercedVariableValues fuel (operation.rootType schema) source groups
-  cases hroot : rootSourceAppliesBool schema operation source with
-  | false =>
+  cases coerceVariableValues operation variableValues with
+  | none =>
       simp [AnnotatedResponse.toResponse, AnnotatedResponseValue.toResponseValue]
-  | true =>
-      simp only [ite_true]
-      cases hannotated
-            : executeQueryAnnotatedCollectedFields schema resolvers
-                coercedVariableValues fuel (operation.rootType schema) source groups with
-      | error errors =>
-          rw [hannotated] at hresponse
-          simp [annotatedResponseFieldsResultToResponse] at hresponse
-          simp [Execution.executeRootSelectionSet, groups,
-            coercedVariableValues, ← hresponse, AnnotatedResponse.toResponse,
-            AnnotatedResponseValue.toResponseValue, selectionSetResultToResponse]
-      | ok completed =>
-          rcases completed with ⟨fields, errors⟩
-          rw [hannotated] at hresponse
-          simp [annotatedResponseFieldsResultToResponse] at hresponse
-          simp [Execution.executeRootSelectionSet, groups,
-            coercedVariableValues, ← hresponse, AnnotatedResponse.toResponse,
-            AnnotatedResponseValue.toResponseValue, selectionSetResultToResponse]
+  | some coercedVariableValues =>
+      let groups :=
+        collectFields schema coercedVariableValues (operation.rootType schema) source
+          operation.selectionSet
+      have hresponse :=
+        executeQueryAnnotatedCollectedFields_toResponse schema resolvers
+          coercedVariableValues fuel (operation.rootType schema) source groups
+      cases hroot : rootSourceAppliesBool schema operation source with
+      | false =>
+          simp [AnnotatedResponse.toResponse, AnnotatedResponseValue.toResponseValue]
+      | true =>
+          simp only [ite_true]
+          cases hannotated
+                : executeQueryAnnotatedCollectedFields schema resolvers
+                    coercedVariableValues fuel (operation.rootType schema) source
+                    groups with
+          | error errors =>
+              rw [hannotated] at hresponse
+              simp [annotatedResponseFieldsResultToResponse] at hresponse
+              simp [Execution.executeRootSelectionSet, groups,
+                ← hresponse, AnnotatedResponse.toResponse,
+                AnnotatedResponseValue.toResponseValue, selectionSetResultToResponse]
+          | ok completed =>
+              rcases completed with ⟨fields, errors⟩
+              rw [hannotated] at hresponse
+              simp [annotatedResponseFieldsResultToResponse] at hresponse
+              simp [Execution.executeRootSelectionSet, groups,
+                ← hresponse, AnnotatedResponse.toResponse,
+                AnnotatedResponseValue.toResponseValue, selectionSetResultToResponse]
 
 theorem executeQueryAnnotated_toResponse
     (schema : Schema) (resolvers : Resolvers ObjectRef)

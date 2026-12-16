@@ -15,6 +15,7 @@ export GraphQL (
   directivesBooleanVariables selectionBooleanVariables
   selectionSetBooleanVariables boolVariableMem dedupBoolVars
   operationBoolVars boolVarsComplete operationBoolVarsComplete
+  coercedOperationBoolVarsComplete
 )
 
 -----------------------------------------------------------------------------------------
@@ -694,17 +695,19 @@ mutual
 end
 
 -- Operation syntactic equality (`≡`) up to reordering.
--- Operation defaults are applied separately before field arguments are coerced against
--- the shared schema.
+-- Each operation coerces the supplied variables separately before field arguments are
+-- coerced against the shared schema.
 def operationsEqualUpToReorderingWithCoercion (schema : Schema) (left right : Operation)
     : Prop :=
   left.operationType = right.operationType
-  ∧ ∀ variableValues,
-      operationArgumentsCoercible schema variableValues left
-      -> operationArgumentsCoercible schema variableValues right
-      -> SelectionSetEqualUpToReorderingWithCoercion schema
-          (Execution.coerceVariableValues left variableValues)
-          (Execution.coerceVariableValues right variableValues)
+  ∧ ∀ variableValues leftValues rightValues,
+      Execution.coerceVariableValues left variableValues = some leftValues
+      -> Execution.coerceVariableValues right variableValues = some rightValues
+      -> selectionSetArgumentsCoercible schema leftValues (left.rootType schema)
+          left.selectionSet
+      -> selectionSetArgumentsCoercible schema rightValues (right.rootType schema)
+          right.selectionSet
+      -> SelectionSetEqualUpToReorderingWithCoercion schema leftValues rightValues
           (left.rootType schema) left.selectionSet right.selectionSet
 
 -- States: Two syntactically equal normal operations are semantically equivalent.
@@ -1010,8 +1013,7 @@ def completeNormalizationSemanticsPreserved (schema : Schema) (operation : Opera
   -> Validation.operationDefinitionValid schema operation
   -> ∀ {ObjectRef : Type} (resolvers : Execution.Resolvers ObjectRef)
         variableValues fuel (source : Execution.ResolverValue ObjectRef),
-      operationBoolVarsComplete operation
-        (Execution.coerceVariableValues operation variableValues)
+      coercedOperationBoolVarsComplete operation variableValues
       -> Execution.executeQueryWithFuel schema resolvers variableValues operation
             fuel source
           = Execution.executeQueryWithFuel schema resolvers variableValues
@@ -1267,19 +1269,19 @@ def CompleteNormalSelectionEqualUpToReorderingWithCoercion
     ∧ completeNormalBooleanStem leftCase left leftBody
     ∧ completeNormalBooleanStem rightCase right rightBody
     ∧ completeNormalBoolCasesEquivalent leftCase rightCase
-    ∧ ∀ variableValues,
-        operationArgumentsCoercible schema variableValues leftOperation
-        -> operationArgumentsCoercible schema variableValues rightOperation
+    ∧ ∀ variableValues leftValues rightValues,
+        Execution.coerceVariableValues leftOperation variableValues = some leftValues
+        -> Execution.coerceVariableValues rightOperation variableValues = some rightValues
+        -> selectionSetArgumentsCoercible schema leftValues
+            (leftOperation.rootType schema) leftOperation.selectionSet
+        -> selectionSetArgumentsCoercible schema rightValues
+            (rightOperation.rootType schema) rightOperation.selectionSet
         -> boolVarsComplete leftVariables variableValues
-        -> CompleteNormalization.variableValuesAgreeWithCase
-            (Execution.coerceVariableValues leftOperation variableValues)
-            leftCase leftVariables
-        -> CompleteNormalization.variableValuesAgreeWithCase
-            (Execution.coerceVariableValues rightOperation variableValues)
-            rightCase rightVariables
-        -> SelectionSetEqualUpToReorderingWithCoercion schema
-            (Execution.coerceVariableValues leftOperation variableValues)
-            (Execution.coerceVariableValues rightOperation variableValues)
+        -> CompleteNormalization.variableValuesAgreeWithCase leftValues leftCase
+            leftVariables
+        -> CompleteNormalization.variableValuesAgreeWithCase rightValues rightCase
+            rightVariables
+        -> SelectionSetEqualUpToReorderingWithCoercion schema leftValues rightValues
             parentType leftBody rightBody
 
 def CompleteNormalSelectionSetEqualUpToReorderingWithCoercion
@@ -1306,12 +1308,14 @@ def completeNormalOperationsEqualUpToReorderingWithCoercion
   ∧ operationBoolVarsEquivalent left right
   ∧ match operationBoolVars left with
     | [] =>
-        ∀ variableValues,
-          operationArgumentsCoercible schema variableValues left
-          -> operationArgumentsCoercible schema variableValues right
-          -> SelectionSetEqualUpToReorderingWithCoercion schema
-              (Execution.coerceVariableValues left variableValues)
-              (Execution.coerceVariableValues right variableValues)
+        ∀ variableValues leftValues rightValues,
+          Execution.coerceVariableValues left variableValues = some leftValues
+          -> Execution.coerceVariableValues right variableValues = some rightValues
+          -> selectionSetArgumentsCoercible schema leftValues (left.rootType schema)
+              left.selectionSet
+          -> selectionSetArgumentsCoercible schema rightValues (right.rootType schema)
+              right.selectionSet
+          -> SelectionSetEqualUpToReorderingWithCoercion schema leftValues rightValues
               (left.rootType schema) left.selectionSet right.selectionSet
     | _ :: _ =>
         CompleteNormalSelectionSetEqualUpToReorderingWithCoercion

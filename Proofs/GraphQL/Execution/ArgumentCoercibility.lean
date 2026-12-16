@@ -150,4 +150,92 @@ theorem coerceArgumentValues_success_of_valid
       hdefinitions.1 hmem] at hmissing
     cases hmissing
 
+-- Unbound variables may also reach arguments validated at an interface location. An
+-- undefined value falls back to the implementation's own default; spec 5.8.5 guarantees
+-- one at the interface for a non-null argument, and preserved defaults carry it over.
+-- Bound variables may be `null` where the implementation's argument types read them at
+-- nullable locations.
+theorem coerceArgumentValues_success_of_implementation_of_omitted
+    {schema : Schema} (hschema : SchemaWellFormedness.schemaWellFormed schema)
+    {variables : List VariableDefinition} {values : VariableValues}
+    (hvalues : variablesHaveValuesOrOmitted schema variables values)
+    {expected definitions : List InputValueDefinition} {arguments : List Argument}
+    (hdefinitions
+      : SchemaWellFormedness.inputValueDefinitionsWellFormed schema definitions)
+    (himplements : SchemaWellFormedness.argumentDefinitionsImplement definitions expected)
+    (hpreserved : argumentDefaultsPreserved definitions expected)
+    (harguments : Validation.argumentsValid schema expected variables arguments)
+    (hdefaults : omittedNonNullArgumentsHaveDefaults definitions arguments)
+    (hnulls : argumentsNullVariablesAtNullable schema values definitions arguments)
+    : (coerceArgumentValues schema values definitions arguments).isSuccess = true := by
+  apply coerceArgumentValues_success_of_entries
+  intro definition hdefinition
+  have hlookupDef := SchemaWellFormedness.inputValueDefinitions_lookupArgument_of_mem
+    hdefinitions.1 hdefinition
+  have hdefaultCoerces
+      : ∀ defaultValue,
+          definition.defaultValue = some defaultValue
+          -> ∃ coerced,
+              coerceInputValue schema values definition.inputType
+                defaultValue.toInputValue
+              = .success coerced := by
+    intro defaultValue hdefault
+    have hvalid := (hdefinitions.2 definition hdefinition).2
+    rw [hdefault] at hvalid
+    have hliteral := Validation.constInputValue_valid_toInputValue schema variables none
+      hvalid
+    rcases coerceInputValue_succeedsOrOmits_of_valid hschema hvalues hliteral
+        (declaredNullVariablesAtNullable.toInputValue defaultValue
+          definition.inputType) with
+      hsuccess | ⟨_, ⟨name, hname, _⟩, _⟩
+    · exact hsuccess
+    · exact absurd hname (Validation.toInputValue_ne_variable defaultValue name)
+  cases hlookup : Argument.lookupValue? arguments definition.name with
+  | some value =>
+      obtain ⟨argument, hmem, hname, hvalue⟩ := lookupArgumentValue_mem hlookup
+      obtain ⟨source, hsource, hvalid⟩ := harguments.2.1 argument hmem
+      have hsourceMem : source ∈ expected := List.mem_of_find?_eq_some hsource
+      have hsourceName : source.name = argument.name := by
+        simpa using List.find?_some hsource
+      obtain ⟨target, htarget, htype⟩ := himplements.1 source hsourceMem
+      rw [hsourceName, hname, hlookupDef] at htarget
+      cases Option.some.inj htarget
+      rw [hvalue, ← htype] at hvalid
+      rcases coerceInputValue_succeedsOrOmits_of_valid hschema hvalues hvalid
+          (declaredNullVariablesAtNullable.of_inputValue
+            (hnulls definition value hdefinition hlookup)) with
+        ⟨coerced, hcoerced⟩ | ⟨hundefined, _, hdefaultNonNull⟩
+      · simp [coerceArgumentValue, hlookup, hcoerced]
+      · cases hdefault : definition.defaultValue with
+        | some defaultValue =>
+            obtain ⟨coerced, hcoerced⟩ := hdefaultCoerces defaultValue hdefault
+            simp [coerceArgumentValue, coerceArgumentDefault, hlookup, hundefined,
+              hdefault, hcoerced]
+        | none =>
+            have hnullable : definition.inputType.isNonNull = false := by
+              cases hnonNull : definition.inputType.isNonNull with
+              | false => rfl
+              | true =>
+                  obtain ⟨sourceDefault, hsourceDefault, _⟩ := hdefaultNonNull hnonNull
+                  obtain ⟨implementation, himplementation, himplementationDefault⟩ :=
+                    hpreserved source hsourceMem (by simp [hsourceDefault])
+                  rw [hsourceName, hname, hlookupDef] at himplementation
+                  cases Option.some.inj himplementation
+                  simp [hdefault] at himplementationDefault
+            simp [coerceArgumentValue, coerceArgumentDefault, hlookup, hundefined,
+              hdefault, hnullable]
+  | none =>
+      cases hdefault : definition.defaultValue with
+      | some defaultValue =>
+          obtain ⟨coerced, hcoerced⟩ := hdefaultCoerces defaultValue hdefault
+          simp [coerceArgumentValue, coerceArgumentDefault, hlookup, hdefault, hcoerced]
+      | none =>
+          have hnullable : definition.inputType.isNonNull = false := by
+            cases hnonNull : definition.inputType.isNonNull with
+            | false => rfl
+            | true =>
+                have h := hdefaults definition hdefinition hnonNull hlookup
+                simp [hdefault] at h
+          simp [coerceArgumentValue, coerceArgumentDefault, hlookup, hdefault, hnullable]
+
 end GraphQL.Execution
