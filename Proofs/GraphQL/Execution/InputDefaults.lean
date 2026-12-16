@@ -361,7 +361,8 @@ theorem coerceConstInputValueBounded_success_of_no_default_cycle
               (Validation.toInputValue_ne_null
                 hnotNull) (Validation.toInputValue_ne_variable value)
               (Validation.toInputValue_ne_list hnotList), hcoerced]
-      | namedNonInputObject value name _ hnotObject hnotNull hlookup =>
+      | namedLeaf value name _ hnotObject hnotNull haccepts =>
+          have hlookup := Schema.leafTypeAcceptsConstInputValue_lookupInputObject haccepts
           refine ⟨value, ?_⟩
           have hconverted := ofInputValue_toInputValue value
           cases value <;> simp_all [ConstInputValue.toInputValue, coerceInputValueBounded]

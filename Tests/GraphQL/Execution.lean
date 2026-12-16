@@ -444,13 +444,13 @@ theorem variableValuesValidAcceptsSuppliedBoolean
   · exact booleanInput
   · intro h
     cases h
-  · apply Schema.ConstInputValueIsCorrectType.namedNonInputObject
+  · apply Schema.ConstInputValueIsCorrectType.namedLeaf
     · exact booleanInput
     · intro fields h
       cases h
     · intro h
       cases h
-    · rfl
+    · exact trivial
 
 -- A missing required variable is not supplied.
 theorem variableValuesValidRejectsMissingNonNull

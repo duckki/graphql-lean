@@ -43,9 +43,12 @@ unions. Its implicit `String!` definition makes the ordinary validation rules
 reject arguments and child selections. Aliases, directives, field merging, and
 normalization use the same field machinery as other selections.
 
+Literals at built-in scalars and enums must be accepted by
+[`Schema.leafTypeAcceptsConstInputValue`](schema.md#representation): `first: "ten"` is
+not a valid `Int` argument, and an enum argument takes only its own values.
 Custom-scalar arguments accept opaque constant payloads, including object values.
-Variables can supply the entire payload. Scalar-specific acceptance is assumed;
-variables nested inside opaque literal payloads are not modeled.
+Variables can supply the entire payload. Variables nested inside opaque literal
+payloads are not modeled.
 
 ## Field merging
 

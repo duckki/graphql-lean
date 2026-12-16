@@ -396,8 +396,8 @@ theorem valueIsCorrectTypeAtLocation_variable_defined
     (fun _value _inner _locationDefault _hinput _hnotList _hnotObject _hnotNull
         _hnotVariable _hitem ih hvariable => ih hvariable)
     (fun _value _typeName _locationDefault _hinput _hnotObject _hnotNull
-        _hnotVariable hconst _hlookup hvariable => by
-      rcases hconst with ⟨constValue, rfl⟩
+        _hnotVariable hconst hvariable => by
+      rcases hconst with ⟨constValue, rfl, _⟩
       rw [constInputValue_toInputValue_variables_empty] at hvariable
       cases hvariable)
     (fun definitions fields _hnodup hknown _htyped _hrequiredPresent

@@ -59,7 +59,8 @@ depend on the supplied values:
 
 - `variableValuesConform`: each supplied value for a declared variable has the
   variable's type. This is the per-type branch of 6.1.2 that execution does not run.
-  It rules out a supplied `null` for a non-null variable.
+  It rules out a supplied `null` for a non-null variable, and checks built-in scalars
+  and enums with the same literal rules as validation.
 - `requiredVariablesSupplied`: each non-null variable without an operation default has
   a supplied value.
 - `variableValuesValid`: both of the above. Successful coercion follows:
@@ -81,9 +82,10 @@ Schema default and cycle requirements are described in
 
 Custom-scalar payloads pass through as opaque constant values, including objects
 and lists. Argument preparation preserves their contents without applying
-input-object field checks or defaults inside the payload. Scalar-specific value
-coercion remains an assumption. Missing arguments, defaults, nullability, and list
-wrappers still use the ordinary input-preparation rules.
+input-object field checks or defaults inside the payload. Custom-scalar coercion
+remains an assumption, and execution does not convert built-in scalar values.
+Missing arguments, defaults, nullability, and list wrappers still use the
+ordinary input-preparation rules.
 
 Defaulting happens before directive evaluation. The `if` argument of `@skip`
 and `@include` has type `Boolean!`, but spec 5.8.5 permits a nullable Boolean

@@ -247,8 +247,8 @@ def isNull : InputValue -> Bool
 end InputValue
 
 -- Spec 2.10 `Value Const`: default values must be constant and therefore exclude
--- variables. Coercion and literal scalar semantics remain out of scope; structural
--- default conformance is checked by schema well-formedness.
+-- variables. Execution-time coercion remains out of scope; default conformance, including
+-- literal acceptance at built-in scalars and enums, is checked by schema well-formedness.
 inductive ConstInputValue where
   | null
   | int (value : Int)
@@ -366,6 +366,22 @@ def name : BuiltinScalar -> Name
   | .string => "String"
   | .boolean => "Boolean"
   | .id => "ID"
+
+-- Spec 3.5.1-3.5.5 input coercion of a literal: `Int` accepts a signed 32-bit integer,
+-- `Float` an integer or a float, `String` a string, `Boolean` a boolean, and `ID` a
+-- string or an integer. Float literals are kept as source text, so their magnitude is
+-- not checked.
+def acceptsConstInputValue : BuiltinScalar -> ConstInputValue -> Prop
+  | .int, .int value => -2147483648 ≤ value ∧ value ≤ 2147483647
+  | .float, .int _ | .float, .float _ => True
+  | .string, .string _ => True
+  | .boolean, .boolean _ => True
+  | .id, .string _ | .id, .int _ => True
+  | _, _ => False
+
+instance (scalar : BuiltinScalar) (value : ConstInputValue)
+    : Decidable (scalar.acceptsConstInputValue value) := by
+  cases scalar <;> cases value <;> unfold acceptsConstInputValue <;> infer_instance
 
 end BuiltinScalar
 
@@ -767,10 +783,28 @@ def getConstInputObjectField? (fields : List (Name × ConstInputValue)) (name : 
   | (fieldName, value) :: rest =>
       if fieldName = name then some value else getConstInputObjectField? rest name
 
+-- Spec 3.5 / 3.9 input coercion of a literal at a named leaf type: a built-in scalar
+-- follows `BuiltinScalar.acceptsConstInputValue`, an enum accepts one of its own values
+-- written as an enum literal, and a custom scalar accepts any payload. Input objects and
+-- output types accept nothing here.
+def leafTypeAcceptsConstInputValue (schema : Schema) (typeName : Name)
+    (value : ConstInputValue)
+    : Prop :=
+  match schema.lookupType typeName, value with
+  | some (.builtinScalar scalar), value => scalar.acceptsConstInputValue value
+  | some (.enum enumType), .enum name => name ∈ enumType.values
+  | some (.customScalar _), _ => True
+  | _, _ => False
+
+instance (schema : Schema) (typeName : Name) (value : ConstInputValue)
+    : Decidable (schema.leafTypeAcceptsConstInputValue typeName value) := by
+  unfold leafTypeAcceptsConstInputValue
+  split <;> infer_instance
+
 mutual
   -- Spec 3.6.1 / 3.10 default-value validity: constants are checked against input
-  -- object definitions recursively. Custom-scalar payloads stay opaque, while scalar
-  -- coercion details remain out of scope.
+  -- object definitions recursively, and against the literal input coercion of built-in
+  -- scalars and enums at named leaf types. Custom-scalar payloads stay opaque.
   inductive ConstInputValueIsCorrectType (schema : Schema)
       : ConstInputValue -> TypeRef -> Prop where
     | nullNamed (typeName : Name) (hinput : (TypeRef.named typeName).isInputType schema)
@@ -812,11 +846,11 @@ mutual
       (hnotNull : value ≠ ConstInputValue.null)
       (hitem : ConstInputValueIsCorrectType schema value inner)
       : ConstInputValueIsCorrectType schema value (TypeRef.list inner)
-    | namedNonInputObject (value : ConstInputValue) (typeName : Name)
+    | namedLeaf (value : ConstInputValue) (typeName : Name)
       (hinput : (TypeRef.named typeName).isInputType schema)
       (hnotObject : ∀ fields, value ≠ ConstInputValue.object fields)
       (hnotNull : value ≠ ConstInputValue.null)
-      (hlookup : schema.lookupInputObject typeName = none)
+      (haccepts : schema.leafTypeAcceptsConstInputValue typeName value)
       : ConstInputValueIsCorrectType schema value (TypeRef.named typeName)
 
   -- Spec 3.6.1 / 3.10 default-value validity through 5.6.2-5.6.4 input object rules:

@@ -166,8 +166,8 @@ At the field-definition boundary, StaticCost applies the same schema-directed
 substituted, omitted or undefined values activate argument and nested input-field
 defaults, and explicit `null` remains present and suppresses those defaults. Weighted
 arguments and list sizing then fold the resulting finite values structurally, including
-through lists and recursive input-object types. Supplied scalar values are still assumed
-already coerced and type-conformant, as in the execution model.
+through lists and recursive input-object types. As in the execution model, supplied
+variable values are used as given, without per-type coercion.
 
 For example, IBM's `users(max: 5) { age }` example assigns `age` field weight 2. Static
 analysis reports `fieldCost = 1 + 5 * 2 = 11`; if execution returns three users, query

@@ -36,7 +36,7 @@ private theorem intLiteralValid
     : Validation.ValueIsCorrectTypeAtLocation schema [] (.int 1) nestedType none := by
   have hbase : Validation.ValueIsCorrectTypeAtLocation schema []
       (.int 1) (.named "Int") none := by
-    refine .namedNonInputObject _ _ _ inputInt ?_ ?_ ?_ ⟨.int 1, rfl⟩ rfl
+    refine .namedLeaf _ _ _ inputInt ?_ ?_ ?_ ⟨.int 1, rfl, by decide⟩
     all_goals simp
   have hwrap (inner : TypeRef) (hinput : inner.isInputType schema)
       (h : Validation.ValueIsCorrectTypeAtLocation schema [] (.int 1) inner none) :

@@ -79,10 +79,10 @@ private theorem integerDefault_valid
     ⟨.builtinScalar .int, rfl, trivial⟩
   exact .nonNull _ _ hinput
     (by simp)
-    (.namedNonInputObject _ _ hinput
+    (.namedLeaf _ _ hinput
       (by intro fields; simp)
       (by simp)
-      rfl)
+      (by decide))
 
 private theorem stringShape
     : FieldMerge.sameTypeShape schema (.named "String") (.named "String") :=

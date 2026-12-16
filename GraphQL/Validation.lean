@@ -84,9 +84,10 @@ def variableUsageAllowed (schema : Schema)
 
 mutual
   -- Spec 5.6.1 Values of Correct Type, 5.6.2-5.6.4 input object rules, 5.8.3
-  -- variable definition lookup, and 5.8.5 variable usage compatibility. Literal coercion
-  -- remains deliberately shallow. Input-object structure is checked recursively;
-  -- custom-scalar payloads are opaque constants.
+  -- variable definition lookup, and 5.8.5 variable usage compatibility. Input-object
+  -- structure is checked recursively; a literal at a named leaf type must be accepted by
+  -- `Schema.leafTypeAcceptsConstInputValue`, so custom-scalar payloads are opaque
+  -- constants.
   inductive ValueIsCorrectTypeAtLocation (schema : Schema)
       (variableDefinitions : List VariableDefinition)
       : InputValue -> TypeRef -> Option ConstInputValue -> Prop where
@@ -164,14 +165,16 @@ mutual
       (hitem : ValueIsCorrectTypeAtLocation schema variableDefinitions value inner none)
       : ValueIsCorrectTypeAtLocation schema variableDefinitions
           value (TypeRef.list inner) locationDefault
-    | namedNonInputObject (value : InputValue) (typeName : Name)
+    | namedLeaf (value : InputValue) (typeName : Name)
       (locationDefault : Option ConstInputValue)
       (hinput : (TypeRef.named typeName).isInputType schema)
       (hnotObject : ∀ fields, value ≠ InputValue.object fields)
       (hnotNull : value ≠ InputValue.null)
       (hnotVariable : ∀ variableName, value ≠ InputValue.variable variableName)
-      (hconst : ∃ constValue : ConstInputValue, value = constValue.toInputValue)
-      (hlookup : schema.lookupInputObject typeName = none)
+      (hconst
+        : ∃ constValue : ConstInputValue,
+            value = constValue.toInputValue
+            ∧ schema.leafTypeAcceptsConstInputValue typeName constValue)
       : ValueIsCorrectTypeAtLocation schema variableDefinitions
           value (TypeRef.named typeName) locationDefault
 

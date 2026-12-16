@@ -292,8 +292,10 @@ relations use the `*EqualUpToReorderingWithCoercion` suffix.
 Every operation-level soundness and uniqueness statement assumes the binary
 relation
 `variableDefinitionsSyntacticallyEquivalent left.variableDefinitions right.variableDefinitions`.
-It compares the lists positionally, requiring equal names and equivalent defaults;
-it intentionally does not compare variable types.
+It requires every definition on either side to have an equivalent one on the other:
+the same name, the same declared type, and an equivalent default, with matching
+presence or absence. Order does not matter. Declared types matter because variable
+coercion reports a request error for a missing or `null` non-null variable.
 
 - `NormalForm.normalOperationsEqualUpToReorderingSemanticallyEquivalent` is witnessed
   by `normal_operations_equalUpToReordering_semanticallyEquivalent` in

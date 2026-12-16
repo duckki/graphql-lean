@@ -23,6 +23,23 @@ value definitions carry input types and optional constant defaults.
 are valid input and output leaf types; their constant defaults may contain opaque
 object or list payloads. Those payloads do not use input-object field definitions.
 
+`Schema.leafTypeAcceptsConstInputValue` states which literals a named leaf type
+accepts, following the input coercion rules of spec 3.5 and 3.9:
+
+| Type | Accepts |
+|---|---|
+| `Int` | an integer from -2^31 to 2^31 - 1 |
+| `Float` | an integer or a float |
+| `String` | a string |
+| `Boolean` | a boolean |
+| `ID` | a string or an integer |
+| an enum | one of its own values, written as an enum literal |
+| a custom scalar | any payload |
+
+Float literals are kept as source text, so their magnitude is not checked. Constant
+defaults (`Schema.ConstInputValueIsCorrectType`) and operation literals
+(`Validation.ValueIsCorrectTypeAtLocation`) both use this rule at named leaf types.
+
 `Schema.lookupDeclaredField` searches only explicit object/interface fields.
 `Schema.lookupField` additionally supplies the implicit `__typename: String!`
 field, with no arguments, on objects, interfaces, and unions. The implicit
@@ -84,6 +101,12 @@ materialization is described in [execution](execution.md#inputs-and-defaults).
 
 - `Proofs.GraphQL.SchemaWellFormedness.FieldLookup` derives field lookup and output
   type facts from well-formedness.
+- `Proofs.GraphQL.Schema.LeafInputValues` shows that a type accepting a literal is
+  not an input object, and that every other named input type accepts a non-null
+  literal when its enums have values. `schemaWellFormed_leafTypeInhabited` in
+  `Proofs.GraphQL.SchemaWellFormedness.InputInhabited` discharges the enum premise
+  from well-formedness. `Tests.GraphQL.Schema.LeafInputValues` covers each rule and
+  the rejected defaults, literals, and variable values.
 - `Proofs.GraphQL.SchemaWellFormedness.PossibleTypes` supplies possible-object and
   covariance bridges used by execution and transformation proofs.
 - `Proofs.GraphQL.SchemaWellFormedness.InterfaceInheritance` proves finite raw

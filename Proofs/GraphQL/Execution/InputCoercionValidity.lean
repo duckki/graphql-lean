@@ -373,9 +373,9 @@ theorem coerceInputValueBounded_succeedsOrOmits_of_valid_of_defaults
           refine Or.inl ⟨.list [coerced], ?_⟩
           rw [coerceInputValueBounded_singleton schema values fuel inner value
             hnotNull hnotVariable hnotList, hcoerced]
-      | namedNonInputObject value name _ _ hnotObject hnotNull hnotVariable hconst hlookup
-        =>
-          obtain ⟨coerced, heq⟩ := hconst
+      | namedLeaf value name _ _ hnotObject hnotNull hnotVariable hconst =>
+          obtain ⟨coerced, heq, haccepts⟩ := hconst
+          have hlookup := Schema.leafTypeAcceptsConstInputValue_lookupInputObject haccepts
           have hconverted : ConstInputValue.ofInputValue? value = some coerced :=
             heq ▸ ofInputValue_toInputValue coerced
           refine Or.inl ⟨coerced, ?_⟩
@@ -401,7 +401,7 @@ theorem lookupVariableValue_ne_none_of_valid
       simp
   | nonNull _ _ _ _ _ hnotVariable _ => exact absurd rfl (hnotVariable name)
   | singletonListItem _ _ _ _ _ _ _ hnotVariable _ => exact absurd rfl (hnotVariable name)
-  | namedNonInputObject _ _ _ _ _ _ hnotVariable _ _ =>
+  | namedLeaf _ _ _ _ _ _ hnotVariable _ =>
       exact absurd rfl (hnotVariable name)
 
 theorem coerceInputValueBounded_success_of_valid_of_defaults

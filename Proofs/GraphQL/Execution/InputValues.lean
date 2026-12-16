@@ -187,7 +187,7 @@ theorem variablesHaveNonNullValues_boolCase
           ⟨.builtinScalar .boolean, by rfl, trivial⟩
         have hbool : Schema.ConstInputValueIsCorrectType schema (.boolean head.2)
             (.named "Boolean") :=
-          .namedNonInputObject _ _ hboolInput (by simp) (by simp) (by rfl)
+          .namedLeaf _ _ hboolInput (by simp) (by simp) trivial
         refine ⟨.boolean head.2, ?_, by simp, ?_⟩
         · simp [boolCaseVariableValues, lookupVariableValue?, hname]
         · rcases htype with htype | htype

@@ -107,13 +107,13 @@ private theorem inheritedArgWellFormed
     · exact intInput
     · intro h
       cases h
-    · apply Schema.ConstInputValueIsCorrectType.namedNonInputObject
+    · apply Schema.ConstInputValueIsCorrectType.namedLeaf
       · exact intInput
       · intro fields h
         cases h
       · intro h
         cases h
-      · rfl
+      · decide
 
 private theorem concreteArgWellFormed
     : SchemaWellFormedness.inputValueDefinitionWellFormed exampleSchema concreteArg := by

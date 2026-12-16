@@ -105,9 +105,9 @@ instance instCoeResult {α : Type} [Inhabited α] : Coe (Result α) α where
 abbrev CoercedInputValue := ConstInputValue
 
 -- Spec 6.1.2 `CoerceVariableValues`: supplied values and the resulting variable map are
--- runtime values, so executable `.variable` references are unrepresentable. Explicit
--- supplied values are assumed already coerced and type-conformant where scalar
--- semantics would matter.
+-- runtime values, so executable `.variable` references are unrepresentable. Supplied
+-- values are not checked against their types; theorems that need conforming values
+-- assume `variableValuesConform`.
 abbrev VariableValues := List (Name × CoercedInputValue)
 
 -- Spec 6.4.2 resolver argument entry. Both the argument map and runtime variable map use
@@ -471,8 +471,10 @@ def coerceVariableValues (operation : Operation) (variableValues : VariableValue
 -----------------------------------------------------------------------------------------
 
 -- Each supplied value for a declared variable has the variable's type, as the per-type
--- branch of spec 6.1.2 `CoerceVariableValues` requires. Entries for undeclared names are
--- ignored. `coerceVariableValues` does not check this, so theorems that need it assume it.
+-- branch of spec 6.1.2 `CoerceVariableValues` requires: built-in scalars and enums by
+-- their literal input coercion, custom scalars as opaque payloads. Entries for undeclared
+-- names are ignored. `coerceVariableValues` does not check this, so theorems that need it
+-- assume it.
 def variableValuesConform (schema : Schema) (operation : Operation)
     (variableValues : VariableValues)
     : Prop :=

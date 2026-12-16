@@ -190,8 +190,8 @@ For operations that are already complete-normal, equality up to reordering impli
 semantic equivalence on complete Boolean environments when
 `variableDefinitionsSyntacticallyEquivalent left.variableDefinitions right.variableDefinitions`
 holds. That extra condition is necessary because public execution applies
-operation-specific defaults, while the operation equality relation does not compare
-variable definitions.
+operation-specific defaults and reports request errors from declared variable types,
+while the operation equality relation does not compare variable definitions.
 
 The equality relation is indexed by the schema and current parent type. For
 every supplied variable environment that both operations coerce
@@ -266,9 +266,10 @@ witnesses live in the corresponding uniqueness proof modules.
 
 All operation-level statements below assume
 `variableDefinitionsSyntacticallyEquivalent left.variableDefinitions right.variableDefinitions`.
-This position-wise relation requires equal variable names and equivalent defaults,
-with matching presence or absence. It intentionally ignores variable types because
-the execution model assumes supplied values are already coerced and type-conformant.
+This relation requires every definition on either side to have an equivalent one on
+the other: the same name, the same declared type, and an equivalent default, with
+matching presence or absence. Order does not matter. Declared types matter because
+variable coercion reports a request error for a missing or `null` non-null variable.
 
 ### Ground-Type Normalization
 

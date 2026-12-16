@@ -1,3 +1,4 @@
+import Proofs.GraphQL.Schema.LeafInputValues
 import Proofs.GraphQL.SchemaWellFormedness.FieldLookup
 
 /-! Input-type inhabitants derived from schema well-formedness.
@@ -94,9 +95,32 @@ private theorem fieldsInhabited {schema : Schema}
         rw [hinput] at htype
         exact nonNull_of_correctType htype
 
+-- A named input type other than an input object has a non-null literal of its own kind;
+-- an enum's comes from its first value, which well-formedness guarantees.
+theorem schemaWellFormed_leafTypeInhabited {schema : Schema}
+    (hschema : schemaWellFormed schema) {name : Name}
+    (hinput : (TypeRef.named name).isInputType schema)
+    (hlookup : schema.lookupInputObject name = none)
+    : ∃ value : ConstInputValue,
+        value ≠ .null
+        ∧ Schema.ConstInputValueIsCorrectType schema value (.named name) := by
+  have henum
+      : ∀ enumType,
+          schema.lookupType name = some (.enum enumType) -> enumType.values ≠ [] := by
+    intro enumType hlookupType
+    have hmem : TypeDefinition.enum enumType ∈ schema.allTypes :=
+      List.mem_of_find?_eq_some hlookupType
+    have hmemTypes : TypeDefinition.enum enumType ∈ schema.types := by
+      simpa [Schema.allTypes, Schema.builtinScalarDefinitions] using hmem
+    exact (hschema.2.2.1 _ hmemTypes).1
+  obtain ⟨value, hnotNull, hnotObject, haccepts⟩ :=
+    Schema.exists_leafTypeAcceptsConstInputValue hinput hlookup henum
+  exact ⟨value, hnotNull, .namedLeaf _ _ hinput hnotObject hnotNull haccepts⟩
+
 -- Nullable fields use null, and non-null lists use an empty list. Only a non-null
 -- singular input-object field creates a dependency on another input-object witness.
 private theorem inputTypeInhabited_of_requiredTargets {schema : Schema}
+    (hschema : schemaWellFormed schema)
     (inputType : TypeRef) (hinput : inputType.isInputType schema)
     (htarget
       : ∀ target,
@@ -118,11 +142,9 @@ private theorem inputTypeInhabited_of_requiredTargets {schema : Schema}
       | named name =>
           cases hlookup : schema.lookupInputObject name with
           | none =>
-              exact ⟨
-                .int 1,
-                .nonNull _ _ hinput (by simp)
-                  (.namedNonInputObject _ _ hinput (by simp) (by simp) hlookup)
-              ⟩
+              obtain ⟨value, hnotNull, hvalue⟩ :=
+                schemaWellFormed_leafTypeInhabited hschema hinput hlookup
+              exact ⟨value, .nonNull _ _ hinput hnotNull hvalue⟩
           | some inputObject =>
               obtain ⟨fields, hfields⟩ := htarget name rfl inputObject hlookup
               exact ⟨
@@ -197,7 +219,7 @@ private theorem inputObjectFieldsInhabited_of_no_cycle
         hschema.2.2.1 (.inputObject inputObject) (lookupInputObject_mem hlookup)
       apply fieldsInhabited hobjectWell.2.1
       intro definition hdefinition
-      apply inputTypeInhabited_of_requiredTargets definition.inputType
+      apply inputTypeInhabited_of_requiredTargets hschema definition.inputType
         (hobjectWell.2.2 definition hdefinition).1
       intro target htarget targetObject htargetLookup
       have hchildCycle : inputObjectHasNonNullSingularCycleFrom schema fuel
@@ -242,11 +264,9 @@ theorem schemaWellFormed_inputTypeInhabited_nonNull
   | named name =>
       cases hlookup : schema.lookupInputObject name with
       | none =>
-          exact ⟨
-            .int 1,
-            trivial,
-            .namedNonInputObject _ _ hinput (by simp) (by simp) hlookup
-          ⟩
+          obtain ⟨value, hnotNull, hvalue⟩ :=
+            schemaWellFormed_leafTypeInhabited hschema hinput hlookup
+          exact ⟨value, by cases value <;> simp_all [ConstInputValue.nonNull], hvalue⟩
       | some inputObject =>
           obtain ⟨fields, hfields⟩ :=
             schemaWellFormed_inputObjectFieldsInhabited hschema hlookup

@@ -27,7 +27,7 @@ def namesAreUnique (names : List Name) : Prop :=
   names.Nodup
 
 -- Spec 3.6.1 / 3.10 input value definition rules: partial; checks `IsInputType` and
--- constant default validity, omitting directive/name rules and full scalar coercion.
+-- constant default validity, omitting directive/name rules and custom-scalar coercion.
 def inputValueDefinitionWellFormed (schema : Schema) (definition : InputValueDefinition)
     : Prop :=
   definition.inputType.isInputType schema

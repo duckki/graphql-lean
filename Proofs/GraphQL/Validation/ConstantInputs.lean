@@ -100,9 +100,10 @@ theorem constInputValue_valid_toInputValue (schema : Schema)
     exact .singletonListItem _ _ _ hinput (toInputValue_ne_list hnotList)
       (toInputValue_ne_object hnotObject) (toInputValue_ne_null hnotNull)
       (toInputValue_ne_variable value) (ih none)
-  · intro value name hinput hnotObject hnotNull hlookup locationDefault
-    exact .namedNonInputObject _ _ _ hinput (toInputValue_ne_object hnotObject)
-      (toInputValue_ne_null hnotNull) (toInputValue_ne_variable value) ⟨value, rfl⟩ hlookup
+  · intro value name hinput hnotObject hnotNull haccepts locationDefault
+    exact .namedLeaf _ _ _ hinput (toInputValue_ne_object hnotObject)
+      (toInputValue_ne_null hnotNull) (toInputValue_ne_variable value)
+      ⟨value, rfl, haccepts⟩
   · intro fieldDefinitions fields hnodup hknown _ hrequired hnonnull ih
     refine .intro _ _ ?_ ?_ ?_ ?_ ?_
     · simpa [List.map_map, Function.comp_def] using hnodup

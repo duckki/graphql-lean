@@ -11,7 +11,8 @@ The main model's explicit skips include:
 - mutation,
 - subscription,
 - custom directives beyond modeled `@skip` and `@include`,
-- per-type input coercion, assuming values are already coerced and type-conformant,
+- per-type coercion of supplied variable values and custom-scalar payloads, assuming
+  values are already coerced and type-conformant,
 - schema introspection beyond `__typename`,
 - request errors other than missing or `null` non-null variables, detailed execution
   error maps, response `extensions`, error paths, and error locations,
