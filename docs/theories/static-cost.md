@@ -2,7 +2,7 @@
 
 `GraphQL.Theories.TreeSummary.StaticCost` implements Static Query Analysis and
 Query Response Analysis for the
-[IBM GraphQL Cost Directives specification](https://ibm.github.io/graphql-specs/cost-spec.html)
+[IBM GraphQL Cost Directives specification](https://ibm-labs.github.io/graphql-specs/cost-spec.html)
 over this project's fragment-free query syntax. Custom schema directives remain outside
 `GraphQL.Schema`; their already-validated meaning is supplied separately. Mutation,
 subscription, custom executable directives, enforcement thresholds, and decimal cost

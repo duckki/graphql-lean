@@ -4,7 +4,7 @@ This file records external GraphQL formalization references for the Lean develop
 
 ## IBM GraphQL Cost Directives
 
-- Specification: <https://ibm.github.io/graphql-specs/cost-spec.html>
+- Specification: <https://ibm-labs.github.io/graphql-specs/cost-spec.html>
 - Status used here: working draft for `@cost`, `@listSize`, Static Query Analysis,
   and Query Response Analysis.
 
